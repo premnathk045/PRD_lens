@@ -5,8 +5,9 @@ import type {
   ConfluencePublicationErrorCode,
   ConfluencePublicationRecord,
   ConfluencePublicationStatus,
+  EngineeringReviewMetadata,
   PublishingEligibilityResult,
-  StoredEngineeringSpecification,
+  TeamLensId,
 } from '../types';
 import {
   formatTimestamp,
@@ -22,9 +23,19 @@ import {
   AdsSectionMessage,
 } from './ads';
 
+export interface PublishableSpecSummary {
+  specificationId: string;
+  pageId: string;
+  pageTitle: string;
+  pageVersion: number;
+  lastUpdatedAt: string;
+  review: EngineeringReviewMetadata;
+}
+
 export interface EngineeringPublishingPanelProps {
+  lens?: TeamLensId;
   page: ConfluencePageData | null;
-  specification: StoredEngineeringSpecification | null;
+  specification: PublishableSpecSummary | null;
   viewingHistoricalVersion: boolean;
   publication: ConfluencePublicationRecord | null;
   effectiveStatus: ConfluencePublicationStatus;
@@ -76,7 +87,7 @@ const ERROR_TITLES: Record<ConfluencePublicationErrorCode, string> = {
 };
 
 function getReviewLabel(
-  spec: StoredEngineeringSpecification | null,
+  spec: PublishableSpecSummary | null,
 ): string {
   if (!spec) {
     return 'Not generated';
@@ -91,9 +102,33 @@ function getReviewLabel(
   }
 }
 
+function getLensPublishingCopy(lens: TeamLensId) {
+  switch (lens) {
+    case 'design':
+      return {
+        specName: 'Design Specification',
+        lensName: 'Design Lens',
+        titlePrefix: '[PRD Lenses] Design Specification',
+      };
+    case 'qa':
+      return {
+        specName: 'QA Specification',
+        lensName: 'QA Lens',
+        titlePrefix: '[PRD Lenses] QA Specification',
+      };
+    case 'engineering':
+      return {
+        specName: 'Engineering Specification',
+        lensName: 'Engineering Lens',
+        titlePrefix: '[PRD Lenses] Engineering Specification',
+      };
+  }
+}
+
 export const EngineeringPublishingPanel: React.FC<
   EngineeringPublishingPanelProps
 > = ({
+  lens = 'engineering',
   page,
   specification,
   viewingHistoricalVersion,
@@ -167,20 +202,19 @@ export const EngineeringPublishingPanel: React.FC<
     }
   };
 
+  const lensCopy = getLensPublishingCopy(lens);
   const hasPublishedPage = Boolean(publication?.publishedPageId);
   const statusMeta = getPublicationStatusPresentation(effectiveStatus);
   const proposedTitle =
     eligibility?.proposedChildTitle ??
-    (page
-      ? `[PRD Lenses] Engineering Specification — ${page.title}`
-      : '[PRD Lenses] Engineering Specification');
+    (page ? `${lensCopy.titlePrefix} — ${page.title}` : lensCopy.titlePrefix);
   const sourceTitle = page?.title ?? specification?.pageTitle ?? 'Unavailable';
   const sourceVersion = page?.version.number ?? specification?.pageVersion ?? 0;
 
   const disabledReasons: string[] = [];
   if (viewingHistoricalVersion) {
     disabledReasons.push(
-      'Return to the latest Engineering Specification before publishing to Confluence.',
+      `Return to the latest ${lensCopy.specName} before publishing to Confluence.`,
     );
   }
   if (eligibility && !eligibility.eligible) {
@@ -189,11 +223,11 @@ export const EngineeringPublishingPanel: React.FC<
     }
   } else if (!specification) {
     disabledReasons.push(
-      'Generate, review, and approve an Engineering Specification before publishing.',
+      `Generate, review, and approve a ${lensCopy.specName} before publishing.`,
     );
   } else if (specification.review.status !== 'approved') {
     disabledReasons.push(
-      'Explicitly approve the Engineering Specification before publishing to Confluence.',
+      `Explicitly approve the ${lensCopy.specName} before publishing to Confluence.`,
     );
   }
 
@@ -343,7 +377,7 @@ export const EngineeringPublishingPanel: React.FC<
           illustration="publish-confluence"
           compact
           heading="No specification published yet"
-          description="Generate, review, and approve an Engineering Specification in Engineering Lens before publishing a Confluence child page."
+          description={`Generate, review, and approve a ${lensCopy.specName} in ${lensCopy.lensName} before publishing a Confluence child page.`}
         />
       )}
 
@@ -372,7 +406,7 @@ export const EngineeringPublishingPanel: React.FC<
               ? 'Published Confluence Page Updated'
               : lastSuccessAction === 'recovered'
                 ? 'Existing PRD Lenses Publication Recovered'
-                : 'Engineering Specification Published to Confluence'
+                : `${lensCopy.specName} Published to Confluence`
           }
         >
           <p>
@@ -444,7 +478,7 @@ export const EngineeringPublishingPanel: React.FC<
           )}
           {effectiveStatus === 'update_available' && (
             <p className="ads-text-subtle">
-              A newer approved Engineering Specification is available. Click{' '}
+              A newer approved {lensCopy.specName} is available. Click{' '}
               <strong>Update Published Page</strong> to publish v
               {targetSpecVersion}.
             </p>
@@ -601,7 +635,7 @@ export const EngineeringPublishingPanel: React.FC<
           <AdsSectionMessage appearance="warning" role="note">
             <strong>Content Replacement Notice:</strong> Updating an existing
             PRD Lenses child page replaces its generated content with the latest
-            approved Engineering Specification.
+            approved {lensCopy.specName}.
           </AdsSectionMessage>
         )}
       </AdsConfirmDialog>

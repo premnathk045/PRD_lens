@@ -3,8 +3,10 @@ import type {
   ConfluencePageContext,
   ConfluencePageData,
   ConfluencePublicationStatus,
+  StoredDesignSpecification,
   StoredEngineeringSpecification,
   StoredPrdAnalysis,
+  StoredQaSpecification,
   StoredRequirementsIntelligence,
 } from '../types';
 import {
@@ -21,6 +23,8 @@ export interface WorkspacePrdHeaderProps {
   analysis: StoredPrdAnalysis | null;
   intelligence: StoredRequirementsIntelligence | null;
   specification: StoredEngineeringSpecification | null;
+  designSpec?: StoredDesignSpecification | null;
+  qaSpec?: StoredQaSpecification | null;
   currentExtractionId: string | null;
   currentIntelligenceAnalysisId: string | null;
   publicationStatus: ConfluencePublicationStatus;
@@ -34,6 +38,8 @@ export const WorkspacePrdHeader: React.FC<WorkspacePrdHeaderProps> = ({
   analysis,
   intelligence,
   specification,
+  designSpec = null,
+  qaSpec = null,
   currentExtractionId,
   currentIntelligenceAnalysisId,
   publicationStatus,
@@ -52,15 +58,27 @@ export const WorkspacePrdHeader: React.FC<WorkspacePrdHeaderProps> = ({
         (currentExtractionId &&
           intelligence.source.extractionId !== currentExtractionId)),
   );
-  const isSpecStale = Boolean(
-    specification &&
-      (specification.pageVersion !== page.version.number ||
-        (currentExtractionId &&
-          specification.extractionId !== currentExtractionId) ||
-        (currentIntelligenceAnalysisId &&
-          specification.intelligenceAnalysisId !==
-            currentIntelligenceAnalysisId)),
-  );
+  const isLensSpecStale = (
+    spec:
+      | {
+          pageVersion: number;
+          extractionId: string;
+          intelligenceAnalysisId: string;
+        }
+      | null
+      | undefined,
+  ): boolean =>
+    Boolean(
+      spec &&
+        (spec.pageVersion !== page.version.number ||
+          (currentExtractionId && spec.extractionId !== currentExtractionId) ||
+          (currentIntelligenceAnalysisId &&
+            spec.intelligenceAnalysisId !== currentIntelligenceAnalysisId)),
+    );
+  const isSpecStale =
+    isLensSpecStale(specification) ||
+    isLensSpecStale(designSpec) ||
+    isLensSpecStale(qaSpec);
 
   const anyStale = isExtractionStale || isIntelligenceStale || isSpecStale;
   const freshness = getFreshnessPresentation({

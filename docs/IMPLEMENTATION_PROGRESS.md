@@ -12,10 +12,10 @@ This document tracks what has been implemented in **PRD Lenses** phase by phase 
 | --- | --- | --- | --- |
 | Confluence Page & Space Read | **Active** | `@forge/api`, `confluenceService.ts`, `confluenceBodyParser.ts` | Implemented in Phase 2, Milestone 1 |
 | Requirements Intelligence / AI | **Active** | `src/backend/ai/*`, `aiService.ts` | Phase 3 extraction & Phase 4 intelligence gap engine via Gemini Flash (`gemini-3.8-flash`) + `MockAIProvider` |
-| Team Lenses Generation | **Active (Engineering Lens)** | `EngineeringSpecificationService.ts`, `TeamLensesSection.tsx`, `EngineeringLensSection.tsx` | Phase 5 Engineering Specification generation active; Design & QA marked planned |
-| Confluence Child Page Publishing | **Active (Engineering Spec)** | `ConfluencePublishingService.ts`, `EngineeringSpecificationConfluenceRenderer.ts`, `ConfluencePublicationRepository.ts`, `EngineeringPublishingPanel.tsx` | Phase 6 child page creation/update in ADF (`write:page:confluence`) |
+| Team Lenses Generation | **Active (Engineering, Design & QA Lenses)** | `EngineeringSpecificationService.ts`, `DesignSpecificationService.ts`, `QaSpecificationService.ts`, `TeamLensesSection.tsx` | Phase 5 Engineering Spec + Phase 7 Design & QA Specs with Cross-Lens Intelligence |
+| Confluence Child Page Publishing | **Active (Engineering, Design & QA)** | `ConfluencePublishingService.ts`, `DesignSpecificationConfluenceRenderer.ts`, `QaSpecificationConfluenceRenderer.ts`, `ConfluencePublicationRepository.ts` | Phase 6 & 7 multi-lens child page creation/update in ADF (`write:page:confluence`) |
 | Jira Integration | Placeholder | `jiraService.ts` | Not yet implemented |
-| Persistent Storage (`@forge/kvs`) | **Active** | `@forge/kvs`, `analysisRepository.ts`, `RequirementsIntelligenceRepository.ts`, `EngineeringSpecificationRepository.ts`, `ConfluencePublicationRepository.ts`, `configRepository.ts` | Phase 3 extraction, Phase 4 intelligence/decision, Phase 5 Engineering Spec/review, & Phase 6 publication persistence (`storage:app`) |
+| Persistent Storage (`@forge/kvs`) | **Active** | `@forge/kvs`, `analysisRepository.ts`, `RequirementsIntelligenceRepository.ts`, `EngineeringSpecificationRepository.ts`, `DesignSpecificationRepository.ts`, `QaSpecificationRepository.ts`, `ConfluencePublicationRepository.ts`, `configRepository.ts` | Phase 3–7 extraction, intelligence, Engineering/Design/QA spec/review, & multi-lens publication persistence (`storage:app`) |
 
 ---
 
@@ -236,6 +236,30 @@ This document tracks what has been implemented in **PRD Lenses** phase by phase 
 
 ---
 
+### Phase 7: Design Lens & QA Lens Implementation (Completed — 2026-12-14)
+
+**Objective:** Extend PRD Lenses into a cross-functional requirement intelligence platform by introducing **Design Lens** (UX/UI design specifications) and **QA Lens** (traceable acceptance criteria, test scenarios, edge cases, and coverage gap specifications) integrated with Cross-Lens Intelligence and Confluence child-page publishing.
+
+#### What Was Implemented
+
+1. **Shared AI, Schemas & Guardrails (`src/backend/ai/` & `src/shared/types.ts`):**
+   - Consolidated shared domain contracts in `src/shared/types.ts` re-exported through `src/backend/types/index.ts` and `src/frontend/types/index.ts`.
+   - Reused `AIProvider`, `GeminiProvider`, `MockAIProvider` (extended with deterministic Design & QA payloads), `AIProviderFactory`, and queue `prd-analysis-queue` (`analysisConsumer.ts` extended for `design_spec` and `qa_spec`).
+   - Added `DesignSpecificationService.ts` (`designSpecificationPrompt.ts`, `designSpecificationSchema.ts` + Gemini-compatible `DESIGN_SPEC_JSON_SCHEMA`) generating Sections A–G (Design Overview, User Journeys, Screen & UI Requirements, UI States & Interactions, UX & Accessibility Considerations, Design Dependencies, Open Design Questions) + deterministic requirement traceability.
+   - Added `QaSpecificationService.ts` (`qaSpecificationPrompt.ts`, `qaSpecificationSchema.ts` + Gemini-compatible `QA_SPEC_JSON_SCHEMA`) generating Sections A–I (QA Overview, Given/When/Then Acceptance Criteria, Functional Test Scenarios, Edge Cases & Negative Testing, Validation & Error Handling, Non-Functional Testing Considerations, Regression Testing, Test Coverage & Gaps, Open QA Questions) without automating test execution.
+   - Shared grounding & guardrail enforcement (`lensGroundingUtils.ts`) strips unknown IDs/unverified quotes, downgrades ungrounded `confirmed_requirement` claims and invented personas, flags undefined numerical non-functional thresholds as open questions, and deterministically links related Engineering items.
+
+2. **Persistence, Versioning & Resolvers (`src/backend/repositories/` & `src/backend/resolvers/teamLensResolvers.ts`):**
+   - Added `DesignSpecificationRepository.ts` (`prd:design-spec:*`) and `QaSpecificationRepository.ts` (`prd:qa-spec:*`) using shared `lensStorageUtils.ts` with 120 KiB companion original offload, edit/recommendation/clarification/resolve-open-question/review mutations, up to 10 version history snapshots, and preservation of prior approved specs on failed regeneration.
+   - Added 18 Design & QA spec resolvers plus 6 parameterized Design/QA publishing resolvers (`getSavedDesignSpec`, `generateDesignSpec`, `getDesignSpecStatus`, `editDesignSpecItem`, `decideDesignRecommendation`, `resolveDesignOpenQuestion`, `upsertDesignClarification`, `updateDesignSpecReview`, `getDesignSpecVersion`, matching QA resolvers, and Design/QA publishing status/publish/update resolvers).
+
+3. **Team Lenses UI, Cross-Lens Intelligence & Confluence Publishing:**
+   - Integrated `DesignLensSection.tsx`, `QaLensSection.tsx`, `TeamLensItemCard.tsx`, and `LensCrossReferencesPanel.tsx` into `TeamLensesSection.tsx`, `PublicationsSection.tsx`, `WorkspaceOverviewSection.tsx`, `WorkspacePrdHeader.tsx`, `LauncherCard.tsx`, and `GlobalWorkspaceView.tsx` using shared ADS components and `--ds-*` tokens.
+   - Parameterized `ConfluencePublicationRepository.ts` and `ConfluencePublishingService.ts` with `lens: TeamLensId` and added `DesignSpecificationConfluenceRenderer.ts` (`[PRD Lenses] Design Specification — {PRD Title}`) and `QaSpecificationConfluenceRenderer.ts` (`[PRD Lenses] QA Specification — {PRD Title}`) using shared `adfShared.ts` ADF validation.
+   - **Manifest Impact:** None (reuses existing scopes and `prd-analysis-queue`).
+
+---
+
 ## Planned Future Milestones (Not Yet Implemented)
 
-- **Phase 7+ — Additional Team Lenses & Jira Integration:** Design, QA, and Marketing lenses, Jira work item linking (`read:jira-work`, `write:jira-work`), Rovo integration, and cross-team dependency intelligence.
+- **Phase 8+ — Jira Integration & Additional Capabilities:** Marketing lens, Jira work item linking (`read:jira-work`, `write:jira-work`), Rovo integration, and Jira delivery tracking.

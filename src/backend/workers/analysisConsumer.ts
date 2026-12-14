@@ -1,9 +1,18 @@
 import type { AsyncEvent } from '@forge/events';
 import {
+  designSpecificationService,
+  type DesignSpecificationService,
+} from '../ai/services/DesignSpecificationService';
+import {
   engineeringSpecificationService,
   EngineeringSpecServiceError,
   type EngineeringSpecificationService,
 } from '../ai/services/EngineeringSpecificationService';
+import { LensServiceError } from '../ai/services/lensGroundingUtils';
+import {
+  qaSpecificationService,
+  type QaSpecificationService,
+} from '../ai/services/QaSpecificationService';
 import {
   ExtractionServiceError,
   requirementsExtractionService,
@@ -21,10 +30,19 @@ import {
   type AnalysisRepository,
 } from '../repositories/analysisRepository';
 import {
+  designSpecificationRepository,
+  type DesignSpecificationRepository,
+} from '../repositories/DesignSpecificationRepository';
+import {
   engineeringSpecificationRepository,
   EngineeringSpecStorageError,
   type EngineeringSpecificationRepository,
 } from '../repositories/EngineeringSpecificationRepository';
+import { LensStorageError } from '../repositories/lensStorageUtils';
+import {
+  qaSpecificationRepository,
+  type QaSpecificationRepository,
+} from '../repositories/QaSpecificationRepository';
 import {
   IntelligenceStorageError,
   requirementsIntelligenceRepository,
@@ -38,12 +56,19 @@ import type {
   ExtractionError,
   IntelligenceError,
   IntelligenceJobRecord,
+  StoredDesignSpecification,
   StoredEngineeringSpecification,
   StoredPrdAnalysis,
+  StoredQaSpecification,
   StoredRequirementsIntelligence,
 } from '../types/index';
 
-export type AnalysisJobType = 'extraction' | 'intelligence' | 'engineering_spec';
+export type AnalysisJobType =
+  | 'extraction'
+  | 'intelligence'
+  | 'engineering_spec'
+  | 'design_spec'
+  | 'qa_spec';
 
 export interface AnalysisQueuePayload extends Record<string, unknown> {
   jobType?: AnalysisJobType;
@@ -61,6 +86,10 @@ export interface AnalysisConsumerDependencies {
   intelligenceRepository?: RequirementsIntelligenceRepository;
   engineeringSpecService?: EngineeringSpecificationService;
   engineeringSpecRepository?: EngineeringSpecificationRepository;
+  designSpecService?: DesignSpecificationService;
+  designSpecRepository?: DesignSpecificationRepository;
+  qaSpecService?: QaSpecificationService;
+  qaSpecRepository?: QaSpecificationRepository;
 }
 
 function toExtractionError(error: unknown): ExtractionError {
@@ -232,7 +261,13 @@ function toEngineeringSpecError(error: unknown): EngineeringSpecError {
   if (error instanceof EngineeringSpecServiceError) {
     return error.toEngineeringSpecError();
   }
+  if (error instanceof LensServiceError) {
+    return error.toEngineeringSpecError();
+  }
   if (error instanceof EngineeringSpecStorageError) {
+    return error.toEngineeringSpecError();
+  }
+  if (error instanceof LensStorageError) {
     return error.toEngineeringSpecError();
   }
   if (error instanceof IntelligenceStorageError) {
@@ -493,6 +528,328 @@ export async function processEngineeringSpecJob(
   }
 }
 
+export async function processDesignSpecJob(
+  payload: AnalysisQueuePayload,
+  deps: AnalysisConsumerDependencies = {},
+): Promise<void> {
+  await processTeamLensSpecJob('design', payload, deps);
+}
+
+export async function processQaSpecJob(
+  payload: AnalysisQueuePayload,
+  deps: AnalysisConsumerDependencies = {},
+): Promise<void> {
+  await processTeamLensSpecJob('qa', payload, deps);
+}
+
+async function processTeamLensSpecJob(
+  lens: 'design' | 'qa',
+  payload: AnalysisQueuePayload,
+  deps: AnalysisConsumerDependencies = {},
+): Promise<void> {
+  const extractionRepo = deps.repository ?? analysisRepository;
+  const intelligenceRepo =
+    deps.intelligenceRepository ?? requirementsIntelligenceRepository;
+  const engSpecRepo =
+    deps.engineeringSpecRepository ?? engineeringSpecificationRepository;
+  const designRepo = deps.designSpecRepository ?? designSpecificationRepository;
+  const qaRepo = deps.qaSpecRepository ?? qaSpecificationRepository;
+  const lensRepo = lens === 'design' ? designRepo : qaRepo;
+  const lensLabel = lens === 'design' ? 'Design Specification' : 'QA Specification';
+
+  const { jobRunId, pageId, pageVersion } = payload;
+  const extractionIdFromPayload = payload.extractionId ?? '';
+  const intelligenceIdFromPayload = payload.intelligenceAnalysisId ?? '';
+  const now = () => new Date().toISOString();
+
+  async function saveJobIfCurrent(
+    nextStatus: EngineeringSpecJobRecord['status'],
+    error?: EngineeringSpecError,
+    resolvedExtractionId?: string,
+    resolvedIntelligenceId?: string,
+  ): Promise<void> {
+    try {
+      const existingJob = await lensRepo.getJobByPageId(pageId);
+      if (existingJob && existingJob.jobRunId !== jobRunId) {
+        return;
+      }
+      await lensRepo.saveJob({
+        jobRunId,
+        pageId,
+        pageVersion,
+        extractionId:
+          resolvedExtractionId ??
+          existingJob?.extractionId ??
+          extractionIdFromPayload,
+        intelligenceAnalysisId:
+          resolvedIntelligenceId ??
+          existingJob?.intelligenceAnalysisId ??
+          intelligenceIdFromPayload,
+        status: nextStatus,
+        startedAt: existingJob?.startedAt ?? now(),
+        updatedAt: now(),
+        ...(error ? { error } : {}),
+      });
+    } catch (storageErr) {
+      console.error(`[AnalysisConsumer] Failed to update ${lens} job status`, {
+        jobRunId,
+        pageId,
+        errorName:
+          storageErr instanceof Error ? storageErr.name : 'UnknownError',
+      });
+    }
+  }
+
+  try {
+    await saveJobIfCurrent('running');
+
+    const jobInput = await lensRepo.getJobInput(jobRunId);
+    if (!jobInput) {
+      await saveJobIfCurrent('failed', {
+        code: 'STORAGE_ERROR',
+        message: `Queued ${lensLabel} input snapshot could not be found in Forge storage. Please regenerate.`,
+        retryable: true,
+      });
+      return;
+    }
+
+    const [savedExtraction, savedIntelligence, savedEngineeringSpec] =
+      await Promise.all([
+        extractionRepo.getByPageId(pageId),
+        intelligenceRepo.getLatestByPageId(pageId),
+        engSpecRepo.getLatestByPageId(pageId).catch(() => null),
+      ]);
+
+    if (!savedExtraction) {
+      await saveJobIfCurrent('failed', {
+        code: 'EXTRACTION_REQUIRED',
+        message: `No saved Phase 3 extraction was found. Complete Requirements Extraction before generating a ${lensLabel}.`,
+        retryable: false,
+      });
+      return;
+    }
+
+    const currentExtractionId = deriveExtractionId(savedExtraction);
+    if (
+      savedExtraction.pageVersion !== jobInput.page.version.number ||
+      currentExtractionId !== jobInput.expectedExtractionId
+    ) {
+      await saveJobIfCurrent(
+        'failed',
+        {
+          code: 'STALE_EXTRACTION',
+          message:
+            'Phase 3 extraction changed or became stale while generation was queued. Refresh and re-generate.',
+          retryable: true,
+        },
+        currentExtractionId,
+      );
+      return;
+    }
+
+    if (!savedIntelligence) {
+      await saveJobIfCurrent(
+        'failed',
+        {
+          code: 'INTELLIGENCE_REQUIRED',
+          message: `No saved Phase 4 Requirements Intelligence was found. Complete Requirements Intelligence before generating a ${lensLabel}.`,
+          retryable: false,
+        },
+        currentExtractionId,
+      );
+      return;
+    }
+
+    if (
+      savedIntelligence.analysisId !== jobInput.expectedIntelligenceAnalysisId ||
+      savedIntelligence.source.extractionId !== currentExtractionId ||
+      savedIntelligence.source.pageVersion !== jobInput.page.version.number
+    ) {
+      await saveJobIfCurrent(
+        'failed',
+        {
+          code: 'STALE_INTELLIGENCE',
+          message:
+            'Phase 4 Requirements Intelligence changed or became stale while generation was queued. Refresh and re-generate.',
+          retryable: true,
+        },
+        currentExtractionId,
+        savedIntelligence.analysisId,
+      );
+      return;
+    }
+
+    const validReqIds = new Set(
+      savedExtraction.extraction.requirements.map((r) => r.id),
+    );
+    const validFindingIds = new Set(
+      savedIntelligence.findings.map((f) => f.id),
+    );
+
+    const buildClarificationCarryover = (
+      ownPrev: EngineeringClarification[] | undefined,
+      prevSpecId: string | undefined,
+    ): EngineeringClarification[] => {
+      const own = (ownPrev ?? []).map((clr) => ({
+        ...clr,
+        relatedRequirementIds: clr.relatedRequirementIds.filter((id) =>
+          validReqIds.has(id),
+        ),
+        relatedFindingIds: clr.relatedFindingIds.filter((id) =>
+          validFindingIds.has(id),
+        ),
+        carriedOverFromSpecId: clr.carriedOverFromSpecId ?? prevSpecId,
+      }));
+      // Include approved Engineering clarifications as additional read-only context if not already present
+      const ownIds = new Set(own.map((c) => c.id));
+      const approvedEng = (savedEngineeringSpec?.clarifications ?? [])
+        .filter((c) => c.approvalStatus === 'approved' && !ownIds.has(c.id))
+        .map((clr) => ({
+          ...clr,
+          relatedRequirementIds: clr.relatedRequirementIds.filter((id) =>
+            validReqIds.has(id),
+          ),
+          relatedFindingIds: clr.relatedFindingIds.filter((id) =>
+            validFindingIds.has(id),
+          ),
+        }));
+      return [...own, ...approvedEng];
+    };
+
+    if (lens === 'design') {
+      const prevSpec = await designRepo.getLatestByPageId(pageId);
+      const clarifications = buildClarificationCarryover(
+        prevSpec?.clarifications,
+        prevSpec?.specificationId,
+      );
+      const service = deps.designSpecService ?? designSpecificationService;
+      const output = await service.generateSpecification({
+        savedExtraction,
+        savedIntelligence,
+        page: jobInput.page,
+        savedEngineeringSpec,
+        clarifications,
+        previousSpecification: prevSpec,
+      });
+
+      const generatedAt = output.document.metadata.generatedAt;
+      const recordToSave: StoredDesignSpecification = {
+        specificationId: output.specificationId,
+        specificationVersion: output.specificationVersion,
+        pageId: jobInput.page.id,
+        pageTitle: jobInput.page.title,
+        spaceId: jobInput.page.space.id,
+        pageVersion: jobInput.page.version.number,
+        extractionId: output.extractionId,
+        intelligenceAnalysisId: output.intelligenceAnalysisId,
+        ...(output.engineeringSpecificationId
+          ? { engineeringSpecificationId: output.engineeringSpecificationId }
+          : {}),
+        schemaVersion: output.document.schemaVersion,
+        originalSpecification: output.document,
+        editedSpecification: structuredClone(output.document),
+        itemEdits: [],
+        recommendationDecisions: [],
+        clarifications,
+        review: {
+          status: 'draft',
+          lastModifiedAt: generatedAt,
+        },
+        provider: output.provider,
+        model: output.model,
+        isMock: output.isMock,
+        generatedAt,
+        lastUpdatedAt: generatedAt,
+        ...(output.usage ? { usage: output.usage } : {}),
+        batchCount: output.batchCount,
+        ...(output.previousSpecificationId
+          ? { previousSpecificationId: output.previousSpecificationId }
+          : {}),
+        validationSummary: output.validationSummary,
+      };
+      await designRepo.save(recordToSave);
+      await saveJobIfCurrent(
+        'completed',
+        undefined,
+        output.extractionId,
+        output.intelligenceAnalysisId,
+      );
+    } else {
+      const prevSpec = await qaRepo.getLatestByPageId(pageId);
+      const clarifications = buildClarificationCarryover(
+        prevSpec?.clarifications,
+        prevSpec?.specificationId,
+      );
+      const service = deps.qaSpecService ?? qaSpecificationService;
+      const output = await service.generateSpecification({
+        savedExtraction,
+        savedIntelligence,
+        page: jobInput.page,
+        savedEngineeringSpec,
+        clarifications,
+        previousSpecification: prevSpec,
+      });
+
+      const generatedAt = output.document.metadata.generatedAt;
+      const recordToSave: StoredQaSpecification = {
+        specificationId: output.specificationId,
+        specificationVersion: output.specificationVersion,
+        pageId: jobInput.page.id,
+        pageTitle: jobInput.page.title,
+        spaceId: jobInput.page.space.id,
+        pageVersion: jobInput.page.version.number,
+        extractionId: output.extractionId,
+        intelligenceAnalysisId: output.intelligenceAnalysisId,
+        ...(output.engineeringSpecificationId
+          ? { engineeringSpecificationId: output.engineeringSpecificationId }
+          : {}),
+        schemaVersion: output.document.schemaVersion,
+        originalSpecification: output.document,
+        editedSpecification: structuredClone(output.document),
+        itemEdits: [],
+        recommendationDecisions: [],
+        clarifications,
+        review: {
+          status: 'draft',
+          lastModifiedAt: generatedAt,
+        },
+        provider: output.provider,
+        model: output.model,
+        isMock: output.isMock,
+        generatedAt,
+        lastUpdatedAt: generatedAt,
+        ...(output.usage ? { usage: output.usage } : {}),
+        batchCount: output.batchCount,
+        ...(output.previousSpecificationId
+          ? { previousSpecificationId: output.previousSpecificationId }
+          : {}),
+        validationSummary: output.validationSummary,
+      };
+      await qaRepo.save(recordToSave);
+      await saveJobIfCurrent(
+        'completed',
+        undefined,
+        output.extractionId,
+        output.intelligenceAnalysisId,
+      );
+    }
+  } catch (error) {
+    const specError = toEngineeringSpecError(error);
+    console.error(
+      `[AnalysisConsumer] Background ${lens} specification generation failed`,
+      {
+        jobRunId,
+        pageId,
+        code: specError.code,
+        errorName: error instanceof Error ? error.name : typeof error,
+      },
+    );
+    await saveJobIfCurrent('failed', specError);
+  } finally {
+    await lensRepo.deleteJobInput(jobRunId);
+  }
+}
+
 export async function processAnalysisJob(
   payload: AnalysisQueuePayload,
   deps: AnalysisConsumerDependencies = {},
@@ -503,6 +860,14 @@ export async function processAnalysisJob(
   }
   if (payload.jobType === 'engineering_spec') {
     await processEngineeringSpecJob(payload, deps);
+    return;
+  }
+  if (payload.jobType === 'design_spec') {
+    await processDesignSpecJob(payload, deps);
+    return;
+  }
+  if (payload.jobType === 'qa_spec') {
+    await processQaSpecJob(payload, deps);
     return;
   }
 

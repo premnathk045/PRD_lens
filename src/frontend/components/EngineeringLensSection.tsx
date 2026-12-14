@@ -1232,7 +1232,7 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
             </div>
           )}
 
-          {/* Specification Sub-Navigation + Classification Filter */}
+          {/* Specification Sub-Navigation */}
           <div className="ads-viewer-toolbar">
             <AdsTabs
               tabs={VIEWER_TABS}
@@ -1242,42 +1242,43 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
               compact
               className="ads-viewer-toolbar__tabs"
             />
+          </div>
 
-            <div className="ads-viewer-toolbar__filter">
-              <label
-                htmlFor={classificationSelectId}
-                className="ads-field__label"
-              >
-                Classification
-              </label>
-              <AdsHelpHint
-                topic="derived-requirements"
-                onOpenHelpCentre={onOpenHelpCentre}
-              />
-              <select
-                id={classificationSelectId}
-                className="ads-select"
-                value={classificationFilter}
-                onChange={(e) =>
-                  setClassificationFilter(
-                    e.target.value as
-                    | 'all'
-                    | EngineeringEvidenceClassification,
-                  )
-                }
-              >
-                <option value="all">All Classifications</option>
-                <option value="confirmed_requirement">
-                  Confirmed Requirement
-                </option>
-                <option value="derived_requirement">Derived Requirement</option>
-                <option value="recommended_approach">
-                  Recommended Approach
-                </option>
-                <option value="assumption">Assumption</option>
-                <option value="unresolved_question">Unresolved Question</option>
-              </select>
-            </div>
+          {/* Classification Filter */}
+          <div className="ads-viewer-toolbar__filter">
+            <label
+              htmlFor={classificationSelectId}
+              className="ads-field__label"
+            >
+              Classification
+            </label>
+            <AdsHelpHint
+              topic="derived-requirements"
+              onOpenHelpCentre={onOpenHelpCentre}
+            />
+            <select
+              id={classificationSelectId}
+              className="ads-select"
+              value={classificationFilter}
+              onChange={(e) =>
+                setClassificationFilter(
+                  e.target.value as
+                  | 'all'
+                  | EngineeringEvidenceClassification,
+                )
+              }
+            >
+              <option value="all">All Classifications</option>
+              <option value="confirmed_requirement">
+                Confirmed Requirement
+              </option>
+              <option value="derived_requirement">Derived Requirement</option>
+              <option value="recommended_approach">
+                Recommended Approach
+              </option>
+              <option value="assumption">Assumption</option>
+              <option value="unresolved_question">Unresolved Question</option>
+            </select>
           </div>
 
           <div className="ads-disclosure-stack">

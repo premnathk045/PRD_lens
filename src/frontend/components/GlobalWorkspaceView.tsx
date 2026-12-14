@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppStatus } from '../hooks/useAppStatus';
 import { useCurrentPage } from '../hooks/useCurrentPage';
+import { useDesignSpecification } from '../hooks/useDesignSpecification';
 import { useEngineeringPublication } from '../hooks/useEngineeringPublication';
 import { useEngineeringSpecification } from '../hooks/useEngineeringSpecification';
+import { useLensPublication } from '../hooks/useLensPublication';
+import { useQaSpecification } from '../hooks/useQaSpecification';
 import { useRequirementsExtraction } from '../hooks/useRequirementsExtraction';
 import { useRequirementsIntelligence } from '../hooks/useRequirementsIntelligence';
 import { useSelectablePrds } from '../hooks/useSelectablePrds';
@@ -12,7 +15,6 @@ import { HelpCentrePage } from '../pages/HelpCentrePage';
 import { WelcomePage } from '../pages/WelcomePage';
 import { openPublishedConfluencePage } from '../services/forgeBridgeService';
 import type { ConfluenceErrorCode, WorkspaceSectionId } from '../types';
-import { formatSpaceName } from '../utils/statusPresentation';
 import {
   AdsButton,
   AdsConfirmDialog,
@@ -49,12 +51,9 @@ const PAGE_ERROR_HEADINGS: Record<ConfluenceErrorCode, string> = {
   NETWORK_ERROR: 'Network Error Reaching Confluence',
 };
 
-type SpecViewMode = 'engineering' | 'hub';
-
 interface SidebarNavItem {
   key: string;
   section: WorkspaceSectionId;
-  specViewMode?: SpecViewMode;
   label: string;
   icon: AdsIconName;
   badge?: string | null;
@@ -94,7 +93,6 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     string | null
   >(null);
   const [focusedFindingId, setFocusedFindingId] = useState<string | null>(null);
-  const [specViewMode, setSpecViewMode] = useState<SpecViewMode>('engineering');
   const [selectedTeamLens, setSelectedTeamLens] =
     useState<ActiveTeamLens>('engineering');
 
@@ -198,6 +196,106 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     onPageSynced: syncPageData,
   });
 
+  const {
+    specification: designSpec,
+    history: designSpecHistory,
+    currentExtractionId: designSpecCurrentExtractionId,
+    currentIntelligenceAnalysisId: designSpecCurrentIntelligenceId,
+    isLoadingSaved: isLoadingDesignSpec,
+    isGenerating: isGeneratingDesignSpec,
+    isSavingMutation: isSavingDesignMutation,
+    viewingHistoricalVersion: viewingHistoricalDesignSpec,
+    error: designSpecError,
+    reusedCached: reusedCachedDesignSpec,
+    generate: generateDesignSpec,
+    editItem: editDesignSpecItem,
+    decideRecommendation: decideDesignRecommendation,
+    resolveOpenQuestion: resolveDesignOpenQuestion,
+    upsertClarification: upsertDesignClarification,
+    updateReviewStatus: updateDesignSpecReview,
+    viewVersion: viewDesignSpecVersion,
+    dismissError: dismissDesignSpecError,
+  } = useDesignSpecification({
+    page,
+    extractionAnalysis: analysis,
+    intelligenceAnalysis: latestIntelligence,
+    isGlobalMode: true,
+    targetPageId: pageId,
+    onPageSynced: syncPageData,
+  });
+
+  const {
+    publication: designPublication,
+    effectiveStatus: designPublicationStatus,
+    eligibility: designPublicationEligibility,
+    isLoadingStatus: isLoadingDesignPublication,
+    isPublishing: isPublishingDesignSpec,
+    lastSuccessAction: designPublicationSuccessAction,
+    recoveredFromConfluence: designPublicationRecovered,
+    error: designPublicationError,
+    refreshStatus: refreshDesignPublicationStatus,
+    publishNew: publishDesignSpec,
+    updatePublished: updatePublishedDesignSpec,
+    dismissError: dismissDesignPublicationError,
+  } = useLensPublication({
+    lens: 'design',
+    page,
+    specification: designSpec,
+    isGlobalMode: true,
+    targetPageId: pageId,
+    onPageSynced: syncPageData,
+  });
+
+  const {
+    specification: qaSpec,
+    history: qaSpecHistory,
+    currentExtractionId: qaSpecCurrentExtractionId,
+    currentIntelligenceAnalysisId: qaSpecCurrentIntelligenceId,
+    isLoadingSaved: isLoadingQaSpec,
+    isGenerating: isGeneratingQaSpec,
+    isSavingMutation: isSavingQaMutation,
+    viewingHistoricalVersion: viewingHistoricalQaSpec,
+    error: qaSpecError,
+    reusedCached: reusedCachedQaSpec,
+    generate: generateQaSpec,
+    editItem: editQaSpecItem,
+    decideRecommendation: decideQaRecommendation,
+    resolveOpenQuestion: resolveQaOpenQuestion,
+    upsertClarification: upsertQaClarification,
+    updateReviewStatus: updateQaSpecReview,
+    viewVersion: viewQaSpecVersion,
+    dismissError: dismissQaSpecError,
+  } = useQaSpecification({
+    page,
+    extractionAnalysis: analysis,
+    intelligenceAnalysis: latestIntelligence,
+    isGlobalMode: true,
+    targetPageId: pageId,
+    onPageSynced: syncPageData,
+  });
+
+  const {
+    publication: qaPublication,
+    effectiveStatus: qaPublicationStatus,
+    eligibility: qaPublicationEligibility,
+    isLoadingStatus: isLoadingQaPublication,
+    isPublishing: isPublishingQaSpec,
+    lastSuccessAction: qaPublicationSuccessAction,
+    recoveredFromConfluence: qaPublicationRecovered,
+    error: qaPublicationError,
+    refreshStatus: refreshQaPublicationStatus,
+    publishNew: publishQaSpec,
+    updatePublished: updatePublishedQaSpec,
+    dismissError: dismissQaPublicationError,
+  } = useLensPublication({
+    lens: 'qa',
+    page,
+    specification: qaSpec,
+    isGlobalMode: true,
+    targetPageId: pageId,
+    onPageSynced: syncPageData,
+  });
+
   const handleNavigateToRequirement = useCallback(
     (requirementId: string) => {
       onChangeSection('requirements');
@@ -217,15 +315,15 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
   const handleOverviewNavigate = useCallback(
     (
       target: WorkspaceSectionId,
-      options?: { teamLens?: 'engineering' | 'team-hub' },
+      options?: { teamLens?: ActiveTeamLens | 'team-hub' },
     ) => {
-      if (target === 'team-lenses') {
-        if (options?.teamLens === 'team-hub') {
-          setSpecViewMode('hub');
-        } else {
-          setSpecViewMode('engineering');
-          setSelectedTeamLens('engineering');
-        }
+      if (
+        target === 'team-lenses' &&
+        (options?.teamLens === 'engineering' ||
+          options?.teamLens === 'design' ||
+          options?.teamLens === 'qa')
+      ) {
+        setSelectedTeamLens(options.teamLens);
       }
       onChangeSection(target);
     },
@@ -314,21 +412,22 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
         ? 'status-pill--warning'
         : 'status-pill--success';
 
-  const specStatusBadge = engineeringSpec
-    ? engineeringSpec.review.status === 'approved'
-      ? 'Approved'
-      : engineeringSpec.review.status === 'in_review'
-        ? 'In review'
-        : 'Draft'
-    : null;
-
-  const pubStatusBadge =
-    engPublicationStatus === 'published'
-      ? 'Published'
-      : engPublicationStatus === 'update_available'
-        ? 'Update'
-        : engPublicationStatus === 'failed'
-          ? 'Failed'
+  const allPubStatuses = [
+    engPublicationStatus,
+    designPublicationStatus,
+    qaPublicationStatus,
+  ];
+  const publishedCount = allPubStatuses.filter(
+    (s) => s === 'published' || s === 'update_available',
+  ).length;
+  const pubStatusBadge = allPubStatuses.includes('failed')
+    ? 'Failed'
+    : allPubStatuses.includes('update_available')
+      ? 'Update'
+      : publishedCount > 1
+        ? `Published (${publishedCount})`
+        : publishedCount === 1
+          ? 'Published'
           : null;
 
   const navGroups: SidebarNavGroup[] = [
@@ -368,17 +467,8 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
       heading: 'Specification',
       items: [
         {
-          key: 'engineering-lens',
-          section: 'team-lenses',
-          specViewMode: 'engineering',
-          label: 'Engineering Lens',
-          icon: 'code',
-          badge: specStatusBadge,
-        },
-        {
           key: 'team-lenses',
           section: 'team-lenses',
-          specViewMode: 'hub',
           label: 'Team Lenses',
           icon: 'layers',
         },
@@ -401,39 +491,13 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
   return (
     <div className="ads-workspace-layout">
       <aside className="ads-sidebar" aria-label="PRD workspace navigation">
-        <div className="ads-sidebar__prd-context">
-          <button
-            type="button"
-            className="ads-sidebar__home-link"
-            onClick={onRequestReturnHome}
-          >
-            <AdsIcon name="arrow-left" size="small" />
-            <span>All PRDs</span>
-          </button>
-
-          <div className="ads-sidebar__prd-info">
-            <span className="ads-eyebrow">Active PRD</span>
-            <h2 className="ads-sidebar__prd-title">
-              {page?.title ?? `Page ${pageId}`}
-            </h2>
-            {page && (
-              <p className="ads-sidebar__prd-meta">
-                {formatSpaceName(page.space)} · <code>v{page.version.number}</code>
-              </p>
-            )}
-          </div>
-        </div>
-
         <nav className="ads-sidebar__nav" aria-label="Workspace sections">
           {navGroups.map((group) => (
             <div key={group.heading} className="ads-sidebar__group">
               <div className="ads-sidebar__group-label">{group.heading}</div>
               <div className="ads-sidebar__group-items">
                 {group.items.map((item) => {
-                  const isActive =
-                    section === item.section &&
-                    (item.section !== 'team-lenses' ||
-                      specViewMode === item.specViewMode);
+                  const isActive = section === item.section;
 
                   return (
                     <button
@@ -443,12 +507,6 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
                       className={`ads-nav-item ${isActive ? 'ads-nav-item--active' : ''
                         }`}
                       onClick={() => {
-                        if (item.specViewMode) {
-                          setSpecViewMode(item.specViewMode);
-                          if (item.specViewMode === 'engineering') {
-                            setSelectedTeamLens('engineering');
-                          }
-                        }
                         onChangeSection(item.section);
                       }}
                     >
@@ -480,6 +538,8 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
             analysis={analysis}
             intelligence={latestIntelligence}
             specification={engineeringSpec}
+            designSpec={designSpec}
+            qaSpec={qaSpec}
             currentExtractionId={engSpecCurrentExtractionId ?? currentExtractionId}
             currentIntelligenceAnalysisId={currentIntelligenceAnalysisId}
             publicationStatus={engPublicationStatus}
@@ -507,6 +567,14 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
             isAnalysingIntelligence={isAnalysingIntelligence}
             isGeneratingEngSpec={isGeneratingEngSpec}
             isPublishing={isPublishingEngSpec}
+            designSpec={designSpec}
+            qaSpec={qaSpec}
+            isLoadingDesignSpec={isLoadingDesignSpec}
+            isLoadingQaSpec={isLoadingQaSpec}
+            isGeneratingDesignSpec={isGeneratingDesignSpec}
+            isGeneratingQaSpec={isGeneratingQaSpec}
+            designPublicationStatus={designPublicationStatus}
+            qaPublicationStatus={qaPublicationStatus}
             onNavigateSection={handleOverviewNavigate}
             onOpenOriginalPage={(url) => void openPublishedConfluencePage(url)}
           />
@@ -622,17 +690,85 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
               void refreshEngPublicationStatus()
             }
             onDismissPublicationError={dismissEngPublicationError}
+            designSpec={designSpec}
+            designHistory={designSpecHistory}
+            designCurrentExtractionId={
+              designSpecCurrentExtractionId ?? currentExtractionId
+            }
+            designCurrentIntelligenceAnalysisId={
+              designSpecCurrentIntelligenceId ?? currentIntelligenceAnalysisId
+            }
+            isLoadingDesignSpec={isLoadingDesignSpec}
+            isGeneratingDesignSpec={isGeneratingDesignSpec}
+            isSavingDesignMutation={isSavingDesignMutation}
+            viewingHistoricalDesignSpec={viewingHistoricalDesignSpec}
+            reusedCachedDesignSpec={reusedCachedDesignSpec}
+            designError={designSpecError}
+            onGenerateDesignSpec={(options) => void generateDesignSpec(options)}
+            onEditDesignItem={editDesignSpecItem}
+            onDecideDesignRecommendation={decideDesignRecommendation}
+            onResolveDesignOpenQuestion={resolveDesignOpenQuestion}
+            onUpsertDesignClarification={upsertDesignClarification}
+            onUpdateDesignReviewStatus={updateDesignSpecReview}
+            onViewDesignVersion={(specId) => void viewDesignSpecVersion(specId)}
+            onDismissDesignError={dismissDesignSpecError}
+            designPublication={{
+              publication: designPublication,
+              publicationStatus: designPublicationStatus,
+              publicationEligibility: designPublicationEligibility,
+              isLoadingPublication: isLoadingDesignPublication,
+              isPublishing: isPublishingDesignSpec,
+              publicationSuccessAction: designPublicationSuccessAction,
+              publicationRecoveredFromConfluence: designPublicationRecovered,
+              publicationError: designPublicationError,
+              onPublishNew: publishDesignSpec,
+              onUpdatePublished: updatePublishedDesignSpec,
+              onRefreshPublicationStatus: () =>
+                void refreshDesignPublicationStatus(),
+              onDismissPublicationError: dismissDesignPublicationError,
+            }}
+            qaSpec={qaSpec}
+            qaHistory={qaSpecHistory}
+            qaCurrentExtractionId={
+              qaSpecCurrentExtractionId ?? currentExtractionId
+            }
+            qaCurrentIntelligenceAnalysisId={
+              qaSpecCurrentIntelligenceId ?? currentIntelligenceAnalysisId
+            }
+            isLoadingQaSpec={isLoadingQaSpec}
+            isGeneratingQaSpec={isGeneratingQaSpec}
+            isSavingQaMutation={isSavingQaMutation}
+            viewingHistoricalQaSpec={viewingHistoricalQaSpec}
+            reusedCachedQaSpec={reusedCachedQaSpec}
+            qaError={qaSpecError}
+            onGenerateQaSpec={(options) => void generateQaSpec(options)}
+            onEditQaItem={editQaSpecItem}
+            onDecideQaRecommendation={decideQaRecommendation}
+            onResolveQaOpenQuestion={resolveQaOpenQuestion}
+            onUpsertQaClarification={upsertQaClarification}
+            onUpdateQaReviewStatus={updateQaSpecReview}
+            onViewQaVersion={(specId) => void viewQaSpecVersion(specId)}
+            onDismissQaError={dismissQaSpecError}
+            qaPublication={{
+              publication: qaPublication,
+              publicationStatus: qaPublicationStatus,
+              publicationEligibility: qaPublicationEligibility,
+              isLoadingPublication: isLoadingQaPublication,
+              isPublishing: isPublishingQaSpec,
+              publicationSuccessAction: qaPublicationSuccessAction,
+              publicationRecoveredFromConfluence: qaPublicationRecovered,
+              publicationError: qaPublicationError,
+              onPublishNew: publishQaSpec,
+              onUpdatePublished: updatePublishedQaSpec,
+              onRefreshPublicationStatus: () =>
+                void refreshQaPublicationStatus(),
+              onDismissPublicationError: dismissQaPublicationError,
+            }}
             onOpenPublishedPage={(url) => void openPublishedConfluencePage(url)}
             onUnsavedDraftChange={onUnsavedDraftChange}
-            viewMode={specViewMode}
             activeLens={selectedTeamLens}
             onSelectLens={(nextLens) => {
               setSelectedTeamLens(nextLens);
-            }}
-            onOpenTeamLensesHub={() => setSpecViewMode('hub')}
-            onOpenEngineeringLens={() => {
-              setSelectedTeamLens('engineering');
-              setSpecViewMode('engineering');
             }}
             onOpenHelpCentre={onOpenHelpCentre}
             onNotify={onNotify}
@@ -657,8 +793,47 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
             onRefreshStatus={() => void refreshEngPublicationStatus()}
             onDismissError={dismissEngPublicationError}
             onOpenEngineeringLens={() => {
-              setSpecViewMode('engineering');
               setSelectedTeamLens('engineering');
+              onChangeSection('team-lenses');
+            }}
+            designPublication={{
+              specification: designSpec,
+              viewingHistoricalVersion: viewingHistoricalDesignSpec,
+              publication: designPublication,
+              effectiveStatus: designPublicationStatus,
+              eligibility: designPublicationEligibility,
+              isLoadingStatus: isLoadingDesignPublication,
+              isPublishing: isPublishingDesignSpec,
+              lastSuccessAction: designPublicationSuccessAction,
+              recoveredFromConfluence: designPublicationRecovered,
+              error: designPublicationError,
+              onPublishNew: publishDesignSpec,
+              onUpdatePublished: updatePublishedDesignSpec,
+              onRefreshStatus: () => void refreshDesignPublicationStatus(),
+              onDismissError: dismissDesignPublicationError,
+            }}
+            qaPublication={{
+              specification: qaSpec,
+              viewingHistoricalVersion: viewingHistoricalQaSpec,
+              publication: qaPublication,
+              effectiveStatus: qaPublicationStatus,
+              eligibility: qaPublicationEligibility,
+              isLoadingStatus: isLoadingQaPublication,
+              isPublishing: isPublishingQaSpec,
+              lastSuccessAction: qaPublicationSuccessAction,
+              recoveredFromConfluence: qaPublicationRecovered,
+              error: qaPublicationError,
+              onPublishNew: publishQaSpec,
+              onUpdatePublished: updatePublishedQaSpec,
+              onRefreshStatus: () => void refreshQaPublicationStatus(),
+              onDismissError: dismissQaPublicationError,
+            }}
+            onOpenDesignLens={() => {
+              setSelectedTeamLens('design');
+              onChangeSection('team-lenses');
+            }}
+            onOpenQaLens={() => {
+              setSelectedTeamLens('qa');
               onChangeSection('team-lenses');
             }}
             onOpenPublishedPage={(url) => void openPublishedConfluencePage(url)}

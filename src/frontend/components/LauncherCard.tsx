@@ -100,6 +100,14 @@ export const LauncherCard: React.FC<LauncherCardProps> = ({
   const engSpecMeta = summary
     ? getEngSpecWorkflowPresentation(summary.engineeringSpec.status)
     : null;
+  const designSpecMeta =
+    summary?.designSpec
+      ? getEngSpecWorkflowPresentation(summary.designSpec.status)
+      : null;
+  const qaSpecMeta =
+    summary?.qaSpec
+      ? getEngSpecWorkflowPresentation(summary.qaSpec.status)
+      : null;
   const pubMeta = summary
     ? getPublicationStatusPresentation(summary.publication.status)
     : null;
@@ -267,6 +275,52 @@ export const LauncherCard: React.FC<LauncherCardProps> = ({
                   </AdsLozenge>
                 )}
               </div>
+
+              {summary.designSpec && (
+                <div className="ads-pipeline-row">
+                  <div className="ads-pipeline-row__info">
+                    <div className="ads-pipeline-row__name">
+                      Design Specification
+                    </div>
+                    <div className="ads-pipeline-row__detail">
+                      {summary.designSpec.exists
+                        ? `${summary.designSpec.specificationId ?? 'Design Spec'} (PRD v${summary.designSpec.pageVersion})`
+                        : 'Not generated yet'}
+                    </div>
+                  </div>
+                  {designSpecMeta && (
+                    <AdsLozenge
+                      appearance={designSpecMeta.appearance}
+                      icon={designSpecMeta.icon}
+                    >
+                      {designSpecMeta.label}
+                    </AdsLozenge>
+                  )}
+                </div>
+              )}
+
+              {summary.qaSpec && (
+                <div className="ads-pipeline-row">
+                  <div className="ads-pipeline-row__info">
+                    <div className="ads-pipeline-row__name">
+                      QA Specification
+                    </div>
+                    <div className="ads-pipeline-row__detail">
+                      {summary.qaSpec.exists
+                        ? `${summary.qaSpec.specificationId ?? 'QA Spec'} (PRD v${summary.qaSpec.pageVersion})`
+                        : 'Not generated yet'}
+                    </div>
+                  </div>
+                  {qaSpecMeta && (
+                    <AdsLozenge
+                      appearance={qaSpecMeta.appearance}
+                      icon={qaSpecMeta.icon}
+                    >
+                      {qaSpecMeta.label}
+                    </AdsLozenge>
+                  )}
+                </div>
+              )}
 
               <div className="ads-pipeline-row">
                 <div className="ads-pipeline-row__info">

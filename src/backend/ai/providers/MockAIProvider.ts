@@ -3,12 +3,14 @@ import type {
   ExtractedRequirement,
   IntelligenceFinding,
 } from '../../types/index';
+import type { RawDesignSpecPayload } from '../types/DesignSpecification.types';
 import type { RawEngineeringSpecPayload } from '../types/EngineeringSpecification.types';
 import type { RawExtractionPayload } from '../types/Extraction.types';
 import type {
   RawIntelligenceFinding,
   RawIntelligencePayload,
 } from '../types/Intelligence.types';
+import type { RawQaSpecPayload } from '../types/QaSpecification.types';
 import type { AIProvider, AIRequest, AIResponse } from './AIProvider';
 
 export const MOCK_AI_MODEL_ID = 'mock-deterministic-v1';
@@ -726,6 +728,430 @@ function buildMockEngineeringSpecPayload(
   };
 }
 
+interface ParsedMockLensContext {
+  title: string;
+  requirements: ExtractedRequirement[];
+  findings: Array<IntelligenceFinding & { humanDecisionStatus?: string }>;
+  personas: string[];
+  engineeringItems: Array<{ id: string; section: string; title: string }>;
+}
+
+function parseMockLensPromptContext(
+  userPrompt: string,
+  startMarker: string,
+  endMarker: string,
+): ParsedMockLensContext {
+  const title = extractTitle(userPrompt);
+  const block = extractDelimitedBlock(userPrompt, startMarker, endMarker);
+  let requirements: ExtractedRequirement[] = [];
+  let findings: Array<IntelligenceFinding & { humanDecisionStatus?: string }> =
+    [];
+  let personas: string[] = [];
+  let engineeringItems: Array<{ id: string; section: string; title: string }> =
+    [];
+
+  if (block) {
+    try {
+      const parsed = JSON.parse(block) as {
+        requirements?: ExtractedRequirement[];
+        intelligenceFindings?: Array<
+          IntelligenceFinding & { humanDecisionStatus?: string }
+        >;
+        prdSummary?: { personas?: string[] };
+        engineeringLensItems?: Array<{
+          id: string;
+          section: string;
+          title: string;
+        }>;
+      };
+      if (Array.isArray(parsed.requirements)) requirements = parsed.requirements;
+      if (Array.isArray(parsed.intelligenceFindings)) {
+        findings = parsed.intelligenceFindings;
+      }
+      if (Array.isArray(parsed.prdSummary?.personas)) {
+        personas = parsed.prdSummary.personas;
+      }
+      if (Array.isArray(parsed.engineeringLensItems)) {
+        engineeringItems = parsed.engineeringLensItems;
+      }
+    } catch {
+      // Fall back to empty context arrays
+    }
+  }
+
+  return { title, requirements, findings, personas, engineeringItems };
+}
+
+function buildMockDesignSpecPayload(userPrompt: string): RawDesignSpecPayload {
+  const { title, requirements, findings, personas, engineeringItems } =
+    parseMockLensPromptContext(
+      userPrompt,
+      '<<<UNTRUSTED_DESIGN_CONTEXT_START>>>',
+      '<<<UNTRUSTED_DESIGN_CONTEXT_END>>>',
+    );
+  const firstReq = requirements[0];
+  const firstEng = engineeringItems[0];
+  const unresolvedFindings = findings.filter(
+    (f) =>
+      f.humanDecisionStatus === 'open' ||
+      f.humanDecisionStatus === 'accepted' ||
+      f.status === 'open' ||
+      f.status === 'accepted',
+  );
+
+  const items: RawDesignSpecPayload['items'] = [];
+
+  if (firstReq) {
+    items.push({
+      section: 'userJourneys',
+      title: `Primary workflow for ${firstReq.title}`,
+      description: `End-to-end user journey fulfilling "${firstReq.title}".`,
+      evidenceClassification:
+        firstReq.evidenceClassification === 'explicit'
+          ? 'derived_requirement'
+          : 'recommended_approach',
+      relatedRequirementIds: requirements.map((r) => r.id),
+      relatedFindingIds: [],
+      ...(firstEng ? { relatedEngineeringItemIds: [firstEng.id] } : {}),
+      sourceEvidence: [
+        {
+          quote: firstReq.sourceEvidence.quote,
+          requirementId: firstReq.id,
+        },
+      ],
+      journeyName: `Complete ${title} core flow`,
+      personaOrRole: personas[0] ?? 'Primary User (requires confirmation)',
+      userGoal: firstReq.description,
+      entryPoint: 'Primary Confluence / Workspace entry point',
+      steps: [
+        {
+          stepNumber: 1,
+          actor: personas[0] ?? 'User',
+          action: 'Opens the feature interface and initiates the primary action.',
+          systemResponse: 'Validates context and loads required state.',
+          uiFeedback: 'Display clear status and primary controls.',
+        },
+        {
+          stepNumber: 2,
+          actor: personas[0] ?? 'User',
+          action: 'Submits or confirms the requested operation.',
+          systemResponse: firstReq.description,
+          uiFeedback: 'Show confirmation and updated state.',
+        },
+      ],
+      expectedOutcome: `User successfully completes "${firstReq.title}".`,
+      potentialFrictionPoints: unresolvedFindings.map((f) => f.title),
+    });
+
+    items.push({
+      section: 'screenRequirements',
+      title: `${title} Primary Workspace Screen`,
+      description: `Primary screen supporting ${firstReq.title}.`,
+      evidenceClassification: 'recommended_approach',
+      relatedRequirementIds: [firstReq.id],
+      relatedFindingIds: [],
+      sourceEvidence: [
+        {
+          quote: firstReq.sourceEvidence.quote,
+          requirementId: firstReq.id,
+        },
+      ],
+      screenName: `${title} Workspace`,
+      purpose: firstReq.description,
+      primaryUserActions: [`Trigger ${firstReq.title}`],
+      requiredUiElements: [
+        {
+          element: 'Primary action button and status feedback region',
+          sourceStatus: 'suggested_ui',
+          note: 'Suggested UI control to expose the PRD action clearly.',
+        },
+      ],
+      importantInteractions: ['Inline validation and clear status feedback'],
+      dependenciesOnOtherScreens: [],
+    });
+
+    items.push({
+      section: 'uiStatesAndInteractions',
+      title: 'Loading and error feedback states',
+      description:
+        'Provide non-blocking loading feedback while operations run and actionable recovery on failure.',
+      evidenceClassification: 'recommended_approach',
+      relatedRequirementIds: [firstReq.id],
+      relatedFindingIds: [],
+      sourceEvidence: [
+        {
+          quote: firstReq.sourceEvidence.quote,
+          requirementId: firstReq.id,
+        },
+      ],
+      stateType: 'loading',
+      screenOrFeature: `${title} Workspace`,
+      triggerCondition: 'User initiates asynchronous operation.',
+      expectedUiBehaviour:
+        'Disable duplicate submission and show contextual loading state.',
+      userFeedback: 'Progress indicator with clear description.',
+    });
+
+    items.push({
+      section: 'uxAndAccessibilityConsiderations',
+      title: 'Keyboard navigation and accessible labels',
+      description:
+        'Ensure all interactive controls support keyboard focus and descriptive ARIA labels.',
+      evidenceClassification: 'recommended_approach',
+      relatedRequirementIds: [firstReq.id],
+      relatedFindingIds: [],
+      sourceEvidence: [],
+      uxCategory: 'keyboard_accessibility',
+      guidance:
+        'Use semantic landmarks, persistent form labels, and WCAG AA contrast.',
+    });
+
+    items.push({
+      section: 'designDependencies',
+      title: 'Engineering API and state contract alignment',
+      description:
+        'Align loading, validation, and error states with backend response contracts.',
+      evidenceClassification: 'derived_requirement',
+      relatedRequirementIds: [firstReq.id],
+      relatedFindingIds: [],
+      ...(firstEng ? { relatedEngineeringItemIds: [firstEng.id] } : {}),
+      sourceEvidence: [
+        {
+          quote: firstReq.sourceEvidence.quote,
+          requirementId: firstReq.id,
+        },
+      ],
+      dependencyCategory: 'engineering',
+      dependencyTarget: firstEng?.title ?? 'Backend capability and error contract',
+      impactIfDelayed: 'Error and empty state copy cannot be finalized.',
+    });
+  }
+
+  for (const finding of unresolvedFindings.slice(0, 3)) {
+    items.push({
+      section: 'openDesignQuestions',
+      title: finding.title,
+      description: finding.description,
+      evidenceClassification: 'unresolved_question',
+      relatedRequirementIds: finding.relatedRequirementIds,
+      relatedFindingIds: [finding.id],
+      sourceEvidence: finding.sourceEvidence.slice(0, 2),
+      question: finding.clarificationQuestion,
+      reasonItMatters: finding.whyItMatters,
+      potentialImpactIfUnresolved: finding.impact,
+      suggestedOwner: 'Product Manager / Design Lead',
+      priority: finding.severity,
+    });
+  }
+
+  return {
+    executiveSummary: `[MOCK AI] Deterministic Design Specification for "${title}" covering ${requirements.length} requirement(s).`,
+    designObjective: `Provide a clear, accessible user experience for "${title}" grounded in verified PRD requirements.`,
+    userProblem: `Users need predictable interaction flows and clear feedback for "${title}".`,
+    targetPersonas: personas.map((p) => ({
+      name: p,
+      role: p,
+      evidenceClassification: 'confirmed_requirement' as const,
+    })),
+    primaryUxObjectives: [
+      'Preserve clear workflow feedback across loading, success, and error states.',
+      'Surface unresolved interaction questions before UI freeze.',
+    ],
+    keyDesignConsiderations: [
+      'Distinguish explicit PRD requirements from suggested interface patterns.',
+    ],
+    ...(personas.length === 0
+      ? {
+          missingPersonaQuestion:
+            'Which specific user personas or permission roles will use this feature?',
+        }
+      : {}),
+    items,
+  };
+}
+
+function buildMockQaSpecPayload(userPrompt: string): RawQaSpecPayload {
+  const { title, requirements, findings, engineeringItems } =
+    parseMockLensPromptContext(
+      userPrompt,
+      '<<<UNTRUSTED_QA_CONTEXT_START>>>',
+      '<<<UNTRUSTED_QA_CONTEXT_END>>>',
+    );
+  const firstReq = requirements[0];
+  const firstEng = engineeringItems[0];
+  const unresolvedFindings = findings.filter(
+    (f) =>
+      f.humanDecisionStatus === 'open' ||
+      f.humanDecisionStatus === 'accepted' ||
+      f.status === 'open' ||
+      f.status === 'accepted',
+  );
+
+  const items: RawQaSpecPayload['items'] = [];
+
+  for (const req of requirements) {
+    items.push({
+      section: 'acceptanceCriteria',
+      title: `Verify ${req.title}`,
+      description: `Given the user is in the feature workflow, when ${req.title} is triggered, then ${req.description}`,
+      evidenceClassification:
+        req.evidenceClassification === 'explicit'
+          ? 'derived_requirement'
+          : 'recommended_approach',
+      relatedRequirementIds: [req.id],
+      relatedFindingIds: [],
+      ...(firstEng ? { relatedEngineeringItemIds: [firstEng.id] } : {}),
+      sourceEvidence: [
+        {
+          quote: req.sourceEvidence.quote,
+          requirementId: req.id,
+        },
+      ],
+      given: 'An authorized user has opened the feature with valid prerequisites.',
+      when: `The user performs the action for ${req.title}.`,
+      then: req.description,
+      priority: req.priority,
+      verificationMethod: 'manual_functional',
+      isDerived: true,
+    });
+  }
+
+  if (firstReq) {
+    items.push({
+      section: 'functionalTestScenarios',
+      title: `Happy path execution for ${firstReq.title}`,
+      description: `Validate end-to-end positive behaviour for ${firstReq.id}.`,
+      evidenceClassification: 'recommended_approach',
+      relatedRequirementIds: [firstReq.id],
+      relatedFindingIds: [],
+      sourceEvidence: [
+        {
+          quote: firstReq.sourceEvidence.quote,
+          requirementId: firstReq.id,
+        },
+      ],
+      scenarioType: 'positive',
+      preconditions: ['User has valid access and non-empty source context.'],
+      testSteps: [
+        'Navigate to the feature workspace.',
+        `Trigger ${firstReq.title}.`,
+        'Verify expected outcome is persisted and displayed.',
+      ],
+      expectedResult: firstReq.description,
+      priority: firstReq.priority,
+      relatedAcceptanceCriteriaIds: ['QA-AC-001'],
+    });
+
+    items.push({
+      section: 'edgeCasesAndNegativeTests',
+      title: `Invalid or missing input handling for ${firstReq.title}`,
+      description:
+        'Verify system rejects invalid or incomplete input without corrupting saved state.',
+      evidenceClassification: 'recommended_approach',
+      relatedRequirementIds: [firstReq.id],
+      relatedFindingIds: [],
+      sourceEvidence: [
+        {
+          quote: firstReq.sourceEvidence.quote,
+          requirementId: firstReq.id,
+        },
+      ],
+      edgeCaseCategory: 'missing_invalid_input',
+      preconditions: ['Feature form or action trigger is open.'],
+      testSteps: [
+        'Submit missing or malformed input.',
+        'Observe validation message and saved state.',
+      ],
+      expectedResult:
+        'System displays an actionable validation error and preserves prior state.',
+      priority: 'high',
+    });
+
+    items.push({
+      section: 'validationAndErrorHandling',
+      title: 'Actionable error messaging and safe retry',
+      description:
+        'Validate user-facing error handling and recovery path on failed operations.',
+      evidenceClassification: 'recommended_approach',
+      relatedRequirementIds: [firstReq.id],
+      relatedFindingIds: [],
+      sourceEvidence: [],
+      validationTarget: firstReq.title,
+      expectedErrorBehaviour: 'Display clear, non-technical error message.',
+      recoveryPath: 'User can adjust inputs and retry without losing work.',
+      dataConsistencyExpectation:
+        'Previously saved records remain intact on failure.',
+      specSourceStatus: 'recommended_validation',
+    });
+
+    items.push({
+      section: 'nonFunctionalTesting',
+      title: 'Accessibility & keyboard verification',
+      description:
+        'Verify keyboard navigability and ARIA semantics; latency thresholds remain unspecified in PRD.',
+      evidenceClassification: 'recommended_approach',
+      relatedRequirementIds: [firstReq.id],
+      relatedFindingIds: [],
+      sourceEvidence: [],
+      nfrCategory: 'accessibility',
+      testFocus: 'Keyboard focus order, screen-reader labels, and color contrast.',
+      missingThresholdQuestion:
+        'What response-time SLA or concurrency limits must QA validate?',
+      priority: 'medium',
+    });
+
+    items.push({
+      section: 'regressionTesting',
+      title: 'Existing workspace workflow regression',
+      description:
+        'Verify existing PRD viewing and extraction workflows continue operating normally.',
+      evidenceClassification: 'recommended_approach',
+      relatedRequirementIds: [firstReq.id],
+      relatedFindingIds: [],
+      sourceEvidence: [],
+      affectedFeatureOrWorkflow: 'Existing PRD extraction and Team Lenses flow',
+      reasonForImpact:
+        'Shared workspace state and upstream requirements feed downstream lenses.',
+      suggestedRegressionScenario:
+        'Re-open an existing PRD and verify prior extraction and Engineering Lens data load intact.',
+      priority: 'medium',
+    });
+  }
+
+  for (const finding of unresolvedFindings.slice(0, 3)) {
+    items.push({
+      section: 'openQaQuestions',
+      title: finding.title,
+      description: finding.description,
+      evidenceClassification: 'unresolved_question',
+      relatedRequirementIds: finding.relatedRequirementIds,
+      relatedFindingIds: [finding.id],
+      sourceEvidence: finding.sourceEvidence.slice(0, 2),
+      question: finding.clarificationQuestion,
+      gapCategory: 'undefined_behaviour',
+      impact: finding.impact,
+      questionPriority: finding.severity,
+      blocksTestDesign: finding.severity === 'critical',
+    });
+  }
+
+  return {
+    executiveSummary: `[MOCK AI] Deterministic QA Specification for "${title}" covering ${requirements.length} requirement(s).`,
+    featureArea: title,
+    testingObjectives: [
+      `Verify functional correctness and edge-case resilience for "${title}".`,
+      'Surface missing acceptance criteria and undefined thresholds before test execution.',
+    ],
+    scopeOfTesting: requirements.map((r) => `${r.id}: ${r.title}`),
+    outOfScopeForTesting: ['Automated browser test execution framework'],
+    keyQualityRisks: unresolvedFindings.map((f) => f.title),
+    relevantDependencies: engineeringItems
+      .slice(0, 5)
+      .map((e) => `${e.id}: ${e.title}`),
+    items,
+  };
+}
+
 export class MockAIProvider implements AIProvider {
   readonly id = 'mock' as const;
   readonly model = MOCK_AI_MODEL_ID;
@@ -746,6 +1172,36 @@ export class MockAIProvider implements AIProvider {
   async generateStructuredOutput(request: AIRequest): Promise<AIResponse> {
     if (this.customResponseFactory) {
       return this.customResponseFactory(request);
+    }
+
+    if (
+      request.userPrompt.includes('<<<UNTRUSTED_DESIGN_CONTEXT_START>>>')
+    ) {
+      const designPayload = buildMockDesignSpecPayload(request.userPrompt);
+      return {
+        rawText: JSON.stringify(designPayload),
+        parsedJson: designPayload,
+        metadata: {
+          provider: 'mock',
+          model: this.model,
+          isMock: true,
+          finishReason: 'STOP',
+        },
+      };
+    }
+
+    if (request.userPrompt.includes('<<<UNTRUSTED_QA_CONTEXT_START>>>')) {
+      const qaPayload = buildMockQaSpecPayload(request.userPrompt);
+      return {
+        rawText: JSON.stringify(qaPayload),
+        parsedJson: qaPayload,
+        metadata: {
+          provider: 'mock',
+          model: this.model,
+          isMock: true,
+          finishReason: 'STOP',
+        },
+      };
     }
 
     if (

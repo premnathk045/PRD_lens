@@ -1,0 +1,290 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  fetchDesignPublicationStatus,
+  fetchEngineeringPublicationStatus,
+  fetchQaPublicationStatus,
+  publishDesignSpecToConfluence,
+  publishEngineeringSpecToConfluence,
+  publishQaSpecToConfluence,
+  updatePublishedDesignSpecInConfluence,
+  updatePublishedEngineeringSpecInConfluence,
+  updatePublishedQaSpecInConfluence,
+} from '../services/forgeBridgeService';
+import type {
+  ConfluencePageData,
+  ConfluencePublicationError,
+  ConfluencePublicationRecord,
+  ConfluencePublicationStatus,
+  EngineeringReviewMetadata,
+  PublishingEligibilityResult,
+  TeamLensId,
+} from '../types';
+
+export interface UseLensPublicationOptions {
+  lens: TeamLensId;
+  page: ConfluencePageData | null;
+  specification: {
+    specificationId: string;
+    lastUpdatedAt: string;
+    review: EngineeringReviewMetadata;
+  } | null;
+  isGlobalMode?: boolean;
+  targetPageId?: string | null;
+  onPageSynced: (page: ConfluencePageData) => void;
+}
+
+export function useLensPublication({
+  lens,
+  page,
+  specification,
+  isGlobalMode = false,
+  targetPageId = null,
+  onPageSynced,
+}: UseLensPublicationOptions) {
+  const [publication, setPublication] =
+    useState<ConfluencePublicationRecord | null>(null);
+  const [effectiveStatus, setEffectiveStatus] =
+    useState<ConfluencePublicationStatus>('not_published');
+  const [eligibility, setEligibility] =
+    useState<PublishingEligibilityResult | null>(null);
+  const [isLoadingStatus, setIsLoadingStatus] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [lastSuccessAction, setLastSuccessAction] = useState<
+    'created' | 'updated' | 'recovered' | null
+  >(null);
+  const [recoveredFromConfluence, setRecoveredFromConfluence] = useState(false);
+  const [error, setError] = useState<ConfluencePublicationError | null>(null);
+
+  const inFlightRef = useRef(false);
+  const activeTargetRef = useRef<string | null>(
+    isGlobalMode ? targetPageId : page?.id ?? null,
+  );
+  activeTargetRef.current = isGlobalMode ? targetPageId : page?.id ?? null;
+
+  useEffect(() => {
+    if (!isGlobalMode) return;
+    inFlightRef.current = false;
+    setPublication(null);
+    setEffectiveStatus('not_published');
+    setEligibility(null);
+    setIsLoadingStatus(false);
+    setIsPublishing(false);
+    setLastSuccessAction(null);
+    setRecoveredFromConfluence(false);
+    setError(null);
+  }, [isGlobalMode, targetPageId, lens]);
+
+  const fetchStatusFn =
+    lens === 'engineering'
+      ? fetchEngineeringPublicationStatus
+      : lens === 'design'
+        ? fetchDesignPublicationStatus
+        : fetchQaPublicationStatus;
+
+  const publishFn =
+    lens === 'engineering'
+      ? publishEngineeringSpecToConfluence
+      : lens === 'design'
+        ? publishDesignSpecToConfluence
+        : publishQaSpecToConfluence;
+
+  const updateFn =
+    lens === 'engineering'
+      ? updatePublishedEngineeringSpecInConfluence
+      : lens === 'design'
+        ? updatePublishedDesignSpecInConfluence
+        : updatePublishedQaSpecInConfluence;
+
+  const refreshStatus = useCallback(async () => {
+    if (isGlobalMode && (!targetPageId || page?.id !== targetPageId)) {
+      setIsLoadingStatus(false);
+      return;
+    }
+
+    const requestedPageId = isGlobalMode ? targetPageId : null;
+    setIsLoadingStatus(true);
+    try {
+      const result = await fetchStatusFn(
+        isGlobalMode && requestedPageId
+          ? { pageId: requestedPageId }
+          : undefined,
+      );
+      if (isGlobalMode && activeTargetRef.current !== requestedPageId) return;
+      if (result.ok) {
+        setPublication(result.publication);
+        setEffectiveStatus(result.effectiveStatus);
+        setEligibility(result.eligibility);
+        setRecoveredFromConfluence(Boolean(result.recoveredFromConfluence));
+        setError(null);
+      } else {
+        if (result.publication) setPublication(result.publication);
+        if (result.error.code !== 'MISSING_PAGE_CONTEXT') {
+          setError(result.error);
+        }
+      }
+    } finally {
+      setIsLoadingStatus(false);
+    }
+  }, [fetchStatusFn, isGlobalMode, page?.id, targetPageId]);
+
+  useEffect(() => {
+    void refreshStatus();
+  }, [
+    refreshStatus,
+    page?.id,
+    page?.version.number,
+    specification?.specificationId,
+    specification?.lastUpdatedAt,
+    specification?.review.status,
+  ]);
+
+  const publishNew = useCallback(async (): Promise<boolean> => {
+    if (inFlightRef.current || isPublishing) return false;
+
+    const requestedPageId = isGlobalMode ? targetPageId : page?.id ?? null;
+    inFlightRef.current = true;
+    setIsPublishing(true);
+    setError(null);
+    setLastSuccessAction(null);
+
+    try {
+      const result = await publishFn({
+        ...(isGlobalMode && requestedPageId ? { pageId: requestedPageId } : {}),
+        ...(typeof page?.version.number === 'number'
+          ? { expectedPageVersion: page.version.number }
+          : {}),
+        ...(specification
+          ? {
+              expectedSpecificationId: specification.specificationId,
+              expectedSpecificationUpdatedAt: specification.lastUpdatedAt,
+            }
+          : {}),
+      });
+
+      if (isGlobalMode && activeTargetRef.current !== requestedPageId) {
+        return false;
+      }
+
+      if (result.page) onPageSynced(result.page);
+
+      if (result.ok) {
+        setPublication(result.publication);
+        setEffectiveStatus(result.effectiveStatus);
+        setEligibility(result.eligibility);
+        setLastSuccessAction(result.action);
+        setRecoveredFromConfluence(result.action === 'recovered');
+        setError(null);
+        return true;
+      }
+
+      if (result.publication) setPublication(result.publication);
+      setEffectiveStatus(result.effectiveStatus);
+      if (result.eligibility) setEligibility(result.eligibility);
+      setError(result.error);
+      return false;
+    } finally {
+      inFlightRef.current = false;
+      setIsPublishing(false);
+    }
+  }, [
+    isGlobalMode,
+    isPublishing,
+    onPageSynced,
+    page?.id,
+    page?.version.number,
+    publishFn,
+    specification,
+    targetPageId,
+  ]);
+
+  const updatePublished = useCallback(
+    async (options?: {
+      expectedPublishedPageVersion?: number;
+    }): Promise<boolean> => {
+      if (inFlightRef.current || isPublishing) return false;
+
+      const requestedPageId = isGlobalMode ? targetPageId : page?.id ?? null;
+      inFlightRef.current = true;
+      setIsPublishing(true);
+      setError(null);
+      setLastSuccessAction(null);
+
+      try {
+        const result = await updateFn({
+          ...(isGlobalMode && requestedPageId
+            ? { pageId: requestedPageId }
+            : {}),
+          ...(typeof page?.version.number === 'number'
+            ? { expectedPageVersion: page.version.number }
+            : {}),
+          ...(specification
+            ? {
+                expectedSpecificationId: specification.specificationId,
+                expectedSpecificationUpdatedAt: specification.lastUpdatedAt,
+              }
+            : {}),
+          ...(typeof options?.expectedPublishedPageVersion === 'number'
+            ? {
+                expectedPublishedPageVersion:
+                  options.expectedPublishedPageVersion,
+              }
+            : {}),
+        });
+
+        if (isGlobalMode && activeTargetRef.current !== requestedPageId) {
+          return false;
+        }
+
+        if (result.page) onPageSynced(result.page);
+
+        if (result.ok) {
+          setPublication(result.publication);
+          setEffectiveStatus(result.effectiveStatus);
+          setEligibility(result.eligibility);
+          setLastSuccessAction(result.action);
+          setRecoveredFromConfluence(false);
+          setError(null);
+          return true;
+        }
+
+        if (result.publication) setPublication(result.publication);
+        setEffectiveStatus(result.effectiveStatus);
+        if (result.eligibility) setEligibility(result.eligibility);
+        setError(result.error);
+        return false;
+      } finally {
+        inFlightRef.current = false;
+        setIsPublishing(false);
+      }
+    },
+    [
+      isGlobalMode,
+      isPublishing,
+      onPageSynced,
+      page?.id,
+      page?.version.number,
+      specification,
+      targetPageId,
+      updateFn,
+    ],
+  );
+
+  const dismissError = useCallback(() => setError(null), []);
+  const clearLastSuccess = useCallback(() => setLastSuccessAction(null), []);
+
+  return {
+    publication,
+    effectiveStatus,
+    eligibility,
+    isLoadingStatus,
+    isPublishing,
+    lastSuccessAction,
+    recoveredFromConfluence,
+    error,
+    refreshStatus,
+    publishNew,
+    updatePublished,
+    dismissError,
+    clearLastSuccess,
+  };
+}

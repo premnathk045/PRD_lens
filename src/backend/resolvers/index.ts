@@ -115,6 +115,47 @@ import {
   type WorkspaceOverview,
 } from '../types/index';
 import type { AnalysisQueuePayload } from '../workers/analysisConsumer';
+import {
+  resolveDecideDesignRecommendation,
+  resolveDecideQaRecommendation,
+  resolveDesignSpecStatus,
+  resolveEditDesignSpecItem,
+  resolveEditQaSpecItem,
+  resolveGenerateDesignSpec,
+  resolveGenerateQaSpec,
+  resolveGetDesignSpecVersion,
+  resolveGetQaSpecVersion,
+  resolveQaSpecStatus,
+  resolveResolveDesignOpenQuestion,
+  resolveResolveQaOpenQuestion,
+  resolveSavedDesignSpec,
+  resolveSavedQaSpec,
+  resolveUpdateDesignSpecReview,
+  resolveUpdateQaSpecReview,
+  resolveUpsertDesignClarification,
+  resolveUpsertQaClarification,
+} from './teamLensResolvers';
+
+export {
+  resolveDecideDesignRecommendation,
+  resolveDecideQaRecommendation,
+  resolveDesignSpecStatus,
+  resolveEditDesignSpecItem,
+  resolveEditQaSpecItem,
+  resolveGenerateDesignSpec,
+  resolveGenerateQaSpec,
+  resolveGetDesignSpecVersion,
+  resolveGetQaSpecVersion,
+  resolveQaSpecStatus,
+  resolveResolveDesignOpenQuestion,
+  resolveResolveQaOpenQuestion,
+  resolveSavedDesignSpec,
+  resolveSavedQaSpec,
+  resolveUpdateDesignSpecReview,
+  resolveUpdateQaSpecReview,
+  resolveUpsertDesignClarification,
+  resolveUpsertQaClarification,
+};
 
 const APP_VERSION = '0.1.0';
 export const ANALYSIS_QUEUE_NAME = 'prd-analysis-queue';
@@ -152,18 +193,18 @@ const SCAFFOLD_SECTIONS: PlaceholderSection[] = [
   {
     id: 'team-lenses',
     title: 'Team Lenses',
-    subtitle: 'Engineering Lens active; Design & QA planned',
+    subtitle: 'Engineering, Design & QA lenses active',
     status: 'active',
     plannedCapability:
-      'Generate traceable Engineering Specifications with evidence classification, traceability, and human review (Design & QA lenses planned).',
+      'Generate coordinated, traceable Engineering, Design, and QA Specifications with evidence classification, cross-lens links, and human review.',
   },
   {
     id: 'generated-documents',
     title: 'Generated Documents',
-    subtitle: 'Engineering Specification Confluence publishing',
+    subtitle: 'Engineering, Design & QA Confluence publishing',
     status: 'active',
     plannedCapability:
-      'Publish and update approved Engineering Specification child pages in Confluence with traceability and history.',
+      'Publish and update approved Engineering, Design, and QA Specification child pages in Confluence with traceability and history.',
   },
   {
     id: 'dependencies',
@@ -2294,6 +2335,31 @@ export async function resolveGetEngineeringPublicationStatus(
   publishing: ConfluencePublishingService = confluencePublishingService,
   payload?: PrdTargetRequest,
 ): Promise<GetEngineeringPublicationStatusResult> {
+  return resolveLensPublicationStatus('engineering', resolverContext, publishing, payload);
+}
+
+export async function resolveGetDesignPublicationStatus(
+  resolverContext?: ForgeResolverContext,
+  publishing: ConfluencePublishingService = confluencePublishingService,
+  payload?: PrdTargetRequest,
+): Promise<GetEngineeringPublicationStatusResult> {
+  return resolveLensPublicationStatus('design', resolverContext, publishing, payload);
+}
+
+export async function resolveGetQaPublicationStatus(
+  resolverContext?: ForgeResolverContext,
+  publishing: ConfluencePublishingService = confluencePublishingService,
+  payload?: PrdTargetRequest,
+): Promise<GetEngineeringPublicationStatusResult> {
+  return resolveLensPublicationStatus('qa', resolverContext, publishing, payload);
+}
+
+async function resolveLensPublicationStatus(
+  lens: 'engineering' | 'design' | 'qa',
+  resolverContext?: ForgeResolverContext,
+  publishing: ConfluencePublishingService = confluencePublishingService,
+  payload?: PrdTargetRequest,
+): Promise<GetEngineeringPublicationStatusResult> {
   const auth = resolveAuthorizedContext(resolverContext, payload);
   if ('error' in auth) {
     return {
@@ -2307,10 +2373,35 @@ export async function resolveGetEngineeringPublicationStatus(
       },
     };
   }
-  return publishing.getPublicationStatus(auth.context);
+  return publishing.getPublicationStatus(auth.context, lens);
 }
 
 export async function resolvePublishEngineeringSpec(
+  resolverContext?: ForgeResolverContext,
+  payload?: PublishEngineeringSpecRequest,
+  publishing: ConfluencePublishingService = confluencePublishingService,
+): Promise<PublishEngineeringSpecResult> {
+  return resolvePublishLensSpec('engineering', resolverContext, payload, publishing);
+}
+
+export async function resolvePublishDesignSpec(
+  resolverContext?: ForgeResolverContext,
+  payload?: PublishEngineeringSpecRequest,
+  publishing: ConfluencePublishingService = confluencePublishingService,
+): Promise<PublishEngineeringSpecResult> {
+  return resolvePublishLensSpec('design', resolverContext, payload, publishing);
+}
+
+export async function resolvePublishQaSpec(
+  resolverContext?: ForgeResolverContext,
+  payload?: PublishEngineeringSpecRequest,
+  publishing: ConfluencePublishingService = confluencePublishingService,
+): Promise<PublishEngineeringSpecResult> {
+  return resolvePublishLensSpec('qa', resolverContext, payload, publishing);
+}
+
+async function resolvePublishLensSpec(
+  lens: 'engineering' | 'design' | 'qa',
   resolverContext?: ForgeResolverContext,
   payload?: PublishEngineeringSpecRequest,
   publishing: ConfluencePublishingService = confluencePublishingService,
@@ -2331,10 +2422,35 @@ export async function resolvePublishEngineeringSpec(
       context: auth.context,
     };
   }
-  return publishing.publish(auth.context, payload);
+  return publishing.publish(auth.context, payload, lens);
 }
 
 export async function resolveUpdatePublishedEngineeringSpec(
+  resolverContext?: ForgeResolverContext,
+  payload?: UpdatePublishedEngineeringSpecRequest,
+  publishing: ConfluencePublishingService = confluencePublishingService,
+): Promise<PublishEngineeringSpecResult> {
+  return resolveUpdatePublishedLensSpec('engineering', resolverContext, payload, publishing);
+}
+
+export async function resolveUpdatePublishedDesignSpec(
+  resolverContext?: ForgeResolverContext,
+  payload?: UpdatePublishedEngineeringSpecRequest,
+  publishing: ConfluencePublishingService = confluencePublishingService,
+): Promise<PublishEngineeringSpecResult> {
+  return resolveUpdatePublishedLensSpec('design', resolverContext, payload, publishing);
+}
+
+export async function resolveUpdatePublishedQaSpec(
+  resolverContext?: ForgeResolverContext,
+  payload?: UpdatePublishedEngineeringSpecRequest,
+  publishing: ConfluencePublishingService = confluencePublishingService,
+): Promise<PublishEngineeringSpecResult> {
+  return resolveUpdatePublishedLensSpec('qa', resolverContext, payload, publishing);
+}
+
+async function resolveUpdatePublishedLensSpec(
+  lens: 'engineering' | 'design' | 'qa',
   resolverContext?: ForgeResolverContext,
   payload?: UpdatePublishedEngineeringSpecRequest,
   publishing: ConfluencePublishingService = confluencePublishingService,
@@ -2355,7 +2471,7 @@ export async function resolveUpdatePublishedEngineeringSpec(
       context: auth.context,
     };
   }
-  return publishing.updatePublished(auth.context, payload);
+  return publishing.updatePublished(auth.context, payload, lens);
 }
 
 // ============================================================================
@@ -2495,5 +2611,103 @@ export const handler = makeResolver<PrdLensesResolverDefs>({
   updatePublishedEngineeringSpec: async (req) => {
     const context = req.context as ForgeResolverContext | undefined;
     return resolveUpdatePublishedEngineeringSpec(context, req.payload);
+  },
+  // Phase 7: Design Lens & Publishing
+  getSavedDesignSpec: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveSavedDesignSpec(context, undefined, req.payload);
+  },
+  generateDesignSpec: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveGenerateDesignSpec(context, req.payload);
+  },
+  getDesignSpecStatus: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveDesignSpecStatus(context, undefined, req.payload);
+  },
+  editDesignSpecItem: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveEditDesignSpecItem(context, req.payload);
+  },
+  decideDesignRecommendation: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveDecideDesignRecommendation(context, req.payload);
+  },
+  resolveDesignOpenQuestion: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveResolveDesignOpenQuestion(context, req.payload);
+  },
+  upsertDesignClarification: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveUpsertDesignClarification(context, req.payload);
+  },
+  updateDesignSpecReview: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveUpdateDesignSpecReview(context, req.payload);
+  },
+  getDesignSpecVersion: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveGetDesignSpecVersion(context, req.payload);
+  },
+  getDesignPublicationStatus: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveGetDesignPublicationStatus(context, undefined, req.payload);
+  },
+  publishDesignSpec: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolvePublishDesignSpec(context, req.payload);
+  },
+  updatePublishedDesignSpec: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveUpdatePublishedDesignSpec(context, req.payload);
+  },
+  // Phase 7: QA Lens & Publishing
+  getSavedQaSpec: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveSavedQaSpec(context, undefined, req.payload);
+  },
+  generateQaSpec: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveGenerateQaSpec(context, req.payload);
+  },
+  getQaSpecStatus: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveQaSpecStatus(context, undefined, req.payload);
+  },
+  editQaSpecItem: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveEditQaSpecItem(context, req.payload);
+  },
+  decideQaRecommendation: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveDecideQaRecommendation(context, req.payload);
+  },
+  resolveQaOpenQuestion: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveResolveQaOpenQuestion(context, req.payload);
+  },
+  upsertQaClarification: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveUpsertQaClarification(context, req.payload);
+  },
+  updateQaSpecReview: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveUpdateQaSpecReview(context, req.payload);
+  },
+  getQaSpecVersion: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveGetQaSpecVersion(context, req.payload);
+  },
+  getQaPublicationStatus: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveGetQaPublicationStatus(context, undefined, req.payload);
+  },
+  publishQaSpec: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolvePublishQaSpec(context, req.payload);
+  },
+  updatePublishedQaSpec: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveUpdatePublishedQaSpec(context, req.payload);
   },
 });

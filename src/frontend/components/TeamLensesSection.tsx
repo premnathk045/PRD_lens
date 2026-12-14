@@ -1,32 +1,65 @@
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import type { CurrentPageStatus } from '../hooks/useCurrentPage';
 import type {
   ConfluencePageData,
   ConfluencePublicationError,
   ConfluencePublicationRecord,
   ConfluencePublicationStatus,
+  DecideDesignRecommendationRequest,
   DecideEngineeringRecommendationRequest,
+  DecideQaRecommendationRequest,
+  DesignSpecHistoryEntry,
+  EditDesignSpecItemRequest,
   EditEngineeringSpecItemRequest,
+  EditQaSpecItemRequest,
   EngineeringSpecError,
   EngineeringSpecHistoryEntry,
   PublishingEligibilityResult,
+  QaSpecHistoryEntry,
+  ResolveDesignOpenQuestionRequest,
+  ResolveQaOpenQuestionRequest,
+  StoredDesignSpecification,
   StoredEngineeringSpecification,
   StoredPrdAnalysis,
+  StoredQaSpecification,
   StoredRequirementsIntelligence,
+  TeamLensId,
   UpdateEngineeringSpecReviewRequest,
   UpsertEngineeringClarificationRequest,
 } from '../types';
+import { getReviewStatusPresentation } from '../utils/statusPresentation';
 import {
-  AdsButton,
-  AdsEmptyState,
   AdsLozenge,
   AdsPageHeader,
   AdsTabs,
   type AdsTabItem,
 } from './ads';
+import { DesignLensSection } from './DesignLensSection';
 import { EngineeringLensSection } from './EngineeringLensSection';
+import { LensCrossReferencesPanel } from './LensCrossReferencesPanel';
+import { QaLensSection } from './QaLensSection';
 
-export type ActiveTeamLens = 'engineering' | 'design' | 'qa';
+export type ActiveTeamLens = TeamLensId;
+
+const noopAsync = async () => true;
+const noop = () => {};
+
+export interface TeamLensPublicationBundle {
+  publication: ConfluencePublicationRecord | null;
+  publicationStatus: ConfluencePublicationStatus;
+  publicationEligibility: PublishingEligibilityResult | null;
+  isLoadingPublication: boolean;
+  isPublishing: boolean;
+  publicationSuccessAction: 'created' | 'updated' | 'recovered' | null;
+  publicationRecoveredFromConfluence: boolean;
+  publicationError: ConfluencePublicationError | null;
+  onPublishNew: () => Promise<boolean>;
+  onUpdatePublished: (options?: {
+    expectedPublishedPageVersion?: number;
+  }) => Promise<boolean>;
+  onRefreshPublicationStatus: () => void;
+  onDismissPublicationError: () => void;
+}
 
 interface TeamLensesSectionProps {
   pageStatus: CurrentPageStatus;
@@ -78,13 +111,69 @@ interface TeamLensesSectionProps {
   }) => Promise<boolean>;
   onRefreshPublicationStatus: () => void;
   onDismissPublicationError: () => void;
+
+  // Phase 7 — Optional Design Lens props (optional for backward compatibility)
+  designSpec?: StoredDesignSpecification | null;
+  designHistory?: DesignSpecHistoryEntry[];
+  designCurrentExtractionId?: string | null;
+  designCurrentIntelligenceAnalysisId?: string | null;
+  isLoadingDesignSpec?: boolean;
+  isGeneratingDesignSpec?: boolean;
+  isSavingDesignMutation?: boolean;
+  viewingHistoricalDesignSpec?: boolean;
+  reusedCachedDesignSpec?: boolean;
+  designError?: EngineeringSpecError | null;
+  onGenerateDesignSpec?: (options?: { forceRegenerate?: boolean }) => void;
+  onEditDesignItem?: (request: EditDesignSpecItemRequest) => Promise<boolean>;
+  onDecideDesignRecommendation?: (
+    request: DecideDesignRecommendationRequest,
+  ) => Promise<boolean>;
+  onResolveDesignOpenQuestion?: (
+    request: ResolveDesignOpenQuestionRequest,
+  ) => Promise<boolean>;
+  onUpsertDesignClarification?: (
+    request: UpsertEngineeringClarificationRequest,
+  ) => Promise<boolean>;
+  onUpdateDesignReviewStatus?: (
+    request: UpdateEngineeringSpecReviewRequest,
+  ) => Promise<boolean>;
+  onViewDesignVersion?: (specificationId: string | null) => void;
+  onDismissDesignError?: () => void;
+  designPublication?: TeamLensPublicationBundle;
+
+  // Phase 7 — Optional QA Lens props (optional for backward compatibility)
+  qaSpec?: StoredQaSpecification | null;
+  qaHistory?: QaSpecHistoryEntry[];
+  qaCurrentExtractionId?: string | null;
+  qaCurrentIntelligenceAnalysisId?: string | null;
+  isLoadingQaSpec?: boolean;
+  isGeneratingQaSpec?: boolean;
+  isSavingQaMutation?: boolean;
+  viewingHistoricalQaSpec?: boolean;
+  reusedCachedQaSpec?: boolean;
+  qaError?: EngineeringSpecError | null;
+  onGenerateQaSpec?: (options?: { forceRegenerate?: boolean }) => void;
+  onEditQaItem?: (request: EditQaSpecItemRequest) => Promise<boolean>;
+  onDecideQaRecommendation?: (
+    request: DecideQaRecommendationRequest,
+  ) => Promise<boolean>;
+  onResolveQaOpenQuestion?: (
+    request: ResolveQaOpenQuestionRequest,
+  ) => Promise<boolean>;
+  onUpsertQaClarification?: (
+    request: UpsertEngineeringClarificationRequest,
+  ) => Promise<boolean>;
+  onUpdateQaReviewStatus?: (
+    request: UpdateEngineeringSpecReviewRequest,
+  ) => Promise<boolean>;
+  onViewQaVersion?: (specificationId: string | null) => void;
+  onDismissQaError?: () => void;
+  qaPublication?: TeamLensPublicationBundle;
+
   onOpenPublishedPage?: (url: string) => void;
   onUnsavedDraftChange?: (hasUnsavedDrafts: boolean) => void;
-  viewMode?: 'hub' | 'engineering';
   activeLens?: ActiveTeamLens;
   onSelectLens?: (lens: ActiveTeamLens) => void;
-  onOpenTeamLensesHub?: () => void;
-  onOpenEngineeringLens?: () => void;
   onOpenHelpCentre?: () => void;
   onNotify?: (params: {
     appearance: 'success' | 'info' | 'warning' | 'error';
@@ -93,34 +182,85 @@ interface TeamLensesSectionProps {
   }) => void;
 }
 
-const TEAM_LENS_TABS: ReadonlyArray<AdsTabItem<ActiveTeamLens>> = [
-  {
-    id: 'engineering',
-    label: 'Engineering Lens',
-    badge: <AdsLozenge appearance="success">Active</AdsLozenge>,
-  },
-  {
-    id: 'design',
-    label: 'Design Lens',
-    badge: <AdsLozenge appearance="default">Planned</AdsLozenge>,
-  },
-  {
-    id: 'qa',
-    label: 'QA Lens',
-    badge: <AdsLozenge appearance="default">Planned</AdsLozenge>,
-  },
-];
+const DEFAULT_PUBLICATION_BUNDLE: TeamLensPublicationBundle = {
+  publication: null,
+  publicationStatus: 'not_published',
+  publicationEligibility: null,
+  isLoadingPublication: false,
+  isPublishing: false,
+  publicationSuccessAction: null,
+  publicationRecoveredFromConfluence: false,
+  publicationError: null,
+  onPublishNew: noopAsync,
+  onUpdatePublished: noopAsync,
+  onRefreshPublicationStatus: noop,
+  onDismissPublicationError: noop,
+};
+
+function renderLensTabBadge(
+  spec: { review: { status: 'draft' | 'in_review' | 'approved' } } | null | undefined,
+  isGenerating?: boolean,
+): React.ReactNode {
+  if (isGenerating) {
+    return <AdsLozenge appearance="inprogress">Generating</AdsLozenge>;
+  }
+  if (!spec) {
+    return <AdsLozenge appearance="default">Available</AdsLozenge>;
+  }
+  const reviewMeta = getReviewStatusPresentation(spec.review.status);
+  return <AdsLozenge appearance={reviewMeta.appearance}>{reviewMeta.label}</AdsLozenge>;
+}
 
 export const TeamLensesSection: React.FC<TeamLensesSectionProps> = ({
-  viewMode = 'hub',
   activeLens,
   onSelectLens,
-  onOpenTeamLensesHub,
-  onOpenEngineeringLens,
+  designSpec = null,
+  designHistory = [],
+  designCurrentExtractionId = null,
+  designCurrentIntelligenceAnalysisId = null,
+  isLoadingDesignSpec = false,
+  isGeneratingDesignSpec = false,
+  isSavingDesignMutation = false,
+  viewingHistoricalDesignSpec = false,
+  reusedCachedDesignSpec = false,
+  designError = null,
+  onGenerateDesignSpec = noop,
+  onEditDesignItem = noopAsync,
+  onDecideDesignRecommendation = noopAsync,
+  onResolveDesignOpenQuestion = noopAsync,
+  onUpsertDesignClarification = noopAsync,
+  onUpdateDesignReviewStatus = noopAsync,
+  onViewDesignVersion = noop,
+  onDismissDesignError = noop,
+  designPublication = DEFAULT_PUBLICATION_BUNDLE,
+  qaSpec = null,
+  qaHistory = [],
+  qaCurrentExtractionId = null,
+  qaCurrentIntelligenceAnalysisId = null,
+  isLoadingQaSpec = false,
+  isGeneratingQaSpec = false,
+  isSavingQaMutation = false,
+  viewingHistoricalQaSpec = false,
+  reusedCachedQaSpec = false,
+  qaError = null,
+  onGenerateQaSpec = noop,
+  onEditQaItem = noopAsync,
+  onDecideQaRecommendation = noopAsync,
+  onResolveQaOpenQuestion = noopAsync,
+  onUpsertQaClarification = noopAsync,
+  onUpdateQaReviewStatus = noopAsync,
+  onViewQaVersion = noop,
+  onDismissQaError = noop,
+  qaPublication = DEFAULT_PUBLICATION_BUNDLE,
   ...props
 }) => {
   const [internalLens, setInternalLens] =
     useState<ActiveTeamLens>('engineering');
+  const draftsByLensRef = useRef<Record<TeamLensId, boolean>>({
+    engineering: false,
+    design: false,
+    qa: false,
+  });
   const selectedLens = activeLens ?? internalLens;
 
   const handleSelectLens = (nextLens: ActiveTeamLens) => {
@@ -128,35 +268,41 @@ export const TeamLensesSection: React.FC<TeamLensesSectionProps> = ({
     onSelectLens?.(nextLens);
   };
 
-  if (viewMode === 'engineering') {
-    return (
-      <section
-        id="section-panel-engineering-lens"
-        className="ads-workspace-section"
-        aria-labelledby="section-engineering-lens-heading"
-      >
-        <AdsPageHeader
-          title="Engineering Lens"
-          titleId="section-engineering-lens-heading"
-          lozenges={<AdsLozenge appearance="success">Implemented</AdsLozenge>}
-          subtitle="Structured, evidence-linked technical specification synthesized from your PRD, extracted requirements, and intelligence findings."
-          actions={
-            onOpenTeamLensesHub ? (
-              <AdsButton
-                appearance="subtle"
-                spacing="compact"
-                onClick={onOpenTeamLensesHub}
-              >
-                All Team Lenses
-              </AdsButton>
-            ) : undefined
-          }
-        />
+  const handleLensDraftChange = useCallback(
+    (lens: TeamLensId, hasDrafts: boolean) => {
+      if (draftsByLensRef.current[lens] === hasDrafts) {
+        return;
+      }
+      const next = { ...draftsByLensRef.current, [lens]: hasDrafts };
+      draftsByLensRef.current = next;
+      props.onUnsavedDraftChange?.(
+        next.engineering || next.design || next.qa,
+      );
+    },
+    [props],
+  );
 
-        <EngineeringLensSection {...props} hideTitleHeader />
-      </section>
-    );
-  }
+  const tabs: ReadonlyArray<AdsTabItem<ActiveTeamLens>> = [
+    {
+      id: 'engineering',
+      label: 'Engineering Lens',
+      badge: renderLensTabBadge(props.specification, props.isGenerating),
+    },
+    {
+      id: 'design',
+      label: 'Design Lens',
+      badge: renderLensTabBadge(designSpec, isGeneratingDesignSpec),
+    },
+    {
+      id: 'qa',
+      label: 'QA Lens',
+      badge: renderLensTabBadge(qaSpec, isGeneratingQaSpec),
+    },
+  ];
+
+  const activeCount = [props.specification, designSpec, qaSpec].filter(
+    Boolean,
+  ).length;
 
   return (
     <section
@@ -167,11 +313,15 @@ export const TeamLensesSection: React.FC<TeamLensesSectionProps> = ({
       <AdsPageHeader
         title="Team Lenses"
         titleId="section-team-lenses-heading"
-        lozenges={<AdsLozenge appearance="success">Engineering Active</AdsLozenge>}
-        subtitle="Role-specific specifications built on verified requirements and intelligence findings. Engineering Lens is currently available; Design and QA lenses are planned."
+        lozenges={
+          <AdsLozenge appearance={activeCount > 0 ? 'success' : 'inprogress'}>
+            {activeCount}/3 Lenses Generated
+          </AdsLozenge>
+        }
+        subtitle="Role-specific specifications built on verified requirements, intelligence findings, and cross-lens context across Engineering, Design, and QA."
         bottomBar={
           <AdsTabs
-            tabs={TEAM_LENS_TABS}
+            tabs={tabs}
             selectedId={selectedLens}
             onSelect={handleSelectLens}
             ariaLabel="Team lenses"
@@ -179,116 +329,147 @@ export const TeamLensesSection: React.FC<TeamLensesSectionProps> = ({
         }
       />
 
-      {/* Lens availability summary */}
-      <div className="ads-lens-directory" aria-label="Team lens availability">
-        <article
-          className={`ads-lens-tile ${selectedLens === 'engineering' ? 'ads-lens-tile--active' : ''
-            }`}
-        >
-          <div className="ads-lens-tile__head">
-            <h3 className="ads-lens-tile__title">Engineering Lens</h3>
-            <AdsLozenge appearance="success" icon="check-circle">
-              Available
-            </AdsLozenge>
-          </div>
-          <p className="ads-lens-tile__desc">
-            Generates functional, architecture, API, data, security, risk, and
-            traceability specifications with review and Confluence publishing.
-          </p>
-          <div className="ads-lens-tile__action">
-            <AdsButton
-              appearance={selectedLens === 'engineering' ? 'default' : 'primary'}
-              spacing="compact"
-              onClick={() => {
-                handleSelectLens('engineering');
-                onOpenEngineeringLens?.();
-              }}
-            >
-              {selectedLens === 'engineering'
-                ? 'Viewing Engineering Lens'
-                : 'Open Engineering Lens'}
-            </AdsButton>
-          </div>
-        </article>
-
-        <article
-          className={`ads-lens-tile ads-lens-tile--planned ${selectedLens === 'design' ? 'ads-lens-tile--active' : ''
-            }`}
-        >
-          <div className="ads-lens-tile__head">
-            <h3 className="ads-lens-tile__title">Design Lens</h3>
-            <AdsLozenge appearance="default">Not yet available</AdsLozenge>
-          </div>
-          <p className="ads-lens-tile__desc">
-            Planned capability for user journeys, interaction states, UX edge
-            cases, and accessibility specifications.
-          </p>
-          <div className="ads-lens-tile__action">
-            <AdsButton
-              appearance="subtle"
-              spacing="compact"
-              onClick={() => handleSelectLens('design')}
-            >
-              View planned scope
-            </AdsButton>
-          </div>
-        </article>
-
-        <article
-          className={`ads-lens-tile ads-lens-tile--planned ${selectedLens === 'qa' ? 'ads-lens-tile--active' : ''
-            }`}
-        >
-          <div className="ads-lens-tile__head">
-            <h3 className="ads-lens-tile__title">QA Lens</h3>
-            <AdsLozenge appearance="default">Not yet available</AdsLozenge>
-          </div>
-          <p className="ads-lens-tile__desc">
-            Planned capability for test strategies, negative/boundary test
-            scenarios, and requirement verification matrices.
-          </p>
-          <div className="ads-lens-tile__action">
-            <AdsButton
-              appearance="subtle"
-              spacing="compact"
-              onClick={() => handleSelectLens('qa')}
-            >
-              View planned scope
-            </AdsButton>
-          </div>
-        </article>
-      </div>
-
-      {selectedLens === 'engineering' && <EngineeringLensSection {...props} />}
+      {selectedLens === 'engineering' && (
+        <div className="ads-stack-lg">
+          <EngineeringLensSection
+            {...props}
+            onUnsavedDraftChange={(hasDrafts) =>
+              handleLensDraftChange('engineering', hasDrafts)
+            }
+          />
+          {(props.specification || designSpec || qaSpec) && (
+            <LensCrossReferencesPanel
+              currentLens="engineering"
+              engineeringSpec={props.specification}
+              designSpec={designSpec}
+              qaSpec={qaSpec}
+              onSwitchLens={handleSelectLens}
+              onNavigateToRequirement={props.onNavigateToRequirement}
+              onNavigateToFinding={props.onNavigateToFinding}
+            />
+          )}
+        </div>
+      )}
 
       {selectedLens === 'design' && (
-        <AdsEmptyState
-          icon="sparkle"
-          heading="Design Lens — Not yet implemented"
-          description="Design Lens is a planned future capability. It will translate the Master PRD, extracted requirements, and intelligence findings into user journeys, interaction states, and accessibility specifications."
-          primaryAction={
-            <AdsButton
-              appearance="default"
-              onClick={() => handleSelectLens('engineering')}
-            >
-              Return to Engineering Lens
-            </AdsButton>
+        <DesignLensSection
+          pageStatus={props.pageStatus}
+          page={props.page}
+          extractionAnalysis={props.extractionAnalysis}
+          intelligenceAnalysis={props.intelligenceAnalysis}
+          engineeringSpec={props.specification}
+          qaSpec={qaSpec}
+          specification={designSpec}
+          history={designHistory}
+          currentExtractionId={
+            designCurrentExtractionId ?? props.currentExtractionId
           }
+          currentIntelligenceAnalysisId={
+            designCurrentIntelligenceAnalysisId ??
+            props.currentIntelligenceAnalysisId
+          }
+          isLoadingSaved={isLoadingDesignSpec}
+          isGenerating={isGeneratingDesignSpec}
+          isSavingMutation={isSavingDesignMutation}
+          isRefreshingPage={props.isRefreshingPage}
+          viewingHistoricalVersion={viewingHistoricalDesignSpec}
+          reusedCached={reusedCachedDesignSpec}
+          error={designError}
+          onGenerate={onGenerateDesignSpec}
+          onRefreshSource={props.onRefreshSource}
+          onEditItem={onEditDesignItem}
+          onDecideRecommendation={onDecideDesignRecommendation}
+          onResolveOpenQuestion={onResolveDesignOpenQuestion}
+          onUpsertClarification={onUpsertDesignClarification}
+          onUpdateReviewStatus={onUpdateDesignReviewStatus}
+          onViewVersion={onViewDesignVersion}
+          onNavigateToRequirement={props.onNavigateToRequirement}
+          onNavigateToFinding={props.onNavigateToFinding}
+          onSwitchLens={handleSelectLens}
+          onDismissError={onDismissDesignError}
+          publication={designPublication.publication}
+          publicationStatus={designPublication.publicationStatus}
+          publicationEligibility={designPublication.publicationEligibility}
+          isLoadingPublication={designPublication.isLoadingPublication}
+          isPublishing={designPublication.isPublishing}
+          publicationSuccessAction={designPublication.publicationSuccessAction}
+          publicationRecoveredFromConfluence={
+            designPublication.publicationRecoveredFromConfluence
+          }
+          publicationError={designPublication.publicationError}
+          onPublishNew={designPublication.onPublishNew}
+          onUpdatePublished={designPublication.onUpdatePublished}
+          onRefreshPublicationStatus={
+            designPublication.onRefreshPublicationStatus
+          }
+          onDismissPublicationError={designPublication.onDismissPublicationError}
+          onOpenPublishedPage={props.onOpenPublishedPage}
+          onUnsavedDraftChange={(hasDrafts) =>
+            handleLensDraftChange('design', hasDrafts)
+          }
+          onOpenHelpCentre={props.onOpenHelpCentre}
+          hideTitleHeader={true}
+          onNotify={props.onNotify}
         />
       )}
 
       {selectedLens === 'qa' && (
-        <AdsEmptyState
-          icon="shield"
-          heading="QA Lens — Not yet implemented"
-          description="QA Lens is a planned future capability. It will generate traceable test strategies, boundary/negative scenarios, and verification matrices linked to requirements and intelligence findings."
-          primaryAction={
-            <AdsButton
-              appearance="default"
-              onClick={() => handleSelectLens('engineering')}
-            >
-              Return to Engineering Lens
-            </AdsButton>
+        <QaLensSection
+          pageStatus={props.pageStatus}
+          page={props.page}
+          extractionAnalysis={props.extractionAnalysis}
+          intelligenceAnalysis={props.intelligenceAnalysis}
+          engineeringSpec={props.specification}
+          designSpec={designSpec}
+          specification={qaSpec}
+          history={qaHistory}
+          currentExtractionId={
+            qaCurrentExtractionId ?? props.currentExtractionId
           }
+          currentIntelligenceAnalysisId={
+            qaCurrentIntelligenceAnalysisId ??
+            props.currentIntelligenceAnalysisId
+          }
+          isLoadingSaved={isLoadingQaSpec}
+          isGenerating={isGeneratingQaSpec}
+          isSavingMutation={isSavingQaMutation}
+          isRefreshingPage={props.isRefreshingPage}
+          viewingHistoricalVersion={viewingHistoricalQaSpec}
+          reusedCached={reusedCachedQaSpec}
+          error={qaError}
+          onGenerate={onGenerateQaSpec}
+          onRefreshSource={props.onRefreshSource}
+          onEditItem={onEditQaItem}
+          onDecideRecommendation={onDecideQaRecommendation}
+          onResolveOpenQuestion={onResolveQaOpenQuestion}
+          onUpsertClarification={onUpsertQaClarification}
+          onUpdateReviewStatus={onUpdateQaReviewStatus}
+          onViewVersion={onViewQaVersion}
+          onNavigateToRequirement={props.onNavigateToRequirement}
+          onNavigateToFinding={props.onNavigateToFinding}
+          onSwitchLens={handleSelectLens}
+          onDismissError={onDismissQaError}
+          publication={qaPublication.publication}
+          publicationStatus={qaPublication.publicationStatus}
+          publicationEligibility={qaPublication.publicationEligibility}
+          isLoadingPublication={qaPublication.isLoadingPublication}
+          isPublishing={qaPublication.isPublishing}
+          publicationSuccessAction={qaPublication.publicationSuccessAction}
+          publicationRecoveredFromConfluence={
+            qaPublication.publicationRecoveredFromConfluence
+          }
+          publicationError={qaPublication.publicationError}
+          onPublishNew={qaPublication.onPublishNew}
+          onUpdatePublished={qaPublication.onUpdatePublished}
+          onRefreshPublicationStatus={qaPublication.onRefreshPublicationStatus}
+          onDismissPublicationError={qaPublication.onDismissPublicationError}
+          onOpenPublishedPage={props.onOpenPublishedPage}
+          onUnsavedDraftChange={(hasDrafts) =>
+            handleLensDraftChange('qa', hasDrafts)
+          }
+          onOpenHelpCentre={props.onOpenHelpCentre}
+          hideTitleHeader={true}
+          onNotify={props.onNotify}
         />
       )}
     </section>

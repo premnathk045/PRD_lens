@@ -2,7 +2,7 @@
 
 > See [IMPLEMENTATION_PROGRESS.md](./IMPLEMENTATION_PROGRESS.md) for the milestone-by-milestone implementation status and current capability matrix.
 
-## 1. Current Architecture Overview (Phase 6.5 — Hybrid Confluence Architecture)
+## 1. Current Architecture Overview (Phase 7 — Cross-Functional Team Lenses & Hybrid Workspace)
 
 PRD Lenses follows a hybrid Confluence Custom UI architecture backed by a single shared **Node.js Forge Resolver** backend:
 
@@ -24,23 +24,29 @@ resource: prd-lenses-ui/global     resource: prd-lenses-ui/launcher
                            │
                            │  @forge/bridge: invoke(), view.getContext(), view.createHistory(), router.navigate(), router.open()
                            ▼
-        [ Forge Function Resolver ]              (src/index.ts -> src/backend/resolvers/index.ts)
+        [ Forge Function Resolver ]              (src/index.ts -> src/backend/resolvers/index.ts & teamLensResolvers.ts)
                            │
                            ├── confluenceService.ts + confluenceBodyParser.ts   (ACTIVE: @forge/api Confluence REST API v2)
-                           ├── prdWorkspaceService.ts                           (ACTIVE: Phase 6.5 directory & launcher summary)
-                           ├── ConfluencePublishingService.ts +                 (ACTIVE: Phase 6 ADF child page create/update,
-                           │   EngineeringSpecificationConfluenceRenderer.ts       eligibility validation, idempotency & recovery)
+                           ├── prdWorkspaceService.ts                           (ACTIVE: Phase 6.5/7 directory & multi-lens launcher summary)
+                           ├── ConfluencePublishingService.ts +                 (ACTIVE: Phase 6/7 multi-lens ADF child page create/update,
+                           │   {Engineering,Design,Qa}SpecificationConfluenceRenderer.ts + adfShared.ts)
                            ├── ai/                                              (ACTIVE: Provider abstraction + Gemini Flash + Zod schemas)
                            │   ├── providers/ (AIProvider, GeminiProvider, MockAIProvider)
-                           │   ├── services/  (AIProviderFactory, RequirementsExtractionService, RequirementsIntelligenceService, EngineeringSpecificationService)
-                           │   ├── prompts/   (requirementsExtractionPrompt, requirementsIntelligencePrompt, engineeringSpecificationPrompt)
-                           │   └── schemas/   (requirementsSchema, intelligenceSchema, engineeringSpecificationSchema)
-                           ├── workers/analysisConsumer.ts                      (ACTIVE: Async @forge/events extraction, intelligence & engineering_spec worker)
+                           │   ├── services/  (AIProviderFactory, RequirementsExtractionService, RequirementsIntelligenceService,
+                           │   │               EngineeringSpecificationService, DesignSpecificationService, QaSpecificationService, lensGroundingUtils)
+                           │   ├── prompts/   (requirementsExtractionPrompt, requirementsIntelligencePrompt,
+                           │   │               engineeringSpecificationPrompt, designSpecificationPrompt, qaSpecificationPrompt)
+                           │   └── schemas/   (requirementsSchema, intelligenceSchema, engineeringSpecificationSchema,
+                           │                   designSpecificationSchema, qaSpecificationSchema)
+                           ├── workers/analysisConsumer.ts                      (ACTIVE: Async @forge/events extraction, intelligence,
+                           │                                                     engineering_spec, design_spec & qa_spec worker)
                            ├── repositories/
                            │   ├── analysisRepository.ts                        (ACTIVE: Phase 3 extraction persistence)
                            │   ├── RequirementsIntelligenceRepository.ts        (ACTIVE: Phase 4 versioned intelligence & decision persistence)
-                           │   ├── EngineeringSpecificationRepository.ts        (ACTIVE: Phase 5 versioned Engineering Spec, edits & review persistence)
-                           │   └── ConfluencePublicationRepository.ts           (ACTIVE: Phase 6 child page publication metadata, lock & history)
+                           │   ├── EngineeringSpecificationRepository.ts        (ACTIVE: Phase 5 versioned Engineering Spec & review persistence)
+                           │   ├── DesignSpecificationRepository.ts             (ACTIVE: Phase 7 versioned Design Spec & review persistence)
+                           │   ├── QaSpecificationRepository.ts                 (ACTIVE: Phase 7 versioned QA Spec & review persistence)
+                           │   └── ConfluencePublicationRepository.ts           (ACTIVE: Phase 6/7 multi-lens child page metadata & locks)
                            └── jiraService.ts                                   (placeholder -> future @forge/api Jira v3)
 ```
 

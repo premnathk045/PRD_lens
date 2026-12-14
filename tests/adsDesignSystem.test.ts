@@ -255,6 +255,8 @@ test('RequirementsExtractionSection, RequirementsIntelligenceSection, and TeamLe
   assert.ok(teamLensesHtml.includes('Engineering Lens'));
   assert.ok(teamLensesHtml.includes('Design Lens'));
   assert.ok(teamLensesHtml.includes('QA Lens'));
+  assert.equal(teamLensesHtml.includes('ads-lens-directory'), false);
+  assert.equal(teamLensesHtml.includes('ads-lens-tile'), false);
 });
 
 test('Redesigned Workspace UI deduplicates recent PRDs, renders WorkspacePrdHeader without READY label, and renders contextual help & Overview progression', () => {

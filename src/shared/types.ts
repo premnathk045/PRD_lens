@@ -334,11 +334,40 @@ export type AnalysisStatusResult =
       context: ConfluencePageContext | null;
     };
 
+export type TeamLensId = 'engineering' | 'design' | 'qa';
+
 export type WorkflowFreshnessStatus =
   | 'up_to_date'
   | 'stale'
   | 'not_started'
   | 'empty_source';
+
+export interface PrdWorkflowLensStatusSummary {
+  exists: boolean;
+  status:
+    | 'not_started'
+    | 'running'
+    | 'draft'
+    | 'in_review'
+    | 'approved'
+    | 'stale'
+    | 'failed';
+  reviewStatus?: EngineeringReviewStatus;
+  specificationId?: string;
+  specificationVersion?: number;
+  pageVersion?: number;
+  lastUpdatedAt?: string;
+}
+
+export interface PrdWorkflowPublicationSummary {
+  status: ConfluencePublicationStatus;
+  eligible: boolean;
+  publishedPageId?: string;
+  publishedPageTitle?: string;
+  publishedPageUrl?: string;
+  publishedPageVersion?: number;
+  lastPublishedAt?: string;
+}
 
 export interface PrdWorkflowStatusSummary {
   page: {
@@ -355,7 +384,11 @@ export interface PrdWorkflowStatusSummary {
     extraction: WorkflowFreshnessStatus;
     intelligence: WorkflowFreshnessStatus;
     engineeringSpec: WorkflowFreshnessStatus;
+    designSpec?: WorkflowFreshnessStatus;
+    qaSpec?: WorkflowFreshnessStatus;
     publication: ConfluencePublicationStatus;
+    designPublication?: ConfluencePublicationStatus;
+    qaPublication?: ConfluencePublicationStatus;
     hasStaleArtifacts: boolean;
   };
   extraction: {
@@ -374,30 +407,12 @@ export interface PrdWorkflowStatusSummary {
     pageVersion?: number;
     generatedAt?: string;
   };
-  engineeringSpec: {
-    exists: boolean;
-    status:
-      | 'not_started'
-      | 'running'
-      | 'draft'
-      | 'in_review'
-      | 'approved'
-      | 'stale'
-      | 'failed';
-    reviewStatus?: EngineeringReviewStatus;
-    specificationId?: string;
-    pageVersion?: number;
-    lastUpdatedAt?: string;
-  };
-  publication: {
-    status: ConfluencePublicationStatus;
-    eligible: boolean;
-    publishedPageId?: string;
-    publishedPageTitle?: string;
-    publishedPageUrl?: string;
-    publishedPageVersion?: number;
-    lastPublishedAt?: string;
-  };
+  engineeringSpec: PrdWorkflowLensStatusSummary;
+  designSpec?: PrdWorkflowLensStatusSummary;
+  qaSpec?: PrdWorkflowLensStatusSummary;
+  publication: PrdWorkflowPublicationSummary;
+  designPublication?: PrdWorkflowPublicationSummary;
+  qaPublication?: PrdWorkflowPublicationSummary;
   recommendedNextAction: {
     label: string;
     description: string;
@@ -430,7 +445,11 @@ export interface SelectablePrdSummary {
   isAnalysisStale?: boolean;
   findingCount?: number;
   engineeringReviewStatus?: EngineeringReviewStatus;
+  designReviewStatus?: EngineeringReviewStatus;
+  qaReviewStatus?: EngineeringReviewStatus;
   publicationStatus?: ConfluencePublicationStatus;
+  designPublicationStatus?: ConfluencePublicationStatus;
+  qaPublicationStatus?: ConfluencePublicationStatus;
   lastActivityAt?: string;
 }
 
@@ -511,6 +530,68 @@ export type PrdLensesResolverDefs = {
     payload?: PublishEngineeringSpecRequest,
   ) => PublishEngineeringSpecResult;
   updatePublishedEngineeringSpec: (
+    payload?: UpdatePublishedEngineeringSpecRequest,
+  ) => PublishEngineeringSpecResult;
+  // Phase 7: Design Lens
+  getSavedDesignSpec: (payload?: PrdTargetRequest) => SavedDesignSpecResult;
+  generateDesignSpec: (
+    payload?: GenerateDesignSpecRequest,
+  ) => GenerateDesignSpecResult;
+  getDesignSpecStatus: (payload?: PrdTargetRequest) => DesignSpecStatusResult;
+  editDesignSpecItem: (
+    payload: EditDesignSpecItemRequest,
+  ) => EditDesignSpecItemResult;
+  decideDesignRecommendation: (
+    payload: DecideDesignRecommendationRequest,
+  ) => DecideDesignRecommendationResult;
+  resolveDesignOpenQuestion: (
+    payload: ResolveDesignOpenQuestionRequest,
+  ) => ResolveDesignOpenQuestionResult;
+  upsertDesignClarification: (
+    payload: UpsertEngineeringClarificationRequest,
+  ) => UpsertDesignClarificationResult;
+  updateDesignSpecReview: (
+    payload: UpdateEngineeringSpecReviewRequest,
+  ) => UpdateDesignSpecReviewResult;
+  getDesignSpecVersion: (
+    payload: GetEngineeringSpecVersionRequest,
+  ) => GetDesignSpecVersionResult;
+  getDesignPublicationStatus: (
+    payload?: PrdTargetRequest,
+  ) => GetEngineeringPublicationStatusResult;
+  publishDesignSpec: (
+    payload?: PublishEngineeringSpecRequest,
+  ) => PublishEngineeringSpecResult;
+  updatePublishedDesignSpec: (
+    payload?: UpdatePublishedEngineeringSpecRequest,
+  ) => PublishEngineeringSpecResult;
+  // Phase 7: QA Lens
+  getSavedQaSpec: (payload?: PrdTargetRequest) => SavedQaSpecResult;
+  generateQaSpec: (payload?: GenerateQaSpecRequest) => GenerateQaSpecResult;
+  getQaSpecStatus: (payload?: PrdTargetRequest) => QaSpecStatusResult;
+  editQaSpecItem: (payload: EditQaSpecItemRequest) => EditQaSpecItemResult;
+  decideQaRecommendation: (
+    payload: DecideQaRecommendationRequest,
+  ) => DecideQaRecommendationResult;
+  resolveQaOpenQuestion: (
+    payload: ResolveQaOpenQuestionRequest,
+  ) => ResolveQaOpenQuestionResult;
+  upsertQaClarification: (
+    payload: UpsertEngineeringClarificationRequest,
+  ) => UpsertQaClarificationResult;
+  updateQaSpecReview: (
+    payload: UpdateEngineeringSpecReviewRequest,
+  ) => UpdateQaSpecReviewResult;
+  getQaSpecVersion: (
+    payload: GetEngineeringSpecVersionRequest,
+  ) => GetQaSpecVersionResult;
+  getQaPublicationStatus: (
+    payload?: PrdTargetRequest,
+  ) => GetEngineeringPublicationStatusResult;
+  publishQaSpec: (
+    payload?: PublishEngineeringSpecRequest,
+  ) => PublishEngineeringSpecResult;
+  updatePublishedQaSpec: (
     payload?: UpdatePublishedEngineeringSpecRequest,
   ) => PublishEngineeringSpecResult;
 };
@@ -1497,7 +1578,7 @@ export interface ConfluencePublicationHistoryEntry {
 
 export interface ConfluencePublicationRecord {
   publicationId: string;
-  lens: 'engineering';
+  lens: TeamLensId;
   sourcePageId: string;
   sourcePageTitle: string;
   sourcePageVersion: number;
@@ -1588,5 +1669,852 @@ export type PublishEngineeringSpecResult =
       effectiveStatus: ConfluencePublicationStatus;
       eligibility: PublishingEligibilityResult | null;
       page: ConfluencePageData | null;
+      context: ConfluencePageContext | null;
+    };
+
+
+// ============================================================================
+// Phase 7: Design Lens & QA Lens Shared Types
+// ============================================================================
+
+export type LensEvidenceClassification = EngineeringEvidenceClassification;
+
+export type DesignSpecSchemaVersion = '1.0';
+export type QaSpecSchemaVersion = '1.0';
+
+export type DesignSpecSectionKey =
+  | 'userJourneys'
+  | 'screenRequirements'
+  | 'uiStatesAndInteractions'
+  | 'uxAndAccessibilityConsiderations'
+  | 'designDependencies'
+  | 'openDesignQuestions';
+
+export type DesignUiStateType =
+  | 'default'
+  | 'loading'
+  | 'empty'
+  | 'success'
+  | 'error'
+  | 'disabled'
+  | 'validation'
+  | 'permission_restricted'
+  | 'responsive';
+
+export type DesignUxCategory =
+  | 'navigation_hierarchy'
+  | 'interaction_consistency'
+  | 'form_usability'
+  | 'keyboard_accessibility'
+  | 'screen_reader'
+  | 'color_contrast'
+  | 'responsive_behaviour'
+  | 'error_prevention_recovery'
+  | 'other';
+
+export type DesignDependencyCategory =
+  | 'engineering'
+  | 'api_or_data'
+  | 'assets_or_integrations'
+  | 'product_decision'
+  | 'cross_team';
+
+export interface DesignPersonaReference {
+  name: string;
+  role: string;
+  evidenceClassification: LensEvidenceClassification;
+  note?: string;
+}
+
+export interface DesignOverviewDetails {
+  designObjective: string;
+  userProblem: string;
+  targetPersonas: DesignPersonaReference[];
+  primaryUxObjectives: string[];
+  keyDesignConsiderations: string[];
+  missingPersonaQuestion?: string;
+}
+
+export interface DesignSpecItemBase extends EngineeringSpecItemBase {
+  relatedEngineeringItemIds?: string[];
+}
+
+export interface DesignJourneyStep {
+  stepNumber: number;
+  actor: string;
+  action: string;
+  systemResponse: string;
+  uiFeedback?: string;
+}
+
+export interface DesignUserJourneyItem extends DesignSpecItemBase {
+  journeyName: string;
+  personaOrRole: string;
+  userGoal: string;
+  entryPoint: string;
+  steps: DesignJourneyStep[];
+  expectedOutcome: string;
+  potentialFrictionPoints: string[];
+}
+
+export interface DesignScreenUiElement {
+  element: string;
+  sourceStatus: 'explicit_in_prd' | 'suggested_ui';
+  note?: string;
+}
+
+export interface DesignScreenRequirementItem extends DesignSpecItemBase {
+  screenName: string;
+  purpose: string;
+  primaryUserActions: string[];
+  requiredUiElements: DesignScreenUiElement[];
+  importantInteractions: string[];
+  dependenciesOnOtherScreens: string[];
+}
+
+export interface DesignUiStateItem extends DesignSpecItemBase {
+  stateType: DesignUiStateType;
+  screenOrFeature: string;
+  triggerCondition: string;
+  expectedUiBehaviour: string;
+  userFeedback: string;
+}
+
+export interface DesignUxAccessibilityItem extends DesignSpecItemBase {
+  category: DesignUxCategory;
+  guidance: string;
+}
+
+export interface DesignDependencyItem extends DesignSpecItemBase {
+  dependencyCategory: DesignDependencyCategory;
+  target: string;
+  impactIfDelayed: string;
+}
+
+export interface DesignOpenQuestionItem extends DesignSpecItemBase {
+  question: string;
+  reasonItMatters: string;
+  potentialImpactIfUnresolved: string;
+  suggestedOwner?: string;
+  priority: FindingSeverity;
+  resolved: boolean;
+  resolutionNote?: string;
+  resolvedAt?: string;
+  resolvedByAccountId?: string;
+}
+
+export interface DesignRequirementTraceabilityEntry {
+  originalRequirementId: string;
+  originalRequirementTitle: string;
+  originalRequirementCategory: RequirementCategory;
+  designItemIds: string[];
+  relatedFindingIds: string[];
+  relatedEngineeringItemIds: string[];
+  evidenceClassifications: LensEvidenceClassification[];
+  coverageStatus: EngineeringCoverageStatus;
+  coverageNotes?: string;
+}
+
+export interface DesignSpecificationSource extends EngineeringSpecificationSource {
+  engineeringSpecificationId?: string;
+}
+
+export interface DesignSpecificationMetadata {
+  team: 'design';
+  provider: AIProviderId;
+  model: string;
+  generatedAt: string;
+  generationStatus: 'draft';
+}
+
+export interface DesignSpecificationDocument {
+  schemaVersion: DesignSpecSchemaVersion;
+  specificationId: string;
+  source: DesignSpecificationSource;
+  metadata: DesignSpecificationMetadata;
+  executiveSummary: string;
+  designOverview: DesignOverviewDetails;
+  userJourneys: DesignUserJourneyItem[];
+  screenRequirements: DesignScreenRequirementItem[];
+  uiStatesAndInteractions: DesignUiStateItem[];
+  uxAndAccessibilityConsiderations: DesignUxAccessibilityItem[];
+  designDependencies: DesignDependencyItem[];
+  openDesignQuestions: DesignOpenQuestionItem[];
+  requirementTraceability: DesignRequirementTraceabilityEntry[];
+  traceabilitySummary: EngineeringTraceabilitySummary;
+}
+
+export interface DesignItemEdit {
+  itemId: string;
+  sectionKey: DesignSpecSectionKey | 'executiveSummary';
+  originalTitle: string;
+  originalDescription: string;
+  originalRationale?: string;
+  editedTitle: string;
+  editedDescription: string;
+  editedRationale?: string;
+  updatedAt: string;
+  updatedByAccountId?: string;
+}
+
+export interface DesignRecommendationDecision {
+  itemId: string;
+  sectionKey: DesignSpecSectionKey;
+  status: RecommendationDecisionStatus;
+  note?: string;
+  decidedAt: string;
+  decidedByAccountId?: string;
+}
+
+export interface StoredDesignSpecification {
+  specificationId: string;
+  specificationVersion: number;
+  pageId: string;
+  pageTitle: string;
+  spaceId: string;
+  pageVersion: number;
+  extractionId: string;
+  intelligenceAnalysisId: string;
+  engineeringSpecificationId?: string;
+  schemaVersion: DesignSpecSchemaVersion;
+  originalSpecification: DesignSpecificationDocument;
+  editedSpecification: DesignSpecificationDocument;
+  itemEdits: DesignItemEdit[];
+  recommendationDecisions: DesignRecommendationDecision[];
+  clarifications: EngineeringClarification[];
+  review: EngineeringReviewMetadata;
+  provider: AIProviderId;
+  model: string;
+  isMock: boolean;
+  generatedAt: string;
+  lastUpdatedAt: string;
+  usage?: ExtractionUsageMetadata;
+  batchCount?: number;
+  previousSpecificationId?: string;
+  validationSummary?: EngineeringSpecValidationSummary;
+}
+
+export interface DesignSpecHistoryEntry {
+  specificationId: string;
+  specificationVersion: number;
+  pageId: string;
+  pageVersion: number;
+  extractionId: string;
+  intelligenceAnalysisId: string;
+  engineeringSpecificationId?: string;
+  schemaVersion: DesignSpecSchemaVersion;
+  reviewStatus: EngineeringReviewStatus;
+  generatedAt: string;
+  lastUpdatedAt: string;
+  provider: AIProviderId;
+  model: string;
+  isMock: boolean;
+  editCount: number;
+  acceptedRecommendationsCount: number;
+  rejectedRecommendationsCount: number;
+  clarificationsCount: number;
+  openQuestionsCount: number;
+  resolvedQuestionsCount: number;
+}
+
+export type DesignSpecJobRecord = EngineeringSpecJobRecord;
+
+export type SavedDesignSpecResult =
+  | {
+      ok: true;
+      specification: StoredDesignSpecification | null;
+      history: DesignSpecHistoryEntry[];
+      currentExtractionId: string | null;
+      extractionPageVersion: number | null;
+      currentIntelligenceAnalysisId: string | null;
+      intelligencePageVersion: number | null;
+      intelligenceExtractionId: string | null;
+      currentEngineeringSpecId: string | null;
+      activeJob?: DesignSpecJobRecord | null;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: EngineeringSpecError;
+      context: ConfluencePageContext | null;
+    };
+
+export interface GenerateDesignSpecRequest extends PrdTargetRequest {
+  forceRegenerate?: boolean;
+  expectedPageVersion?: number;
+  expectedExtractionId?: string;
+  expectedIntelligenceAnalysisId?: string;
+}
+
+export type GenerateDesignSpecResult =
+  | {
+      ok: true;
+      status: 'completed';
+      specification: StoredDesignSpecification;
+      history: DesignSpecHistoryEntry[];
+      reusedCached: boolean;
+      page: ConfluencePageData;
+      context: ConfluencePageContext;
+    }
+  | {
+      ok: true;
+      status: 'pending';
+      job: DesignSpecJobRecord;
+      savedSpecification: StoredDesignSpecification | null;
+      history: DesignSpecHistoryEntry[];
+      page: ConfluencePageData;
+      context: ConfluencePageContext;
+    }
+  | {
+      ok: false;
+      error: EngineeringSpecError;
+      savedSpecification: StoredDesignSpecification | null;
+      history: DesignSpecHistoryEntry[];
+      page: ConfluencePageData | null;
+      context: ConfluencePageContext | null;
+    };
+
+export type DesignSpecStatusResult =
+  | {
+      ok: true;
+      job: DesignSpecJobRecord | null;
+      savedSpecification: StoredDesignSpecification | null;
+      history: DesignSpecHistoryEntry[];
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: EngineeringSpecError;
+      savedSpecification: StoredDesignSpecification | null;
+      history: DesignSpecHistoryEntry[];
+      context: ConfluencePageContext | null;
+    };
+
+export interface EditDesignSpecItemRequest extends PrdTargetRequest {
+  specificationId: string;
+  sectionKey: DesignSpecSectionKey | 'executiveSummary';
+  itemId: string;
+  title: string;
+  description: string;
+  rationale?: string;
+  resetToOriginal?: boolean;
+}
+
+export type EditDesignSpecItemResult =
+  | {
+      ok: true;
+      specification: StoredDesignSpecification;
+      history: DesignSpecHistoryEntry[];
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: EngineeringSpecError;
+      context: ConfluencePageContext | null;
+    };
+
+export interface DecideDesignRecommendationRequest extends PrdTargetRequest {
+  specificationId: string;
+  sectionKey: DesignSpecSectionKey;
+  itemId: string;
+  status: RecommendationDecisionStatus;
+  note?: string;
+}
+
+export type DecideDesignRecommendationResult =
+  | {
+      ok: true;
+      specification: StoredDesignSpecification;
+      history: DesignSpecHistoryEntry[];
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: EngineeringSpecError;
+      context: ConfluencePageContext | null;
+    };
+
+export interface ResolveDesignOpenQuestionRequest extends PrdTargetRequest {
+  specificationId: string;
+  itemId: string;
+  resolved: boolean;
+  resolutionNote?: string;
+}
+
+export type ResolveDesignOpenQuestionResult =
+  | {
+      ok: true;
+      specification: StoredDesignSpecification;
+      history: DesignSpecHistoryEntry[];
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: EngineeringSpecError;
+      context: ConfluencePageContext | null;
+    };
+
+export type UpsertDesignClarificationResult =
+  | {
+      ok: true;
+      specification: StoredDesignSpecification;
+      history: DesignSpecHistoryEntry[];
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: EngineeringSpecError;
+      context: ConfluencePageContext | null;
+    };
+
+export type UpdateDesignSpecReviewResult =
+  | {
+      ok: true;
+      specification: StoredDesignSpecification;
+      history: DesignSpecHistoryEntry[];
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: EngineeringSpecError;
+      context: ConfluencePageContext | null;
+    };
+
+export type GetDesignSpecVersionResult =
+  | {
+      ok: true;
+      specification: StoredDesignSpecification | null;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: EngineeringSpecError;
+      context: ConfluencePageContext | null;
+    };
+
+// ============================================================================
+// Phase 7: QA Lens Types
+// ============================================================================
+
+export type QaSpecSectionKey =
+  | 'acceptanceCriteria'
+  | 'functionalTestScenarios'
+  | 'edgeCasesAndNegativeTests'
+  | 'validationAndErrorHandling'
+  | 'nonFunctionalTesting'
+  | 'regressionTesting'
+  | 'openQaQuestions';
+
+export type QaVerificationMethod =
+  | 'manual_functional'
+  | 'automated_unit'
+  | 'automated_integration'
+  | 'automated_e2e'
+  | 'security_review'
+  | 'accessibility_audit'
+  | 'performance_test'
+  | 'unspecified';
+
+export type QaEdgeCaseCategory =
+  | 'missing_invalid_input'
+  | 'boundary_value'
+  | 'duplicate_submission'
+  | 'unexpected_user_action'
+  | 'interrupted_workflow'
+  | 'permission_restriction'
+  | 'invalid_state_transition'
+  | 'dependent_service_failure'
+  | 'other';
+
+export type QaNonFunctionalCategory =
+  | 'performance'
+  | 'security'
+  | 'accessibility'
+  | 'compatibility'
+  | 'reliability'
+  | 'scalability'
+  | 'data_integrity';
+
+export type QaQuestionGapCategory =
+  | 'undefined_behaviour'
+  | 'unspecified_error_handling'
+  | 'missing_boundary'
+  | 'unclear_permissions'
+  | 'missing_performance_target'
+  | 'other';
+
+export interface QaOverviewDetails {
+  featureArea: string;
+  testingObjectives: string[];
+  scopeOfTesting: string[];
+  outOfScopeForTesting: string[];
+  keyQualityRisks: string[];
+  relevantDependencies: string[];
+}
+
+export interface QaSpecItemBase extends EngineeringSpecItemBase {
+  relatedEngineeringItemIds?: string[];
+}
+
+export interface QaAcceptanceCriterionItem extends QaSpecItemBase {
+  given?: string;
+  when?: string;
+  then?: string;
+  priority: RequirementPriority;
+  verificationMethod: QaVerificationMethod;
+  isDerived: boolean;
+}
+
+export interface QaFunctionalTestScenarioItem extends QaSpecItemBase {
+  scenarioType: 'positive' | 'negative';
+  preconditions: string[];
+  testSteps: string[];
+  expectedResult: string;
+  priority: RequirementPriority;
+  relatedAcceptanceCriteriaIds: string[];
+}
+
+export interface QaEdgeCaseItem extends QaSpecItemBase {
+  edgeCaseCategory: QaEdgeCaseCategory;
+  preconditions: string[];
+  testSteps: string[];
+  expectedResult: string;
+  priority: RequirementPriority;
+}
+
+export interface QaValidationErrorHandlingItem extends QaSpecItemBase {
+  validationTarget: string;
+  expectedErrorBehaviour: string;
+  recoveryPath: string;
+  dataConsistencyExpectation: string;
+  specSourceStatus: 'explicit_in_prd' | 'recommended_validation';
+}
+
+export interface QaNonFunctionalTestItem extends QaSpecItemBase {
+  nfrCategory: QaNonFunctionalCategory;
+  testFocus: string;
+  missingThresholdQuestion?: string;
+  priority: RequirementPriority;
+}
+
+export interface QaRegressionTestItem extends QaSpecItemBase {
+  affectedFeatureOrWorkflow: string;
+  reasonForImpact: string;
+  suggestedRegressionScenario: string;
+  priority: RequirementPriority;
+}
+
+export interface QaOpenQuestionItem extends QaSpecItemBase {
+  question: string;
+  gapCategory: QaQuestionGapCategory;
+  impact: string;
+  priority: FindingSeverity;
+  blocksTestDesign: boolean;
+  resolved: boolean;
+  resolutionNote?: string;
+  resolvedAt?: string;
+  resolvedByAccountId?: string;
+}
+
+export interface QaRequirementCoverageEntry {
+  originalRequirementId: string;
+  originalRequirementTitle: string;
+  originalRequirementCategory: RequirementCategory;
+  qaItemIds: string[];
+  relatedFindingIds: string[];
+  relatedEngineeringItemIds: string[];
+  hasAcceptanceCriteria: boolean;
+  hasFunctionalScenarios: boolean;
+  hasEdgeCases: boolean;
+  hasInsufficientInfo: boolean;
+  coverageStatus: EngineeringCoverageStatus;
+  evidenceClassifications: LensEvidenceClassification[];
+  coverageNotes?: string;
+}
+
+export interface QaTestCoverageSummary {
+  totalRequirementsConsidered: number;
+  requirementsWithAcceptanceCriteria: number;
+  requirementsWithFunctionalScenarios: number;
+  requirementsWithEdgeCases: number;
+  requirementsWithInsufficientInfo: number;
+  uncoveredRequirements: number;
+}
+
+export interface QaSpecificationSource extends EngineeringSpecificationSource {
+  engineeringSpecificationId?: string;
+}
+
+export interface QaSpecificationMetadata {
+  team: 'qa';
+  provider: AIProviderId;
+  model: string;
+  generatedAt: string;
+  generationStatus: 'draft';
+}
+
+export interface QaSpecificationDocument {
+  schemaVersion: QaSpecSchemaVersion;
+  specificationId: string;
+  source: QaSpecificationSource;
+  metadata: QaSpecificationMetadata;
+  executiveSummary: string;
+  qaOverview: QaOverviewDetails;
+  acceptanceCriteria: QaAcceptanceCriterionItem[];
+  functionalTestScenarios: QaFunctionalTestScenarioItem[];
+  edgeCasesAndNegativeTests: QaEdgeCaseItem[];
+  validationAndErrorHandling: QaValidationErrorHandlingItem[];
+  nonFunctionalTesting: QaNonFunctionalTestItem[];
+  regressionTesting: QaRegressionTestItem[];
+  openQaQuestions: QaOpenQuestionItem[];
+  requirementCoverage: QaRequirementCoverageEntry[];
+  testCoverageSummary: QaTestCoverageSummary;
+}
+
+export interface QaItemEdit {
+  itemId: string;
+  sectionKey: QaSpecSectionKey | 'executiveSummary';
+  originalTitle: string;
+  originalDescription: string;
+  originalRationale?: string;
+  editedTitle: string;
+  editedDescription: string;
+  editedRationale?: string;
+  updatedAt: string;
+  updatedByAccountId?: string;
+}
+
+export interface QaRecommendationDecision {
+  itemId: string;
+  sectionKey: QaSpecSectionKey;
+  status: RecommendationDecisionStatus;
+  note?: string;
+  decidedAt: string;
+  decidedByAccountId?: string;
+}
+
+export interface StoredQaSpecification {
+  specificationId: string;
+  specificationVersion: number;
+  pageId: string;
+  pageTitle: string;
+  spaceId: string;
+  pageVersion: number;
+  extractionId: string;
+  intelligenceAnalysisId: string;
+  engineeringSpecificationId?: string;
+  schemaVersion: QaSpecSchemaVersion;
+  originalSpecification: QaSpecificationDocument;
+  editedSpecification: QaSpecificationDocument;
+  itemEdits: QaItemEdit[];
+  recommendationDecisions: QaRecommendationDecision[];
+  clarifications: EngineeringClarification[];
+  review: EngineeringReviewMetadata;
+  provider: AIProviderId;
+  model: string;
+  isMock: boolean;
+  generatedAt: string;
+  lastUpdatedAt: string;
+  usage?: ExtractionUsageMetadata;
+  batchCount?: number;
+  previousSpecificationId?: string;
+  validationSummary?: EngineeringSpecValidationSummary;
+}
+
+export interface QaSpecHistoryEntry {
+  specificationId: string;
+  specificationVersion: number;
+  pageId: string;
+  pageVersion: number;
+  extractionId: string;
+  intelligenceAnalysisId: string;
+  engineeringSpecificationId?: string;
+  schemaVersion: QaSpecSchemaVersion;
+  reviewStatus: EngineeringReviewStatus;
+  generatedAt: string;
+  lastUpdatedAt: string;
+  provider: AIProviderId;
+  model: string;
+  isMock: boolean;
+  editCount: number;
+  acceptedRecommendationsCount: number;
+  rejectedRecommendationsCount: number;
+  clarificationsCount: number;
+  openQuestionsCount: number;
+  resolvedQuestionsCount: number;
+}
+
+export type QaSpecJobRecord = EngineeringSpecJobRecord;
+
+export type SavedQaSpecResult =
+  | {
+      ok: true;
+      specification: StoredQaSpecification | null;
+      history: QaSpecHistoryEntry[];
+      currentExtractionId: string | null;
+      extractionPageVersion: number | null;
+      currentIntelligenceAnalysisId: string | null;
+      intelligencePageVersion: number | null;
+      intelligenceExtractionId: string | null;
+      currentEngineeringSpecId: string | null;
+      activeJob?: QaSpecJobRecord | null;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: EngineeringSpecError;
+      context: ConfluencePageContext | null;
+    };
+
+export interface GenerateQaSpecRequest extends PrdTargetRequest {
+  forceRegenerate?: boolean;
+  expectedPageVersion?: number;
+  expectedExtractionId?: string;
+  expectedIntelligenceAnalysisId?: string;
+}
+
+export type GenerateQaSpecResult =
+  | {
+      ok: true;
+      status: 'completed';
+      specification: StoredQaSpecification;
+      history: QaSpecHistoryEntry[];
+      reusedCached: boolean;
+      page: ConfluencePageData;
+      context: ConfluencePageContext;
+    }
+  | {
+      ok: true;
+      status: 'pending';
+      job: QaSpecJobRecord;
+      savedSpecification: StoredQaSpecification | null;
+      history: QaSpecHistoryEntry[];
+      page: ConfluencePageData;
+      context: ConfluencePageContext;
+    }
+  | {
+      ok: false;
+      error: EngineeringSpecError;
+      savedSpecification: StoredQaSpecification | null;
+      history: QaSpecHistoryEntry[];
+      page: ConfluencePageData | null;
+      context: ConfluencePageContext | null;
+    };
+
+export type QaSpecStatusResult =
+  | {
+      ok: true;
+      job: QaSpecJobRecord | null;
+      savedSpecification: StoredQaSpecification | null;
+      history: QaSpecHistoryEntry[];
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: EngineeringSpecError;
+      savedSpecification: StoredQaSpecification | null;
+      history: QaSpecHistoryEntry[];
+      context: ConfluencePageContext | null;
+    };
+
+export interface EditQaSpecItemRequest extends PrdTargetRequest {
+  specificationId: string;
+  sectionKey: QaSpecSectionKey | 'executiveSummary';
+  itemId: string;
+  title: string;
+  description: string;
+  rationale?: string;
+  resetToOriginal?: boolean;
+}
+
+export type EditQaSpecItemResult =
+  | {
+      ok: true;
+      specification: StoredQaSpecification;
+      history: QaSpecHistoryEntry[];
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: EngineeringSpecError;
+      context: ConfluencePageContext | null;
+    };
+
+export interface DecideQaRecommendationRequest extends PrdTargetRequest {
+  specificationId: string;
+  sectionKey: QaSpecSectionKey;
+  itemId: string;
+  status: RecommendationDecisionStatus;
+  note?: string;
+}
+
+export type DecideQaRecommendationResult =
+  | {
+      ok: true;
+      specification: StoredQaSpecification;
+      history: QaSpecHistoryEntry[];
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: EngineeringSpecError;
+      context: ConfluencePageContext | null;
+    };
+
+export interface ResolveQaOpenQuestionRequest extends PrdTargetRequest {
+  specificationId: string;
+  itemId: string;
+  resolved: boolean;
+  resolutionNote?: string;
+}
+
+export type ResolveQaOpenQuestionResult =
+  | {
+      ok: true;
+      specification: StoredQaSpecification;
+      history: QaSpecHistoryEntry[];
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: EngineeringSpecError;
+      context: ConfluencePageContext | null;
+    };
+
+export type UpsertQaClarificationResult =
+  | {
+      ok: true;
+      specification: StoredQaSpecification;
+      history: QaSpecHistoryEntry[];
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: EngineeringSpecError;
+      context: ConfluencePageContext | null;
+    };
+
+export type UpdateQaSpecReviewResult =
+  | {
+      ok: true;
+      specification: StoredQaSpecification;
+      history: QaSpecHistoryEntry[];
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: EngineeringSpecError;
+      context: ConfluencePageContext | null;
+    };
+
+export type GetQaSpecVersionResult =
+  | {
+      ok: true;
+      specification: StoredQaSpecification | null;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: EngineeringSpecError;
       context: ConfluencePageContext | null;
     };

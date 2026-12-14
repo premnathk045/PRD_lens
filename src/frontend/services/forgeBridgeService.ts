@@ -10,19 +10,34 @@ import {
   type AppHealthStatus,
   type ConfluencePageContext,
   type CurrentPageResult,
+  type DecideDesignRecommendationRequest,
+  type DecideDesignRecommendationResult,
   type DecideEngineeringRecommendationRequest,
   type DecideEngineeringRecommendationResult,
+  type DecideQaRecommendationRequest,
+  type DecideQaRecommendationResult,
+  type DesignSpecStatusResult,
+  type EditDesignSpecItemRequest,
+  type EditDesignSpecItemResult,
   type EditEngineeringSpecItemRequest,
   type EditEngineeringSpecItemResult,
+  type EditQaSpecItemRequest,
+  type EditQaSpecItemResult,
   type EngineeringSpecStatusResult,
+  type GenerateDesignSpecRequest,
+  type GenerateDesignSpecResult,
   type GenerateEngineeringSpecRequest,
   type GenerateEngineeringSpecResult,
+  type GenerateQaSpecRequest,
+  type GenerateQaSpecResult,
+  type GetDesignSpecVersionResult,
   type GetEngineeringPublicationStatusResult,
   type GetEngineeringSpecVersionRequest,
   type GetEngineeringSpecVersionResult,
   type GetIntelligenceVersionRequest,
   type GetIntelligenceVersionResult,
   type GetLauncherSummaryResult,
+  type GetQaSpecVersionResult,
   type IntelligenceStatusResult,
   type ListSelectablePrdsRequest,
   type ListSelectablePrdsResult,
@@ -31,16 +46,27 @@ import {
   type PrdTargetRequest,
   type PublishEngineeringSpecRequest,
   type PublishEngineeringSpecResult,
+  type QaSpecStatusResult,
+  type ResolveDesignOpenQuestionRequest,
+  type ResolveDesignOpenQuestionResult,
+  type ResolveQaOpenQuestionRequest,
+  type ResolveQaOpenQuestionResult,
   type SavedAnalysisResult,
+  type SavedDesignSpecResult,
   type SavedEngineeringSpecResult,
   type SavedIntelligenceResult,
+  type SavedQaSpecResult,
+  type UpdateDesignSpecReviewResult,
   type UpdateEngineeringSpecReviewRequest,
   type UpdateEngineeringSpecReviewResult,
   type UpdateFindingStatusRequest,
   type UpdateFindingStatusResult,
   type UpdatePublishedEngineeringSpecRequest,
+  type UpdateQaSpecReviewResult,
+  type UpsertDesignClarificationResult,
   type UpsertEngineeringClarificationRequest,
   type UpsertEngineeringClarificationResult,
+  type UpsertQaClarificationResult,
   type WorkspaceLoadResult,
   type WorkspaceOverview,
   type WorkspaceSectionId,
@@ -91,18 +117,18 @@ const FALLBACK_SECTIONS: PlaceholderSection[] = [
   {
     id: 'team-lenses',
     title: 'Team Lenses',
-    subtitle: 'Engineering Lens active; Design & QA planned',
+    subtitle: 'Engineering, Design & QA lenses active',
     status: 'active',
     plannedCapability:
-      'Generate traceable Engineering Specifications with evidence classification, traceability, and human review (Design & QA lenses planned).',
+      'Generate coordinated, traceable Engineering, Design, and QA Specifications with evidence classification, cross-lens links, and human review.',
   },
   {
     id: 'generated-documents',
     title: 'Generated Documents',
-    subtitle: 'Engineering Specification Confluence publishing',
+    subtitle: 'Engineering, Design & QA Confluence publishing',
     status: 'active',
     plannedCapability:
-      'Publish and update approved Engineering Specification child pages in Confluence with traceability and history.',
+      'Publish and update approved Engineering, Design, and QA Specification child pages in Confluence with traceability and history.',
   },
   {
     id: 'dependencies',
@@ -1011,5 +1037,532 @@ export async function openPublishedConfluencePage(url: string): Promise<void> {
     if (typeof window !== 'undefined' && typeof window.open === 'function') {
       window.open(parsed.toString(), '_blank', 'noopener,noreferrer');
     }
+  }
+}
+
+async function invokeLensMutation<T>(
+  fn: () => Promise<T>,
+  outsideHostMessage: string,
+  fallbackErrorMessage: string,
+): Promise<T> {
+  try {
+    return await fn();
+  } catch (error) {
+    if (isOutsideForgeHostError(error)) {
+      return {
+        ok: false,
+        context: null,
+        error: {
+          code: 'MISSING_PAGE_CONTEXT',
+          message: outsideHostMessage,
+          retryable: false,
+        },
+      } as T;
+    }
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: 'STORAGE_ERROR',
+        message: error instanceof Error ? error.message : fallbackErrorMessage,
+        retryable: true,
+      },
+    } as T;
+  }
+}
+
+// ============================================================================
+// Phase 7: Design Lens Bridge Functions
+// ============================================================================
+
+export async function fetchSavedDesignSpec(
+  request?: PrdTargetRequest,
+): Promise<SavedDesignSpecResult> {
+  try {
+    return await invoke('getSavedDesignSpec', request);
+  } catch (error) {
+    if (isOutsideForgeHostError(error)) {
+      return {
+        ok: true,
+        specification: null,
+        history: [],
+        currentExtractionId: null,
+        extractionPageVersion: null,
+        currentIntelligenceAnalysisId: null,
+        intelligencePageVersion: null,
+        intelligenceExtractionId: null,
+        currentEngineeringSpecId: null,
+        context: null,
+      };
+    }
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: 'STORAGE_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to retrieve saved Design Specification from Forge resolver.',
+        retryable: true,
+      },
+    };
+  }
+}
+
+export async function triggerGenerateDesignSpec(
+  request?: GenerateDesignSpecRequest,
+): Promise<GenerateDesignSpecResult> {
+  try {
+    return await invoke('generateDesignSpec', request);
+  } catch (error) {
+    return {
+      ok: false,
+      savedSpecification: null,
+      history: [],
+      page: null,
+      context: null,
+      error: isOutsideForgeHostError(error)
+        ? {
+            code: 'MISSING_PAGE_CONTEXT',
+            message:
+              'Running outside a Confluence host iframe. Open PRD Lenses from a Confluence page to generate a Design Specification.',
+            retryable: false,
+          }
+        : {
+            code: 'AI_UNAVAILABLE',
+            message:
+              error instanceof Error
+                ? error.message
+                : 'Failed to communicate with the Forge backend resolver during Design Specification generation.',
+            retryable: true,
+          },
+    };
+  }
+}
+
+export async function fetchDesignSpecStatus(
+  request?: PrdTargetRequest,
+): Promise<DesignSpecStatusResult> {
+  try {
+    return await invoke('getDesignSpecStatus', request);
+  } catch (error) {
+    return {
+      ok: false,
+      savedSpecification: null,
+      history: [],
+      context: null,
+      error: {
+        code: 'STORAGE_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to check Design Specification generation job status.',
+        retryable: true,
+      },
+    };
+  }
+}
+
+export function editDesignSpecItem(
+  request: EditDesignSpecItemRequest,
+): Promise<EditDesignSpecItemResult> {
+  return invokeLensMutation(
+    () => invoke('editDesignSpecItem', request),
+    'Running outside a Confluence host iframe. Open PRD Lenses from a Confluence page to edit the Design Specification.',
+    'Unable to save Design Specification item edit.',
+  );
+}
+
+export function decideDesignRecommendation(
+  request: DecideDesignRecommendationRequest,
+): Promise<DecideDesignRecommendationResult> {
+  return invokeLensMutation(
+    () => invoke('decideDesignRecommendation', request),
+    'Running outside a Confluence host iframe. Open PRD Lenses from a Confluence page to record recommendation decisions.',
+    'Unable to save Design recommendation decision.',
+  );
+}
+
+export function resolveDesignOpenQuestion(
+  request: ResolveDesignOpenQuestionRequest,
+): Promise<ResolveDesignOpenQuestionResult> {
+  return invokeLensMutation(
+    () => invoke('resolveDesignOpenQuestion', request),
+    'Running outside a Confluence host iframe. Open PRD Lenses from a Confluence page to resolve open questions.',
+    'Unable to update open design question.',
+  );
+}
+
+export function upsertDesignClarification(
+  request: UpsertEngineeringClarificationRequest,
+): Promise<UpsertDesignClarificationResult> {
+  return invokeLensMutation(
+    () => invoke('upsertDesignClarification', request),
+    'Running outside a Confluence host iframe. Open PRD Lenses from a Confluence page to save clarifications.',
+    'Unable to save Design clarification.',
+  );
+}
+
+export function updateDesignSpecReview(
+  request: UpdateEngineeringSpecReviewRequest,
+): Promise<UpdateDesignSpecReviewResult> {
+  return invokeLensMutation(
+    () => invoke('updateDesignSpecReview', request),
+    'Running outside a Confluence host iframe. Open PRD Lenses from a Confluence page to update review status.',
+    'Unable to update Design Specification review status.',
+  );
+}
+
+export async function fetchDesignSpecVersion(
+  request: GetEngineeringSpecVersionRequest,
+): Promise<GetDesignSpecVersionResult> {
+  try {
+    return await invoke('getDesignSpecVersion', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: 'STORAGE_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to retrieve requested Design Specification version.',
+        retryable: true,
+      },
+    };
+  }
+}
+
+// ============================================================================
+// Phase 7: QA Lens Bridge Functions
+// ============================================================================
+
+export async function fetchSavedQaSpec(
+  request?: PrdTargetRequest,
+): Promise<SavedQaSpecResult> {
+  try {
+    return await invoke('getSavedQaSpec', request);
+  } catch (error) {
+    if (isOutsideForgeHostError(error)) {
+      return {
+        ok: true,
+        specification: null,
+        history: [],
+        currentExtractionId: null,
+        extractionPageVersion: null,
+        currentIntelligenceAnalysisId: null,
+        intelligencePageVersion: null,
+        intelligenceExtractionId: null,
+        currentEngineeringSpecId: null,
+        context: null,
+      };
+    }
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: 'STORAGE_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to retrieve saved QA Specification from Forge resolver.',
+        retryable: true,
+      },
+    };
+  }
+}
+
+export async function triggerGenerateQaSpec(
+  request?: GenerateQaSpecRequest,
+): Promise<GenerateQaSpecResult> {
+  try {
+    return await invoke('generateQaSpec', request);
+  } catch (error) {
+    return {
+      ok: false,
+      savedSpecification: null,
+      history: [],
+      page: null,
+      context: null,
+      error: isOutsideForgeHostError(error)
+        ? {
+            code: 'MISSING_PAGE_CONTEXT',
+            message:
+              'Running outside a Confluence host iframe. Open PRD Lenses from a Confluence page to generate a QA Specification.',
+            retryable: false,
+          }
+        : {
+            code: 'AI_UNAVAILABLE',
+            message:
+              error instanceof Error
+                ? error.message
+                : 'Failed to communicate with the Forge backend resolver during QA Specification generation.',
+            retryable: true,
+          },
+    };
+  }
+}
+
+export async function fetchQaSpecStatus(
+  request?: PrdTargetRequest,
+): Promise<QaSpecStatusResult> {
+  try {
+    return await invoke('getQaSpecStatus', request);
+  } catch (error) {
+    return {
+      ok: false,
+      savedSpecification: null,
+      history: [],
+      context: null,
+      error: {
+        code: 'STORAGE_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to check QA Specification generation job status.',
+        retryable: true,
+      },
+    };
+  }
+}
+
+export function editQaSpecItem(
+  request: EditQaSpecItemRequest,
+): Promise<EditQaSpecItemResult> {
+  return invokeLensMutation(
+    () => invoke('editQaSpecItem', request),
+    'Running outside a Confluence host iframe. Open PRD Lenses from a Confluence page to edit the QA Specification.',
+    'Unable to save QA Specification item edit.',
+  );
+}
+
+export function decideQaRecommendation(
+  request: DecideQaRecommendationRequest,
+): Promise<DecideQaRecommendationResult> {
+  return invokeLensMutation(
+    () => invoke('decideQaRecommendation', request),
+    'Running outside a Confluence host iframe. Open PRD Lenses from a Confluence page to record recommendation decisions.',
+    'Unable to save QA recommendation decision.',
+  );
+}
+
+export function resolveQaOpenQuestion(
+  request: ResolveQaOpenQuestionRequest,
+): Promise<ResolveQaOpenQuestionResult> {
+  return invokeLensMutation(
+    () => invoke('resolveQaOpenQuestion', request),
+    'Running outside a Confluence host iframe. Open PRD Lenses from a Confluence page to resolve open questions.',
+    'Unable to update open QA question.',
+  );
+}
+
+export function upsertQaClarification(
+  request: UpsertEngineeringClarificationRequest,
+): Promise<UpsertQaClarificationResult> {
+  return invokeLensMutation(
+    () => invoke('upsertQaClarification', request),
+    'Running outside a Confluence host iframe. Open PRD Lenses from a Confluence page to save clarifications.',
+    'Unable to save QA clarification.',
+  );
+}
+
+export function updateQaSpecReview(
+  request: UpdateEngineeringSpecReviewRequest,
+): Promise<UpdateQaSpecReviewResult> {
+  return invokeLensMutation(
+    () => invoke('updateQaSpecReview', request),
+    'Running outside a Confluence host iframe. Open PRD Lenses from a Confluence page to update review status.',
+    'Unable to update QA Specification review status.',
+  );
+}
+
+export async function fetchQaSpecVersion(
+  request: GetEngineeringSpecVersionRequest,
+): Promise<GetQaSpecVersionResult> {
+  try {
+    return await invoke('getQaSpecVersion', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: 'STORAGE_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to retrieve requested QA Specification version.',
+        retryable: true,
+      },
+    };
+  }
+}
+
+// ============================================================================
+// Phase 7: Design & QA Confluence Publishing Bridge Functions
+// ============================================================================
+
+export async function fetchDesignPublicationStatus(
+  request?: PrdTargetRequest,
+): Promise<GetEngineeringPublicationStatusResult> {
+  try {
+    return await invoke('getDesignPublicationStatus', request);
+  } catch (error) {
+    return {
+      ok: false,
+      publication: null,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'STORAGE_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to retrieve Design Confluence publication status.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function publishDesignSpecToConfluence(
+  request?: PublishEngineeringSpecRequest,
+): Promise<PublishEngineeringSpecResult> {
+  try {
+    return await invoke('publishDesignSpec', request);
+  } catch (error) {
+    return {
+      ok: false,
+      publication: null,
+      effectiveStatus: isOutsideForgeHostError(error)
+        ? 'not_published'
+        : 'failed',
+      eligibility: null,
+      page: null,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to publish Design Specification to Confluence.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function updatePublishedDesignSpecInConfluence(
+  request?: UpdatePublishedEngineeringSpecRequest,
+): Promise<PublishEngineeringSpecResult> {
+  try {
+    return await invoke('updatePublishedDesignSpec', request);
+  } catch (error) {
+    return {
+      ok: false,
+      publication: null,
+      effectiveStatus: isOutsideForgeHostError(error)
+        ? 'not_published'
+        : 'published',
+      eligibility: null,
+      page: null,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to update published Design Specification in Confluence.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function fetchQaPublicationStatus(
+  request?: PrdTargetRequest,
+): Promise<GetEngineeringPublicationStatusResult> {
+  try {
+    return await invoke('getQaPublicationStatus', request);
+  } catch (error) {
+    return {
+      ok: false,
+      publication: null,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'STORAGE_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to retrieve QA Confluence publication status.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function publishQaSpecToConfluence(
+  request?: PublishEngineeringSpecRequest,
+): Promise<PublishEngineeringSpecResult> {
+  try {
+    return await invoke('publishQaSpec', request);
+  } catch (error) {
+    return {
+      ok: false,
+      publication: null,
+      effectiveStatus: isOutsideForgeHostError(error)
+        ? 'not_published'
+        : 'failed',
+      eligibility: null,
+      page: null,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to publish QA Specification to Confluence.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function updatePublishedQaSpecInConfluence(
+  request?: UpdatePublishedEngineeringSpecRequest,
+): Promise<PublishEngineeringSpecResult> {
+  try {
+    return await invoke('updatePublishedQaSpec', request);
+  } catch (error) {
+    return {
+      ok: false,
+      publication: null,
+      effectiveStatus: isOutsideForgeHostError(error)
+        ? 'not_published'
+        : 'published',
+      eligibility: null,
+      page: null,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to update published QA Specification in Confluence.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
   }
 }

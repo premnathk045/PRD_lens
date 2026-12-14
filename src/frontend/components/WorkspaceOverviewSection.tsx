@@ -4,8 +4,10 @@ import type {
   ConfluencePublicationRecord,
   ConfluencePublicationStatus,
   PublishingEligibilityResult,
+  StoredDesignSpecification,
   StoredEngineeringSpecification,
   StoredPrdAnalysis,
+  StoredQaSpecification,
   StoredRequirementsIntelligence,
   WorkspaceSectionId,
 } from '../types';
@@ -44,9 +46,17 @@ export interface WorkspaceOverviewSectionProps {
   isAnalysingIntelligence?: boolean;
   isGeneratingEngSpec?: boolean;
   isPublishing?: boolean;
+  designSpec?: StoredDesignSpecification | null;
+  qaSpec?: StoredQaSpecification | null;
+  isLoadingDesignSpec?: boolean;
+  isLoadingQaSpec?: boolean;
+  isGeneratingDesignSpec?: boolean;
+  isGeneratingQaSpec?: boolean;
+  designPublicationStatus?: ConfluencePublicationStatus;
+  qaPublicationStatus?: ConfluencePublicationStatus;
   onNavigateSection: (
     section: WorkspaceSectionId,
-    options?: { teamLens?: 'engineering' | 'team-hub' },
+    options?: { teamLens?: 'engineering' | 'design' | 'qa' | 'team-hub' },
   ) => void;
   onOpenOriginalPage?: (url: string) => void;
 }
@@ -79,6 +89,14 @@ export const WorkspaceOverviewSection: React.FC<
   isAnalysingIntelligence = false,
   isGeneratingEngSpec = false,
   isPublishing = false,
+  designSpec = null,
+  qaSpec = null,
+  isLoadingDesignSpec = false,
+  isLoadingQaSpec = false,
+  isGeneratingDesignSpec = false,
+  isGeneratingQaSpec = false,
+  designPublicationStatus,
+  qaPublicationStatus,
   onNavigateSection,
   onOpenOriginalPage,
 }) => {
@@ -95,15 +113,29 @@ export const WorkspaceOverviewSection: React.FC<
         (currentExtractionId &&
           intelligence.source.extractionId !== currentExtractionId)),
     );
-    const isSpecStale = Boolean(
-      specification &&
-      (specification.pageVersion !== page.version.number ||
-        (currentExtractionId &&
-          specification.extractionId !== currentExtractionId) ||
-        (currentIntelligenceAnalysisId &&
-          specification.intelligenceAnalysisId !==
-          currentIntelligenceAnalysisId)),
-    );
+    const isLensSpecStale = (
+      spec:
+        | {
+            pageVersion: number;
+            extractionId: string;
+            intelligenceAnalysisId: string;
+          }
+        | null
+        | undefined,
+    ): boolean =>
+      Boolean(
+        spec &&
+          (spec.pageVersion !== page.version.number ||
+            (currentExtractionId &&
+              spec.extractionId !== currentExtractionId) ||
+            (currentIntelligenceAnalysisId &&
+              spec.intelligenceAnalysisId !==
+                currentIntelligenceAnalysisId)),
+      );
+
+    const isSpecStale = isLensSpecStale(specification);
+    const isDesignStale = isLensSpecStale(designSpec);
+    const isQaStale = isLensSpecStale(qaSpec);
 
     const openFindingsCount = intelligence
       ? intelligence.findings.filter((f) => f.status === 'open').length
@@ -130,6 +162,20 @@ export const WorkspaceOverviewSection: React.FC<
         : isSpecStale
           ? 'stale'
           : specification.review.status;
+    const designState = isGeneratingDesignSpec
+      ? 'running'
+      : !designSpec
+        ? 'not_started'
+        : isDesignStale
+          ? 'stale'
+          : designSpec.review.status;
+    const qaState = isGeneratingQaSpec
+      ? 'running'
+      : !qaSpec
+        ? 'not_started'
+        : isQaStale
+          ? 'stale'
+          : qaSpec.review.status;
     const effectivePubState: ConfluencePublicationStatus = isPublishing
       ? 'publishing'
       : publicationStatus;
@@ -137,13 +183,15 @@ export const WorkspaceOverviewSection: React.FC<
     const extractionBadge = getExtractionStatusPresentation(extractionState);
     const intelligenceBadge = getIntelligenceStatusPresentation(intelligenceState);
     const specBadge = getEngSpecWorkflowPresentation(specState);
+    const designBadge = getEngSpecWorkflowPresentation(designState);
+    const qaBadge = getEngSpecWorkflowPresentation(qaState);
     const pubBadge = getPublicationStatusPresentation(effectivePubState);
 
     let nextAction: {
       label: string;
       description: string;
       target: WorkspaceSectionId;
-      teamLens?: 'engineering' | 'team-hub';
+      teamLens?: 'engineering' | 'design' | 'qa' | 'team-hub';
       tone: 'discovery' | 'information' | 'warning' | 'error';
     };
 
@@ -301,6 +349,49 @@ export const WorkspaceOverviewSection: React.FC<
         });
       }
 
+      if (designSpec?.generatedAt) {
+        events.push({
+          id: `design-gen-${designSpec.specificationId}`,
+          timestamp: designSpec.generatedAt,
+          label: 'Design Specification generated',
+          detail: `PRD v${designSpec.pageVersion}`,
+          icon: 'sparkle',
+        });
+      }
+
+      if (
+        designSpec?.review.approvedAt &&
+        designSpec.review.status === 'approved'
+      ) {
+        events.push({
+          id: `design-app-${designSpec.review.approvedAt}`,
+          timestamp: designSpec.review.approvedAt,
+          label: 'Design Specification approved',
+          detail: 'Ready for Confluence publishing',
+          icon: 'check-circle',
+        });
+      }
+
+      if (qaSpec?.generatedAt) {
+        events.push({
+          id: `qa-gen-${qaSpec.specificationId}`,
+          timestamp: qaSpec.generatedAt,
+          label: 'QA Specification generated',
+          detail: `PRD v${qaSpec.pageVersion}`,
+          icon: 'shield',
+        });
+      }
+
+      if (qaSpec?.review.approvedAt && qaSpec.review.status === 'approved') {
+        events.push({
+          id: `qa-app-${qaSpec.review.approvedAt}`,
+          timestamp: qaSpec.review.approvedAt,
+          label: 'QA Specification approved',
+          detail: 'Ready for Confluence publishing',
+          icon: 'check-circle',
+        });
+      }
+
       if (publication?.publicationHistory) {
         for (const pubEvent of publication.publicationHistory) {
           events.push({
@@ -317,8 +408,21 @@ export const WorkspaceOverviewSection: React.FC<
       }
 
       events.sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
-      return events.slice(0, 5);
-    }, [analysis, intelligence, publication?.publicationHistory, specification]);
+      return events.slice(0, 6);
+    }, [
+      analysis,
+      designSpec,
+      intelligence,
+      publication?.publicationHistory,
+      qaSpec,
+      specification,
+    ]);
+
+    const publishedLensesCount = [
+      effectivePubState,
+      designPublicationStatus,
+      qaPublicationStatus,
+    ].filter((s) => s === 'published' || s === 'update_available').length;
 
     const workflowStages: Array<{
       step: number;
@@ -369,14 +473,37 @@ export const WorkspaceOverviewSection: React.FC<
         },
         {
           step: 4,
+          title: 'Design Specification',
+          status: designBadge,
+          isLoading: isLoadingDesignSpec && !designSpec,
+          summary: designSpec
+            ? `PRD v${designSpec.pageVersion} · ${designSpec.editedSpecification.userJourneys.length} journeys · ${designSpec.editedSpecification.screenRequirements.length} screens`
+            : 'Generate and review user journeys, UI screens, states, and accessibility guidance',
+          actionLabel: 'Open Design Lens',
+          onOpen: () =>
+            onNavigateSection('team-lenses', { teamLens: 'design' }),
+        },
+        {
+          step: 5,
+          title: 'QA Specification',
+          status: qaBadge,
+          isLoading: isLoadingQaSpec && !qaSpec,
+          summary: qaSpec
+            ? `PRD v${qaSpec.pageVersion} · ${qaSpec.editedSpecification.acceptanceCriteria.length} AC · ${qaSpec.editedSpecification.functionalTestScenarios.length} scenarios`
+            : 'Generate and review acceptance criteria, test scenarios, edge cases, and coverage gaps',
+          actionLabel: 'Open QA Lens',
+          onOpen: () => onNavigateSection('team-lenses', { teamLens: 'qa' }),
+        },
+        {
+          step: 6,
           title: 'Confluence Publishing',
           status: pubBadge,
           isLoading: isLoadingPublication && !publication,
           summary: publication?.publishedPageId
-            ? `${publication.publishedPageTitle} (Confluence v${publication.publishedPageVersion ?? 1})`
+            ? `${publication.publishedPageTitle} (Confluence v${publication.publishedPageVersion ?? 1})${publishedLensesCount > 1 ? ` · ${publishedLensesCount} lenses published` : ''}`
             : publicationEligibility?.eligible
               ? 'Approved and ready to publish as a Confluence child page'
-              : 'Requires an up-to-date, approved Engineering Specification',
+              : 'Requires an up-to-date, approved Engineering, Design, or QA Specification',
           actionLabel: 'Open Publications',
           onOpen: () => onNavigateSection('publications'),
         },

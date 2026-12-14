@@ -4,6 +4,7 @@ import type {
   ConfluencePublicationError,
   ConfluencePublicationErrorCode,
   ConfluencePublicationRecord,
+  TeamLensId,
 } from '../types/index';
 import type { KvsClient } from './analysisRepository';
 
@@ -22,7 +23,7 @@ const defaultKvsClient: KvsClient = {
 export interface ConfluencePublishLockRecord {
   lockId: string;
   sourcePageId: string;
-  lens: 'engineering';
+  lens: TeamLensId;
   action: 'create' | 'update';
   specificationId: string;
   acquiredAt: string;
@@ -62,7 +63,7 @@ const publicationHistoryEntrySchema = z.object({
 
 export const confluencePublicationRecordSchema = z.object({
   publicationId: z.string().trim().min(1),
-  lens: z.literal('engineering'),
+  lens: z.enum(['engineering', 'design', 'qa']),
   sourcePageId: z.string().trim().min(1),
   sourcePageTitle: z.string().trim().min(1),
   sourcePageVersion: z.number().int().nonnegative(),
@@ -121,7 +122,7 @@ export class ConfluencePublicationStorageError extends Error {
 export interface ConfluencePublicationRepository {
   getByPageId(
     sourcePageId: string,
-    lens?: 'engineering',
+    lens?: TeamLensId,
   ): Promise<ConfluencePublicationRecord | null>;
   saveSuccess(
     record: ConfluencePublicationRecord,
@@ -131,11 +132,11 @@ export interface ConfluencePublicationRepository {
   ): Promise<ConfluencePublicationRecord | null>;
   getActiveLock(
     sourcePageId: string,
-    lens?: 'engineering',
+    lens?: TeamLensId,
   ): Promise<ConfluencePublishLockRecord | null>;
   acquireLock(params: {
     sourcePageId: string;
-    lens?: 'engineering';
+    lens?: TeamLensId;
     lockId: string;
     action: 'create' | 'update';
     specificationId: string;
@@ -145,7 +146,7 @@ export interface ConfluencePublicationRepository {
   releaseLock(
     sourcePageId: string,
     lockId: string,
-    lens?: 'engineering',
+    lens?: TeamLensId,
   ): Promise<void>;
 }
 
@@ -163,7 +164,7 @@ function sanitizeSegment(segment: string): string {
 function buildKey(
   prefix: string,
   sourcePageId: string,
-  lens: 'engineering' = 'engineering',
+  lens: TeamLensId = 'engineering',
 ): string {
   const key = `${prefix}${sanitizeSegment(sourcePageId)}:${lens}`;
   if (key.length > 500) {
@@ -193,7 +194,9 @@ function isValidLockRecord(value: unknown): value is ConfluencePublishLockRecord
   return (
     typeof obj.lockId === 'string' &&
     typeof obj.sourcePageId === 'string' &&
-    obj.lens === 'engineering' &&
+    (obj.lens === 'engineering' ||
+      obj.lens === 'design' ||
+      obj.lens === 'qa') &&
     (obj.action === 'create' || obj.action === 'update') &&
     typeof obj.specificationId === 'string' &&
     typeof obj.acquiredAt === 'string' &&
@@ -211,9 +214,14 @@ function isLockActive(lock: ConfluencePublishLockRecord, nowMs = Date.now()): bo
 
 export function buildPublicationId(
   sourcePageId: string,
-  lens: 'engineering' = 'engineering',
+  lens: TeamLensId = 'engineering',
 ): string {
-  const prefix = lens === 'engineering' ? 'PUB-ENG' : 'PUB';
+  const prefix =
+    lens === 'engineering'
+      ? 'PUB-ENG'
+      : lens === 'design'
+        ? 'PUB-DES'
+        : 'PUB-QA';
   return `${prefix}-${sanitizeSegment(sourcePageId)}`;
 }
 
@@ -222,7 +230,7 @@ export function createConfluencePublicationRepository(
 ): ConfluencePublicationRepository {
   async function readExisting(
     sourcePageId: string,
-    lens: 'engineering' = 'engineering',
+    lens: TeamLensId = 'engineering',
   ): Promise<ConfluencePublicationRecord | null> {
     const key = buildKey(PUB_LATEST_PREFIX, sourcePageId, lens);
     let raw: unknown;
@@ -257,7 +265,7 @@ export function createConfluencePublicationRepository(
   return {
     async getByPageId(
       sourcePageId: string,
-      lens: 'engineering' = 'engineering',
+      lens: TeamLensId = 'engineering',
     ): Promise<ConfluencePublicationRecord | null> {
       return readExisting(sourcePageId, lens);
     },
@@ -348,7 +356,7 @@ export function createConfluencePublicationRepository(
 
     async getActiveLock(
       sourcePageId: string,
-      lens: 'engineering' = 'engineering',
+      lens: TeamLensId = 'engineering',
     ): Promise<ConfluencePublishLockRecord | null> {
       const key = buildKey(PUB_LOCK_PREFIX, sourcePageId, lens);
       try {
@@ -397,7 +405,7 @@ export function createConfluencePublicationRepository(
     async releaseLock(
       sourcePageId: string,
       lockId: string,
-      lens: 'engineering' = 'engineering',
+      lens: TeamLensId = 'engineering',
     ): Promise<void> {
       const key = buildKey(PUB_LOCK_PREFIX, sourcePageId, lens);
       try {

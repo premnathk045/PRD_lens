@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { route } from '@forge/api';
 import { z } from 'zod';
+import { validateStoredDesignSpecification } from '../ai/schemas/designSpecificationSchema';
 import { validateStoredEngineeringSpecification } from '../ai/schemas/engineeringSpecificationSchema';
+import { validateStoredQaSpecification } from '../ai/schemas/qaSpecificationSchema';
 import { deriveExtractionId } from '../ai/services/RequirementsIntelligenceService';
 import {
   analysisRepository,
@@ -15,10 +17,19 @@ import {
   type ConfluencePublicationRepository,
 } from '../repositories/ConfluencePublicationRepository';
 import {
+  designSpecificationRepository,
+  type DesignSpecificationRepository,
+} from '../repositories/DesignSpecificationRepository';
+import {
   engineeringSpecificationRepository,
   EngineeringSpecStorageError,
   type EngineeringSpecificationRepository,
 } from '../repositories/EngineeringSpecificationRepository';
+import { LensStorageError } from '../repositories/lensStorageUtils';
+import {
+  qaSpecificationRepository,
+  type QaSpecificationRepository,
+} from '../repositories/QaSpecificationRepository';
 import {
   IntelligenceStorageError,
   requirementsIntelligenceRepository,
@@ -32,15 +43,19 @@ import type {
   ConfluencePublicationRecord,
   ConfluencePublicationStatus,
   CurrentPageResult,
+  EngineeringReviewMetadata,
   ForgeResolverContext,
   GetEngineeringPublicationStatusResult,
   PublishEngineeringSpecRequest,
   PublishEngineeringSpecResult,
   PublishingEligibilityReason,
   PublishingEligibilityResult,
+  StoredDesignSpecification,
   StoredEngineeringSpecification,
   StoredPrdAnalysis,
+  StoredQaSpecification,
   StoredRequirementsIntelligence,
+  TeamLensId,
   UpdatePublishedEngineeringSpecRequest,
 } from '../types/index';
 import { parseConfluenceBody } from './confluenceBodyParser';
@@ -53,10 +68,18 @@ import {
   type ConfluenceService,
 } from './confluenceService';
 import {
+  buildPublishedDesignSpecTitle,
+  renderDesignSpecificationToAdf,
+} from './DesignSpecificationConfluenceRenderer';
+import {
   buildPublishedEngineeringSpecTitle,
   engineeringSpecificationConfluenceRenderer,
   type EngineeringSpecificationConfluenceRenderer,
 } from './EngineeringSpecificationConfluenceRenderer';
+import {
+  buildPublishedQaSpecTitle,
+  renderQaSpecificationToAdf,
+} from './QaSpecificationConfluenceRenderer';
 
 const MAX_READ_ATTEMPTS = 2;
 
@@ -66,6 +89,8 @@ export interface ConfluencePublishingDependencies {
   extractionRepository?: AnalysisRepository;
   intelligenceRepository?: RequirementsIntelligenceRepository;
   engineeringSpecRepository?: EngineeringSpecificationRepository;
+  designSpecRepository?: DesignSpecificationRepository;
+  qaSpecRepository?: QaSpecificationRepository;
   publicationRepository?: ConfluencePublicationRepository;
   renderer?: EngineeringSpecificationConfluenceRenderer;
 }
@@ -73,14 +98,17 @@ export interface ConfluencePublishingDependencies {
 export interface ConfluencePublishingService {
   getPublicationStatus(
     resolverContext?: ForgeResolverContext,
+    lens?: TeamLensId,
   ): Promise<GetEngineeringPublicationStatusResult>;
   publish(
     resolverContext?: ForgeResolverContext,
     payload?: PublishEngineeringSpecRequest,
+    lens?: TeamLensId,
   ): Promise<PublishEngineeringSpecResult>;
   updatePublished(
     resolverContext?: ForgeResolverContext,
     payload?: UpdatePublishedEngineeringSpecRequest,
+    lens?: TeamLensId,
   ): Promise<PublishEngineeringSpecResult>;
 }
 
@@ -173,7 +201,7 @@ function toStoragePublicationError(
   if (error instanceof ConfluencePublicationStorageError) {
     return error.toPublicationError();
   }
-  if (error instanceof EngineeringSpecStorageError) {
+  if (error instanceof EngineeringSpecStorageError || error instanceof LensStorageError) {
     const code: ConfluencePublicationErrorCode =
       error.code === 'SPECIFICATION_NOT_FOUND'
         ? 'SPECIFICATION_NOT_FOUND'
@@ -333,8 +361,10 @@ function hasPrdLensesProvenance(
     const hasAppMarker =
       plainText.includes('PRD Lenses') &&
       (plainText.includes(sourcePageId) ||
-        plainText.includes('Engineering Specification'));
-    const specMatch = /ENG-SPEC-[A-Za-z0-9_-]+/.exec(plainText);
+        plainText.includes('Engineering Specification') ||
+        plainText.includes('Design Specification') ||
+        plainText.includes('QA Specification'));
+    const specMatch = /(?:ENG|DES|QA)-SPEC-[A-Za-z0-9_-]+/.exec(plainText);
     return {
       isPrdLenses: hasAppMarker,
       ...(specMatch ? { extractedSpecId: specMatch[0] } : {}),
@@ -346,6 +376,144 @@ function hasPrdLensesProvenance(
       pageRecord.title === expectedTitle &&
       pageRecord.parentId === sourcePageId,
   };
+}
+
+type PublishableLensSpecification =
+  | {
+      lens: 'engineering';
+      raw: StoredEngineeringSpecification;
+      specificationId: string;
+      pageId: string;
+      sourcePageId: string;
+      spaceId: string;
+      pageTitle: string;
+      pageVersion: number;
+      editedSourcePageVersion: number;
+      extractionId: string;
+      intelligenceAnalysisId: string;
+      generatedAt: string;
+      lastUpdatedAt: string;
+      review: EngineeringReviewMetadata;
+    }
+  | {
+      lens: 'design';
+      raw: StoredDesignSpecification;
+      specificationId: string;
+      pageId: string;
+      sourcePageId: string;
+      spaceId: string;
+      pageTitle: string;
+      pageVersion: number;
+      editedSourcePageVersion: number;
+      extractionId: string;
+      intelligenceAnalysisId: string;
+      generatedAt: string;
+      lastUpdatedAt: string;
+      review: EngineeringReviewMetadata;
+    }
+  | {
+      lens: 'qa';
+      raw: StoredQaSpecification;
+      specificationId: string;
+      pageId: string;
+      sourcePageId: string;
+      spaceId: string;
+      pageTitle: string;
+      pageVersion: number;
+      editedSourcePageVersion: number;
+      extractionId: string;
+      intelligenceAnalysisId: string;
+      generatedAt: string;
+      lastUpdatedAt: string;
+      review: EngineeringReviewMetadata;
+    };
+
+function wrapPublishableSpec(
+  lens: TeamLensId,
+  raw:
+    | StoredEngineeringSpecification
+    | StoredDesignSpecification
+    | StoredQaSpecification
+    | null,
+): PublishableLensSpecification | null {
+  if (!raw) return null;
+  if (lens === 'engineering') {
+    const s = raw as StoredEngineeringSpecification;
+    return {
+      lens: 'engineering',
+      raw: s,
+      specificationId: s.specificationId,
+      pageId: s.pageId,
+      sourcePageId: s.editedSpecification.source.pageId,
+      spaceId: s.spaceId,
+      pageTitle: s.pageTitle,
+      pageVersion: s.pageVersion,
+      editedSourcePageVersion: s.editedSpecification.source.pageVersion,
+      extractionId: s.extractionId,
+      intelligenceAnalysisId: s.intelligenceAnalysisId,
+      generatedAt: s.generatedAt,
+      lastUpdatedAt: s.lastUpdatedAt,
+      review: s.review,
+    };
+  }
+  if (lens === 'design') {
+    const s = raw as StoredDesignSpecification;
+    return {
+      lens: 'design',
+      raw: s,
+      specificationId: s.specificationId,
+      pageId: s.pageId,
+      sourcePageId: s.editedSpecification.source.pageId,
+      spaceId: s.spaceId,
+      pageTitle: s.pageTitle,
+      pageVersion: s.pageVersion,
+      editedSourcePageVersion: s.editedSpecification.source.pageVersion,
+      extractionId: s.extractionId,
+      intelligenceAnalysisId: s.intelligenceAnalysisId,
+      generatedAt: s.generatedAt,
+      lastUpdatedAt: s.lastUpdatedAt,
+      review: s.review,
+    };
+  }
+  const s = raw as StoredQaSpecification;
+  return {
+    lens: 'qa',
+    raw: s,
+    specificationId: s.specificationId,
+    pageId: s.pageId,
+    sourcePageId: s.editedSpecification.source.pageId,
+    spaceId: s.spaceId,
+    pageTitle: s.pageTitle,
+    pageVersion: s.pageVersion,
+    editedSourcePageVersion: s.editedSpecification.source.pageVersion,
+    extractionId: s.extractionId,
+    intelligenceAnalysisId: s.intelligenceAnalysisId,
+    generatedAt: s.generatedAt,
+    lastUpdatedAt: s.lastUpdatedAt,
+    review: s.review,
+  };
+}
+
+function getLensDisplayLabel(lens: TeamLensId): string {
+  switch (lens) {
+    case 'engineering':
+      return 'Engineering Specification';
+    case 'design':
+      return 'Design Specification';
+    case 'qa':
+      return 'QA Specification';
+  }
+}
+
+function getLensChildTitle(lens: TeamLensId, sourcePageTitle: string): string {
+  switch (lens) {
+    case 'engineering':
+      return buildPublishedEngineeringSpecTitle(sourcePageTitle);
+    case 'design':
+      return buildPublishedDesignSpecTitle(sourcePageTitle);
+    case 'qa':
+      return buildPublishedQaSpecTitle(sourcePageTitle);
+  }
 }
 
 function countAcceptedRecommendations(
@@ -365,9 +533,72 @@ export function createConfluencePublishingService(
     deps.intelligenceRepository ?? requirementsIntelligenceRepository;
   const engSpecRepo =
     deps.engineeringSpecRepository ?? engineeringSpecificationRepository;
+  const designSpecRepo =
+    deps.designSpecRepository ?? designSpecificationRepository;
+  const qaSpecRepo = deps.qaSpecRepository ?? qaSpecificationRepository;
   const pubRepo = deps.publicationRepository ?? confluencePublicationRepository;
   const renderer =
     deps.renderer ?? engineeringSpecificationConfluenceRenderer;
+
+  async function loadLensSpec(
+    pageId: string,
+    lens: TeamLensId,
+  ): Promise<PublishableLensSpecification | null> {
+    if (lens === 'engineering') {
+      return wrapPublishableSpec('engineering', await engSpecRepo.getLatestByPageId(pageId));
+    }
+    if (lens === 'design') {
+      return wrapPublishableSpec('design', await designSpecRepo.getLatestByPageId(pageId));
+    }
+    return wrapPublishableSpec('qa', await qaSpecRepo.getLatestByPageId(pageId));
+  }
+
+  function validateLensSpec(spec: PublishableLensSpecification): boolean {
+    if (spec.lens === 'engineering') {
+      return !('issues' in validateStoredEngineeringSpecification(spec.raw));
+    }
+    if (spec.lens === 'design') {
+      return validateStoredDesignSpecification(spec.raw).ok;
+    }
+    return validateStoredQaSpecification(spec.raw).ok;
+  }
+
+  function renderLensSpec(params: {
+    spec: PublishableLensSpecification;
+    sourcePage: ConfluencePageData;
+    specificationVersion: number;
+    publishedAtIso: string;
+    extraction: StoredPrdAnalysis | null;
+    intelligence: StoredRequirementsIntelligence | null;
+  }) {
+    const { spec, sourcePage, specificationVersion, publishedAtIso, extraction, intelligence } = params;
+    if (spec.lens === 'engineering') {
+      return renderer.render({
+        specification: spec.raw,
+        sourcePage,
+        specificationVersion,
+        publishedAtIso,
+        extraction,
+        intelligence,
+      });
+    }
+    if (spec.lens === 'design') {
+      return renderDesignSpecificationToAdf({
+        specification: spec.raw,
+        sourcePage,
+        specificationVersion,
+        publishedAtIso,
+        extraction,
+      });
+    }
+    return renderQaSpecificationToAdf({
+      specification: spec.raw,
+      sourcePage,
+      specificationVersion,
+      publishedAtIso,
+      extraction,
+    });
+  }
 
   // Guards synchronous parallel calls inside the same function instance before KVS roundtrip.
   const inFlightPages = new Set<string>();
@@ -598,10 +829,11 @@ export function createConfluencePublishingService(
   }
 
   function evaluateEligibility(params: {
+    lens: TeamLensId;
     page: ConfluencePageData;
     savedExtraction: StoredPrdAnalysis | null;
     savedIntelligence: StoredRequirementsIntelligence | null;
-    savedSpec: StoredEngineeringSpecification | null;
+    savedSpec: PublishableLensSpecification | null;
     existingPublication: ConfluencePublicationRecord | null;
     isPublishingInProgress: boolean;
     titleConflict?: {
@@ -613,6 +845,7 @@ export function createConfluencePublishingService(
     effectiveStatus: ConfluencePublicationStatus;
   } {
     const {
+      lens,
       page,
       savedExtraction,
       savedIntelligence,
@@ -622,8 +855,9 @@ export function createConfluencePublishingService(
       titleConflict,
     } = params;
 
+    const lensLabel = getLensDisplayLabel(lens);
     const reasons: PublishingEligibilityReason[] = [];
-    const proposedChildTitle = buildPublishedEngineeringSpecTitle(page.title);
+    const proposedChildTitle = getLensChildTitle(lens, page.title);
     const hasPublishedPage = Boolean(existingPublication?.publishedPageId);
 
     let isSpecStale = false;
@@ -633,16 +867,13 @@ export function createConfluencePublishingService(
     if (!savedSpec) {
       reasons.push({
         code: 'SPECIFICATION_NOT_FOUND',
-        message:
-          'Generate an Engineering Specification before publishing to Confluence.',
+        message: `Generate a ${lensLabel} before publishing to Confluence.`,
       });
     } else {
-      const schemaCheck = validateStoredEngineeringSpecification(savedSpec);
-      if ('issues' in schemaCheck) {
+      if (!validateLensSpec(savedSpec)) {
         reasons.push({
           code: 'INVALID_SPECIFICATION_DATA',
-          message:
-            'The saved Engineering Specification failed structural validation and cannot be published.',
+          message: `The saved ${lensLabel} failed structural validation and cannot be published.`,
         });
       } else {
         isValidSpec = true;
@@ -650,13 +881,12 @@ export function createConfluencePublishingService(
 
       if (
         savedSpec.pageId !== page.id ||
-        savedSpec.editedSpecification.source.pageId !== page.id ||
+        savedSpec.sourcePageId !== page.id ||
         savedSpec.spaceId !== page.space.id
       ) {
         reasons.push({
           code: 'SOURCE_PAGE_MISMATCH',
-          message:
-            'The Engineering Specification does not match the currently opened Confluence PRD page.',
+          message: `The ${lensLabel} does not match the currently opened Confluence PRD page.`,
         });
       }
 
@@ -664,14 +894,13 @@ export function createConfluencePublishingService(
         isSpecStale = true;
         reasons.push({
           code: 'STALE_EXTRACTION',
-          message:
-            'Phase 3 Requirements Extraction is missing for this PRD. Refresh extraction, rerun Requirements Intelligence, and regenerate the Engineering Specification.',
+          message: `Phase 3 Requirements Extraction is missing for this PRD. Refresh extraction, rerun Requirements Intelligence, and regenerate the ${lensLabel}.`,
         });
       } else if (savedExtraction.pageVersion !== page.version.number) {
         isSpecStale = true;
         reasons.push({
           code: 'STALE_EXTRACTION',
-          message: `The source PRD updated to v${page.version.number} since Phase 3 extraction ran (v${savedExtraction.pageVersion}). Refresh extraction, rerun Requirements Intelligence, and regenerate the Engineering Specification.`,
+          message: `The source PRD updated to v${page.version.number} since Phase 3 extraction ran (v${savedExtraction.pageVersion}). Refresh extraction, rerun Requirements Intelligence, and regenerate the ${lensLabel}.`,
         });
       } else {
         const currentExtractionId = deriveExtractionId(savedExtraction);
@@ -679,8 +908,7 @@ export function createConfluencePublishingService(
           isSpecStale = true;
           reasons.push({
             code: 'STALE_INTELLIGENCE',
-            message:
-              'Phase 4 Requirements Intelligence is missing. Rerun Requirements Intelligence and regenerate the Engineering Specification before publishing.',
+            message: `Phase 4 Requirements Intelligence is missing. Rerun Requirements Intelligence and regenerate the ${lensLabel} before publishing.`,
           });
         } else if (
           savedIntelligence.source.pageVersion !== page.version.number ||
@@ -689,20 +917,18 @@ export function createConfluencePublishingService(
           isSpecStale = true;
           reasons.push({
             code: 'STALE_INTELLIGENCE',
-            message:
-              'Phase 4 Requirements Intelligence is outdated relative to the current PRD version. Rerun Requirements Intelligence and regenerate the Engineering Specification.',
+            message: `Phase 4 Requirements Intelligence is outdated relative to the current PRD version. Rerun Requirements Intelligence and regenerate the ${lensLabel}.`,
           });
         } else if (
           savedSpec.pageVersion !== page.version.number ||
-          savedSpec.editedSpecification.source.pageVersion !==
-            page.version.number ||
+          savedSpec.editedSourcePageVersion !== page.version.number ||
           savedSpec.extractionId !== currentExtractionId ||
           savedSpec.intelligenceAnalysisId !== savedIntelligence.analysisId
         ) {
           isSpecStale = true;
           reasons.push({
             code: 'STALE_SPECIFICATION',
-            message: `This Engineering Specification was generated for PRD v${savedSpec.pageVersion}, while the live PRD or upstream analysis has changed (current PRD v${page.version.number}). Refresh extraction, rerun Requirements Intelligence, and regenerate/review the Engineering Specification.`,
+            message: `This ${lensLabel} was generated for PRD v${savedSpec.pageVersion}, while the live PRD or upstream analysis has changed (current PRD v${page.version.number}). Refresh extraction, rerun Requirements Intelligence, and regenerate/review the ${lensLabel}.`,
           });
         }
       }
@@ -713,7 +939,7 @@ export function createConfluencePublishingService(
           savedSpec.review.status === 'in_review' ? 'In Review' : 'Draft';
         reasons.push({
           code: 'SPEC_NOT_APPROVED',
-          message: `This Engineering Specification is currently "${statusLabel}". Explicitly approve the specification before publishing to Confluence.`,
+          message: `This ${lensLabel} is currently "${statusLabel}". Explicitly approve the specification before publishing to Confluence.`,
         });
       }
     }
@@ -779,21 +1005,28 @@ export function createConfluencePublishingService(
   }
 
   function buildRecoveredRecord(params: {
+    lens: TeamLensId;
     sourcePage: ConfluencePageData;
     remotePage: ParsedConfluencePageRecord;
-    savedSpec: StoredEngineeringSpecification | null;
+    savedSpec: PublishableLensSpecification | null;
     extractedSpecId?: string;
     actorAccountId?: string;
   }): ConfluencePublicationRecord {
-    const { sourcePage, remotePage, savedSpec, extractedSpecId, actorAccountId } =
-      params;
+    const {
+      lens,
+      sourcePage,
+      remotePage,
+      savedSpec,
+      extractedSpecId,
+      actorAccountId,
+    } = params;
     const now = new Date().toISOString();
     const specId =
       extractedSpecId ?? savedSpec?.specificationId ?? 'RECOVERED-SPEC';
     const matchesCurrentSpec =
       Boolean(savedSpec) && savedSpec?.specificationId === specId;
     const specVersion = 1;
-    const pubId = buildPublicationId(sourcePage.id, 'engineering');
+    const pubId = buildPublicationId(sourcePage.id, lens);
     const origGenAt =
       matchesCurrentSpec && savedSpec
         ? savedSpec.generatedAt
@@ -838,7 +1071,7 @@ export function createConfluencePublishingService(
 
     return {
       publicationId: pubId,
-      lens: 'engineering',
+      lens,
       sourcePageId: sourcePage.id,
       sourcePageTitle: sourcePage.title,
       sourcePageVersion: historyEntry.sourcePageVersion,
@@ -894,14 +1127,21 @@ export function createConfluencePublishingService(
   }
 
   async function persistFailedAttemptIfNoExisting(params: {
+    lens: TeamLensId;
     page: ConfluencePageData;
-    savedSpec: StoredEngineeringSpecification | null;
+    savedSpec: PublishableLensSpecification | null;
     existingPublication: ConfluencePublicationRecord | null;
     error: ConfluencePublicationError;
     actorAccountId?: string;
   }): Promise<ConfluencePublicationRecord | null> {
-    const { page, savedSpec, existingPublication, error, actorAccountId } =
-      params;
+    const {
+      lens,
+      page,
+      savedSpec,
+      existingPublication,
+      error,
+      actorAccountId,
+    } = params;
     if (existingPublication?.publishedPageId) {
       return existingPublication;
     }
@@ -910,8 +1150,8 @@ export function createConfluencePublishingService(
     }
     const now = new Date().toISOString();
     return pubRepo.recordFailureSafely({
-      publicationId: buildPublicationId(page.id, 'engineering'),
-      lens: 'engineering',
+      publicationId: buildPublicationId(page.id, lens),
+      lens,
       sourcePageId: page.id,
       sourcePageTitle: page.title,
       sourcePageVersion: page.version.number,
@@ -928,7 +1168,7 @@ export function createConfluencePublishingService(
       ...(savedSpec.review.approvedByAccountId
         ? { approvedByAccountId: savedSpec.review.approvedByAccountId }
         : {}),
-      publishedPageTitle: buildPublishedEngineeringSpecTitle(page.title),
+      publishedPageTitle: getLensChildTitle(lens, page.title),
       publicationStatus: 'failed',
       lastUpdatedAt: now,
       ...(actorAccountId ? { lastPublishedByAccountId: actorAccountId } : {}),
@@ -940,6 +1180,7 @@ export function createConfluencePublishingService(
   return {
     async getPublicationStatus(
       resolverContext?: ForgeResolverContext,
+      lens: TeamLensId = 'engineering',
     ): Promise<GetEngineeringPublicationStatusResult> {
       const pageResult = await confluence.getCurrentPage(resolverContext);
       if ('error' in pageResult) {
@@ -947,10 +1188,7 @@ export function createConfluencePublishingService(
         let existingPub: ConfluencePublicationRecord | null = null;
         if (contextPageId) {
           try {
-            existingPub = await pubRepo.getByPageId(
-              contextPageId,
-              'engineering',
-            );
+            existingPub = await pubRepo.getByPageId(contextPageId, lens);
           } catch {
             existingPub = null;
           }
@@ -964,10 +1202,11 @@ export function createConfluencePublishingService(
       }
 
       const { page, context } = pageResult;
+      const inFlightKey = `${page.id}:${lens}`;
 
       let savedExtraction: StoredPrdAnalysis | null = null;
       let savedIntelligence: StoredRequirementsIntelligence | null = null;
-      let savedSpec: StoredEngineeringSpecification | null = null;
+      let savedSpec: PublishableLensSpecification | null = null;
       let existingPublication: ConfluencePublicationRecord | null = null;
       let activeLock = null;
 
@@ -981,9 +1220,9 @@ export function createConfluencePublishingService(
         ] = await Promise.all([
           extractionRepo.getByPageId(page.id),
           intelligenceRepo.getLatestByPageId(page.id),
-          engSpecRepo.getLatestByPageId(page.id),
-          pubRepo.getByPageId(page.id, 'engineering'),
-          pubRepo.getActiveLock(page.id, 'engineering'),
+          loadLensSpec(page.id, lens),
+          pubRepo.getByPageId(page.id, lens),
+          pubRepo.getActiveLock(page.id, lens),
         ]);
       } catch (error) {
         return {
@@ -1003,7 +1242,7 @@ export function createConfluencePublishingService(
         | undefined;
 
       if (!existingPublication?.publishedPageId) {
-        const expectedTitle = buildPublishedEngineeringSpecTitle(page.title);
+        const expectedTitle = getLensChildTitle(lens, page.title);
         const discovery = await findExistingChildPageInConfluence(
           page,
           expectedTitle,
@@ -1012,6 +1251,7 @@ export function createConfluencePublishingService(
         if ('outcome' in discovery) {
           if (discovery.outcome.kind === 'found_prd_lenses_page') {
             const recovered = buildRecoveredRecord({
+              lens,
               sourcePage: page,
               remotePage: discovery.outcome.page,
               savedSpec,
@@ -1034,13 +1274,14 @@ export function createConfluencePublishingService(
       }
 
       const { eligibility, effectiveStatus } = evaluateEligibility({
+        lens,
         page,
         savedExtraction,
         savedIntelligence,
         savedSpec,
         existingPublication,
         isPublishingInProgress:
-          Boolean(activeLock) || inFlightPages.has(page.id),
+          Boolean(activeLock) || inFlightPages.has(inFlightKey),
         titleConflict,
       });
 
@@ -1057,17 +1298,16 @@ export function createConfluencePublishingService(
     async publish(
       resolverContext?: ForgeResolverContext,
       payload?: PublishEngineeringSpecRequest,
+      lens: TeamLensId = 'engineering',
     ): Promise<PublishEngineeringSpecResult> {
+      const lensLabel = getLensDisplayLabel(lens);
       const pageResult = await confluence.getCurrentPage(resolverContext);
       if ('error' in pageResult) {
         const contextPageId = pageResult.context?.contentId;
         let existingPub: ConfluencePublicationRecord | null = null;
         if (contextPageId) {
           try {
-            existingPub = await pubRepo.getByPageId(
-              contextPageId,
-              'engineering',
-            );
+            existingPub = await pubRepo.getByPageId(contextPageId, lens);
           } catch {
             existingPub = null;
           }
@@ -1086,6 +1326,7 @@ export function createConfluencePublishingService(
       }
 
       const { page, context } = pageResult;
+      const inFlightKey = `${page.id}:${lens}`;
 
       const parsedPayload = publishRequestSchema.safeParse(payload ?? {});
       if (!parsedPayload.success) {
@@ -1121,7 +1362,7 @@ export function createConfluencePublishingService(
         };
       }
 
-      if (inFlightPages.has(page.id)) {
+      if (inFlightPages.has(inFlightKey)) {
         return {
           ok: false,
           error: {
@@ -1138,14 +1379,14 @@ export function createConfluencePublishingService(
         };
       }
 
-      inFlightPages.add(page.id);
+      inFlightPages.add(inFlightKey);
       const lockId = randomUUID();
       let lockAcquired = false;
 
       let existingPublication: ConfluencePublicationRecord | null = null;
       let savedExtraction: StoredPrdAnalysis | null = null;
       let savedIntelligence: StoredRequirementsIntelligence | null = null;
-      let savedSpec: StoredEngineeringSpecification | null = null;
+      let savedSpec: PublishableLensSpecification | null = null;
 
       try {
         [
@@ -1156,11 +1397,12 @@ export function createConfluencePublishingService(
         ] = await Promise.all([
           extractionRepo.getByPageId(page.id),
           intelligenceRepo.getLatestByPageId(page.id),
-          engSpecRepo.getLatestByPageId(page.id),
-          pubRepo.getByPageId(page.id, 'engineering'),
+          loadLensSpec(page.id, lens),
+          pubRepo.getByPageId(page.id, lens),
         ]);
 
         const initialEval = evaluateEligibility({
+          lens,
           page,
           savedExtraction,
           savedIntelligence,
@@ -1176,7 +1418,7 @@ export function createConfluencePublishingService(
         ) {
           const err: ConfluencePublicationError = {
             code: 'VERSION_CONFLICT',
-            message: `Confluence PRD updated from v${parsedPayload.data.expectedPageVersion} to v${page.version.number}. Refresh extraction, rerun Requirements Intelligence, and regenerate/review the Engineering Specification before publishing.`,
+            message: `Confluence PRD updated from v${parsedPayload.data.expectedPageVersion} to v${page.version.number}. Refresh extraction, rerun Requirements Intelligence, and regenerate/review the ${lensLabel} before publishing.`,
             retryable: false,
           };
           return {
@@ -1203,8 +1445,7 @@ export function createConfluencePublishingService(
             ok: false,
             error: {
               code: 'STALE_SPECIFICATION',
-              message:
-                'The Engineering Specification changed while preparing publication. Review the latest specification before publishing.',
+              message: `The ${lensLabel} changed while preparing publication. Review the latest specification before publishing.`,
               retryable: true,
             },
             publication: existingPublication,
@@ -1241,7 +1482,7 @@ export function createConfluencePublishingService(
             ok: false,
             error: {
               code: 'PUBLICATION_ALREADY_EXISTS',
-              message: `A published Engineering Specification page ("${existingPublication.publishedPageTitle}") already exists for this PRD. Use Update Published Page instead of creating a duplicate page.`,
+              message: `A published ${lensLabel} page ("${existingPublication.publishedPageTitle}") already exists for this PRD. Use Update Published Page instead of creating a duplicate page.`,
               retryable: false,
             },
             publication: existingPublication,
@@ -1254,7 +1495,7 @@ export function createConfluencePublishingService(
 
         lockAcquired = await pubRepo.acquireLock({
           sourcePageId: page.id,
-          lens: 'engineering',
+          lens,
           lockId,
           action: 'create',
           specificationId: savedSpec.specificationId,
@@ -1279,7 +1520,7 @@ export function createConfluencePublishingService(
         }
 
         // Re-check Confluence by predictable child title to prevent duplicates and recover partial failures.
-        const expectedTitle = buildPublishedEngineeringSpecTitle(page.title);
+        const expectedTitle = getLensChildTitle(lens, page.title);
         const discovery = await findExistingChildPageInConfluence(
           page,
           expectedTitle,
@@ -1287,6 +1528,7 @@ export function createConfluencePublishingService(
         );
         if ('error' in discovery) {
           const fallbackPub = await persistFailedAttemptIfNoExisting({
+            lens,
             page,
             savedSpec,
             existingPublication,
@@ -1311,6 +1553,7 @@ export function createConfluencePublishingService(
             retryable: false,
           };
           const fallbackPub = await persistFailedAttemptIfNoExisting({
+            lens,
             page,
             savedSpec,
             existingPublication,
@@ -1330,6 +1573,7 @@ export function createConfluencePublishingService(
 
         if (discovery.outcome.kind === 'found_prd_lenses_page') {
           const recoveredRecord = buildRecoveredRecord({
+            lens,
             sourcePage: page,
             remotePage: discovery.outcome.page,
             savedSpec,
@@ -1339,6 +1583,7 @@ export function createConfluencePublishingService(
 
           const savedRecovered = await pubRepo.saveSuccess(recoveredRecord);
           const postEval = evaluateEligibility({
+            lens,
             page,
             savedExtraction,
             savedIntelligence,
@@ -1382,8 +1627,8 @@ export function createConfluencePublishingService(
         const nowIso = new Date().toISOString();
         let rendered;
         try {
-          rendered = renderer.render({
-            specification: savedSpec,
+          rendered = renderLensSpec({
+            spec: savedSpec,
             sourcePage: page,
             specificationVersion: 1,
             publishedAtIso: nowIso,
@@ -1393,11 +1638,11 @@ export function createConfluencePublishingService(
         } catch {
           const renderErr: ConfluencePublicationError = {
             code: 'INVALID_CONTENT',
-            message:
-              'Unable to render the Engineering Specification into valid Confluence ADF content.',
+            message: `Unable to render the ${lensLabel} into valid Confluence ADF content.`,
             retryable: false,
           };
           const fallbackPub = await persistFailedAttemptIfNoExisting({
+            lens,
             page,
             savedSpec,
             existingPublication,
@@ -1445,6 +1690,7 @@ export function createConfluencePublishingService(
             retryable: true,
           };
           const fallbackPub = await persistFailedAttemptIfNoExisting({
+            lens,
             page,
             savedSpec,
             existingPublication,
@@ -1465,6 +1711,7 @@ export function createConfluencePublishingService(
         if (!createRes.ok) {
           const apiErr = mapHttpError(createRes.status, 'creating the child page');
           const fallbackPub = await persistFailedAttemptIfNoExisting({
+            lens,
             page,
             savedSpec,
             existingPublication,
@@ -1564,7 +1811,7 @@ export function createConfluencePublishingService(
           };
         }
 
-        const publicationId = buildPublicationId(page.id, 'engineering');
+        const publicationId = buildPublicationId(page.id, lens);
         const historyEntry: ConfluencePublicationHistoryEntry = {
           publicationId,
           action: 'created',
@@ -1597,7 +1844,7 @@ export function createConfluencePublishingService(
 
         const recordToSave: ConfluencePublicationRecord = {
           publicationId,
-          lens: 'engineering',
+          lens,
           sourcePageId: page.id,
           sourcePageTitle: page.title,
           sourcePageVersion: page.version.number,
@@ -1631,6 +1878,7 @@ export function createConfluencePublishingService(
 
         const persisted = await pubRepo.saveSuccess(recordToSave);
         const postEval = evaluateEligibility({
+          lens,
           page,
           savedExtraction,
           savedIntelligence,
@@ -1664,9 +1912,9 @@ export function createConfluencePublishingService(
           context,
         };
       } finally {
-        inFlightPages.delete(page.id);
+        inFlightPages.delete(inFlightKey);
         if (lockAcquired) {
-          await pubRepo.releaseLock(page.id, lockId, 'engineering');
+          await pubRepo.releaseLock(page.id, lockId, lens);
         }
       }
     },
@@ -1674,17 +1922,16 @@ export function createConfluencePublishingService(
     async updatePublished(
       resolverContext?: ForgeResolverContext,
       payload?: UpdatePublishedEngineeringSpecRequest,
+      lens: TeamLensId = 'engineering',
     ): Promise<PublishEngineeringSpecResult> {
+      const lensLabel = getLensDisplayLabel(lens);
       const pageResult = await confluence.getCurrentPage(resolverContext);
       if ('error' in pageResult) {
         const contextPageId = pageResult.context?.contentId;
         let existingPub: ConfluencePublicationRecord | null = null;
         if (contextPageId) {
           try {
-            existingPub = await pubRepo.getByPageId(
-              contextPageId,
-              'engineering',
-            );
+            existingPub = await pubRepo.getByPageId(contextPageId, lens);
           } catch {
             existingPub = null;
           }
@@ -1703,6 +1950,7 @@ export function createConfluencePublishingService(
       }
 
       const { page, context } = pageResult;
+      const inFlightKey = `${page.id}:${lens}`;
 
       const parsedPayload = updatePublishedRequestSchema.safeParse(
         payload ?? {},
@@ -1723,7 +1971,7 @@ export function createConfluencePublishingService(
         };
       }
 
-      if (inFlightPages.has(page.id)) {
+      if (inFlightPages.has(inFlightKey)) {
         return {
           ok: false,
           error: {
@@ -1740,7 +1988,7 @@ export function createConfluencePublishingService(
         };
       }
 
-      inFlightPages.add(page.id);
+      inFlightPages.add(inFlightKey);
       const lockId = randomUUID();
       let lockAcquired = false;
       let existingPublication: ConfluencePublicationRecord | null = null;
@@ -1750,8 +1998,8 @@ export function createConfluencePublishingService(
           await Promise.all([
             extractionRepo.getByPageId(page.id),
             intelligenceRepo.getLatestByPageId(page.id),
-            engSpecRepo.getLatestByPageId(page.id),
-            pubRepo.getByPageId(page.id, 'engineering'),
+            loadLensSpec(page.id, lens),
+            pubRepo.getByPageId(page.id, lens),
           ]);
 
         existingPublication = loadedPub;
@@ -1780,6 +2028,7 @@ export function createConfluencePublishingService(
         }
 
         const initialEval = evaluateEligibility({
+          lens,
           page,
           savedExtraction,
           savedIntelligence,
@@ -1813,7 +2062,7 @@ export function createConfluencePublishingService(
             ok: false,
             error: {
               code: 'VERSION_CONFLICT',
-              message: `Confluence PRD updated from v${parsedPayload.data.expectedPageVersion} to v${page.version.number}. Refresh extraction, rerun Requirements Intelligence, and regenerate/review the Engineering Specification before updating.`,
+              message: `Confluence PRD updated from v${parsedPayload.data.expectedPageVersion} to v${page.version.number}. Refresh extraction, rerun Requirements Intelligence, and regenerate/review the ${lensLabel} before updating.`,
               retryable: false,
             },
             publication: existingPublication,
@@ -1837,8 +2086,7 @@ export function createConfluencePublishingService(
             ok: false,
             error: {
               code: 'STALE_SPECIFICATION',
-              message:
-                'The Engineering Specification changed while preparing the update. Review the latest specification before updating.',
+              message: `The ${lensLabel} changed while preparing the update. Review the latest specification before updating.`,
               retryable: true,
             },
             publication: existingPublication,
@@ -1871,7 +2119,7 @@ export function createConfluencePublishingService(
 
         lockAcquired = await pubRepo.acquireLock({
           sourcePageId: page.id,
-          lens: 'engineering',
+          lens,
           lockId,
           action: 'update',
           specificationId: savedSpec.specificationId,
@@ -1980,8 +2228,8 @@ export function createConfluencePublishingService(
 
         let rendered;
         try {
-          rendered = renderer.render({
-            specification: savedSpec,
+          rendered = renderLensSpec({
+            spec: savedSpec,
             sourcePage: page,
             specificationVersion: nextSpecificationVersion,
             publishedAtIso: nowIso,
@@ -1993,8 +2241,7 @@ export function createConfluencePublishingService(
             ok: false,
             error: {
               code: 'INVALID_CONTENT',
-              message:
-                'Unable to render the Engineering Specification into valid Confluence ADF content.',
+              message: `Unable to render the ${lensLabel} into valid Confluence ADF content.`,
               retryable: false,
             },
             publication: existingPublication,
@@ -2025,7 +2272,7 @@ export function createConfluencePublishingService(
                 },
                 version: {
                   number: nextConfluenceVersion,
-                  message: `Updated Engineering Specification v${nextSpecificationVersion} from PRD Lenses (source PRD v${page.version.number})`,
+                  message: `Updated ${lensLabel} v${nextSpecificationVersion} from PRD Lenses (source PRD v${page.version.number})`,
                 },
               }),
             },
@@ -2202,6 +2449,7 @@ export function createConfluencePublishingService(
 
         const persisted = await pubRepo.saveSuccess(updatedRecord);
         const postEval = evaluateEligibility({
+          lens,
           page,
           savedExtraction,
           savedIntelligence,
@@ -2235,9 +2483,9 @@ export function createConfluencePublishingService(
           context,
         };
       } finally {
-        inFlightPages.delete(page.id);
+        inFlightPages.delete(inFlightKey);
         if (lockAcquired) {
-          await pubRepo.releaseLock(page.id, lockId, 'engineering');
+          await pubRepo.releaseLock(page.id, lockId, lens);
         }
       }
     },
