@@ -1,0 +1,241 @@
+# PRD Lenses — Phased Implementation Log
+
+This document tracks what has been implemented in **PRD Lenses** phase by phase so future AI agents and developers have an accurate, verified baseline before planning or building subsequent milestones.
+
+> **Maintainer & AI Agent Rule:** Whenever a milestone is completed, append its summary, files, manifest/scope changes, resolver contracts, and verification commands here, and keep `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT_SETUP.md`, and `README.md` in sync.
+
+---
+
+## Current Capability Matrix
+
+| Capability | Status | Module / Package | Notes |
+| --- | --- | --- | --- |
+| Confluence Page & Space Read | **Active** | `@forge/api`, `confluenceService.ts`, `confluenceBodyParser.ts` | Implemented in Phase 2, Milestone 1 |
+| Requirements Intelligence / AI | **Active** | `src/backend/ai/*`, `aiService.ts` | Phase 3 extraction & Phase 4 intelligence gap engine via Gemini Flash (`gemini-3.8-flash`) + `MockAIProvider` |
+| Team Lenses Generation | **Active (Engineering Lens)** | `EngineeringSpecificationService.ts`, `TeamLensesSection.tsx`, `EngineeringLensSection.tsx` | Phase 5 Engineering Specification generation active; Design & QA marked planned |
+| Confluence Child Page Publishing | **Active (Engineering Spec)** | `ConfluencePublishingService.ts`, `EngineeringSpecificationConfluenceRenderer.ts`, `ConfluencePublicationRepository.ts`, `EngineeringPublishingPanel.tsx` | Phase 6 child page creation/update in ADF (`write:page:confluence`) |
+| Jira Integration | Placeholder | `jiraService.ts` | Not yet implemented |
+| Persistent Storage (`@forge/kvs`) | **Active** | `@forge/kvs`, `analysisRepository.ts`, `RequirementsIntelligenceRepository.ts`, `EngineeringSpecificationRepository.ts`, `ConfluencePublicationRepository.ts`, `configRepository.ts` | Phase 3 extraction, Phase 4 intelligence/decision, Phase 5 Engineering Spec/review, & Phase 6 publication persistence (`storage:app`) |
+
+---
+
+## Completed Milestones
+
+### Phase 1: Foundation Scaffold (Completed)
+
+- **Forge Entry Point:** Configured `confluence:contentAction` (`key: prd-lenses-content-action`, `viewportSize: xlarge`) in `manifest.yml` pointing to Custom UI resource `prd-lenses-ui` (`build/frontend`) and resolver `prd-lenses-resolver` (`src/index.ts` -> `index.handler`).
+- **Frontend Custom UI:** Scaffolded React 19 + TypeScript + Vite Custom UI (`base: './'`) with `Header`, `StatusBanner`, `SectionCard`, `DashboardPage`, `useAppStatus`, and `forgeBridgeService`.
+- **Backend Resolver & Placeholders:** Implemented `makeResolver<PrdLensesResolverDefs>` with `healthCheck` and `getWorkspaceOverview`, plus placeholder service/repository interfaces (`confluenceService`, `jiraService`, `aiService`, `configRepository`).
+- **Tooling & Validation:** Configured split `tsconfig.*.json` targets (`backend`, `frontend`, `test`), Node test runner (`npm test`), and local manifest/Custom UI check (`scripts/validate-manifest.mjs`).
+- **Initial Scopes:** `permissions.scopes: []`.
+
+---
+
+### Phase 2, Milestone 1: Confluence Page Integration (Completed — 2026-12-11)
+
+**Objective:** Identify the Confluence page from which PRD Lenses was launched, retrieve its metadata and body via Confluence Cloud REST API v2, and render it cleanly in the workspace with Refresh and error handling.
+
+#### What Was Implemented
+
+1. **Authoritative Forge Context & Security:**
+   - Backend `getCurrentPage` resolver derives target `contentId`, `contentType`, `contentSubtype`, `space`, `location`, `siteUrl`, and `moduleKey` exclusively from Forge-injected `req.context` (never trusting client payload parameters for page targeting or authorization).
+   - Executes Confluence API requests with `api.asUser().requestConfluence(...)` and `@forge/api`'s `route` template tag so Confluence enforces the invoking user's permissions.
+
+2. **Confluence Service & Structured Body Parsing:**
+   - Implemented `createConfluenceService` and `confluenceService` in `src/backend/services/confluenceService.ts` using `@forge/api` (`^8.6.0`).
+   - Calls `GET /wiki/api/v2/pages/{id}?body-format=storage` to fetch page ID, title, status, `spaceId`, `version`, `_links`, and `body`.
+   - Enriches space metadata via `GET /wiki/api/v2/spaces/{spaceId}` (`id`, `key`, `name`, `type`), falling back gracefully to `context.spaceKey` and `spaceId` if space lookup fails.
+   - Implemented `src/backend/services/confluenceBodyParser.ts` (`parseConfluenceBody`, `blocksToPlainText`) with zero external dependencies:
+     - Parses `storage` (XHTML), `view` (HTML), and `atlas_doc_format` (ADF JSON) into typed `ConfluenceContentBlock[]`: `heading`, `paragraph`, `list` (ordered/unordered), `taskList` (`<ac:task-list>`), `blockquote`, `code` (`<pre>` / code macro), `table`, `macro` (`<ac:structured-macro>`), and `divider`.
+     - Traverses Confluence layout containers (`<ac:layout>`, `<ac:layout-section>`, `<ac:layout-cell>`), decodes HTML/XML entities, and detects empty bodies (`isEmpty: true`) including blank `<p><br /></p>`.
+
+3. **Resolver & Shared Contracts:**
+   - Added `getCurrentPage: () => CurrentPageResult` to `PrdLensesResolverDefs` in `src/shared/types.ts`.
+   - Exported `resolveCurrentPage` and wired `getCurrentPage` in `src/backend/resolvers/index.ts`.
+   - Updated `buildHealthStatus` capability `confluence` to `'active'` and `master-prd` section status to `'active'`.
+
+4. **Frontend "Current PRD" Workspace Section:**
+   - Added `fetchCurrentPage()` in `src/frontend/services/forgeBridgeService.ts` and `useCurrentPage()` hook in `src/frontend/hooks/useCurrentPage.ts`.
+   - Added `CurrentPrdSection` (`src/frontend/components/CurrentPrdSection.tsx`) rendered in `DashboardPage.tsx` with:
+     - **Page title**, **Space information**, **Version number**, **Status**, and **Synced timestamp**.
+     - Structured React block rendering (XSS-safe, no `dangerouslySetInnerHTML`).
+     - **Refresh** button to retrieve the latest page version on demand.
+     - Dedicated **loading**, **empty** (empty page body), **success**, and **error** states.
+     - Collapsible **Page Metadata & Debug Details** displaying Page ID, Space ID, Space Key, Content Type, Body Representation, Extension Location, and an optional raw storage body toggle.
+
+5. **Error Handling Matrix:**
+   - `MISSING_PAGE_CONTEXT` — Missing, blank, or unsafe `content.id` (also used when running outside Forge host iframe).
+   - `UNSUPPORTED_CONTENT_TYPE` — Non-page content types (e.g., `blogpost`).
+   - `PAGE_NOT_FOUND` — HTTP `404` from Confluence.
+   - `PERMISSION_DENIED` — HTTP `401` / `403` from Confluence.
+   - `CONFLUENCE_API_ERROR` — Other non-2xx HTTP statuses (marks `429` and `5xx` as retryable).
+   - `INVALID_RESPONSE` — Unreadable JSON or unexpected/missing page fields or malformed ADF.
+   - `NETWORK_ERROR` — Transport/runtime failures when reaching Confluence or Forge resolver.
+
+6. **Manifest Scope Changes (Major Upgrade Triggered):**
+   - Updated `manifest.yml` `permissions.scopes` from `[]` to:
+     - `read:page:confluence`
+     - `read:space:confluence`
+   - Because scopes were modified, deploying requires running `forge install --upgrade --product confluence` after `forge deploy` (see `docs/DEVELOPMENT_SETUP.md`).
+
+7. **Tests & Verification:**
+   - Updated `tests/resolver.test.ts` and created `tests/confluenceService.test.ts`.
+   - Verified `npm run build`, `npm test` (`12/12` passing), and `npm run validate:manifest` pass.
+   - Verified `forge lint` reports `0 errors, 0 warnings, 1 approval (MAJOR_VERSION_RULE)` for the scope addition.
+
+#### Architectural Invariants Established
+- Do **not** accept a target `pageId` or `spaceId` from frontend invocation payloads for authorization or API targeting; always read `req.context` on the backend.
+- Do **not** render raw Confluence HTML via `dangerouslySetInnerHTML` in Custom UI.
+- Keep `confluenceService` dependency-injectable via `ConfluenceApiClient` so all Confluence REST integrations remain unit-testable offline.
+
+---
+
+### Phase 3: AI-Powered Requirements Extraction Using Gemini Flash (Completed — 2026-12-12)
+
+**Objective:** Extract validated, traceable structured requirements from the current Confluence PRD using Google Gemini Flash behind a provider abstraction, persist results in Forge storage, and render them in the UI with stale-version detection.
+
+#### What Was Implemented
+
+1. **Provider Abstraction (`src/backend/ai/`):**
+   - `AIProvider` interface (`providers/AIProvider.ts`, `types/AIProvider.types.ts`) decoupling extraction logic from any single LLM vendor.
+   - `GeminiProvider` (`providers/GeminiProvider.ts`) calling `https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` with `x-goog-api-key`, `systemInstruction`, `responseMimeType: "application/json"`, `responseJsonSchema`, `thinkingConfig` (`LOW` for Gemini 3 Flash models), timeout protection (`20s`), bounded retries on transient failures, and real `usageMetadata` extraction.
+   - Default stable model: `gemini-3.8-flash` (configurable via `GEMINI_MODEL`, e.g., `gemini-3.5-flash-lite`).
+   - `MockAIProvider` (`providers/MockAIProvider.ts`) for deterministic offline testing (`isMock: true`).
+   - `AIProviderFactory` (`services/AIProviderFactory.ts`) selecting `gemini` (default) or `mock` exclusively via backend configuration (`AI_PROVIDER`, `GEMINI_MODEL`, `GEMINI_API_KEY`).
+
+2. **Schema, Prompt & Extraction Service:**
+   - `requirementsSchema.ts`: Versioned schema (`schemaVersion: "1.0"`) built with `zod` (`^4.6.7`) and exported as `EXTRACTION_JSON_SCHEMA` via `z.toJSONSchema()`. Supports 6 categories (`functional`, `non_functional`, `business_rule`, `technical_constraint`, `data_requirement`, `integration`), `explicit`/`inferred` evidence classification, `priority`, and `confidence`.
+   - `requirementsExtractionPrompt.ts`: Hardened analyst prompt explicitly treating the PRD as untrusted input data and prohibiting invented implementation details or priorities.
+   - `RequirementsExtractionService.ts`: Orchestrates extraction via `AIProvider`, splits large PRDs by headings into chunks, deduplicates merged requirements, assigns deterministic IDs (`REQ-F-001`, `REQ-NF-001`, `REQ-BR-001`, `REQ-TC-001`, `REQ-DR-001`, `REQ-INT-001`), and enforces `EMPTY_PRD` and `OVERSIZED_PRD` guards.
+
+3. **Async Queue Processing, Persistence & Resolvers:**
+   - `@forge/events` (`Queue`) + `consumer` module (`prd-analysis-consumer` -> `prd-analysis-worker` with `timeoutSeconds: 300`) runs `RequirementsExtractionService` asynchronously so Gemini Flash calls are never clipped by Forge's 25-second synchronous UI resolver timeout.
+   - `analysisRepository.ts`: `@forge/kvs` repository persisting `StoredPrdAnalysis` under `prd:analysis:<pageId>` and transient job state under `prd:job:<pageId>` / `prd:job-input:<jobRunId>`, preserving prior successful analyses if a run fails.
+   - Added `getSavedAnalysis`, `analysePrd`, and `getAnalysisStatus` resolvers (`src/backend/resolvers/index.ts`), reusing cached analyses for unchanged page versions unless `forceReanalyse` is set, and detecting `VERSION_CONFLICT` when Confluence updates mid-flight.
+
+4. **Frontend "Requirements Extraction" Section:**
+   - Added `useRequirementsExtraction` hook and `RequirementsExtractionSection` component (`src/frontend/components/RequirementsExtractionSection.tsx`) with initial, loading, error, stale-analysis warning, 14 expandable structured sections, explicit vs. inferred visual distinction, token usage metadata bar, and Raw JSON toggle.
+
+5. **Manifest Updates (Major Upgrade Triggered):**
+   - Added `storage:app` to `permissions.scopes`.
+   - Added `generativelanguage.googleapis.com` to `permissions.external.fetch.backend`.
+
+---
+
+### Phase 4: Requirements Intelligence Engine (Completed — 2026-12-12)
+
+**Objective:** Transform saved Phase 3 structured requirements into actionable, evidence-backed intelligence covering missing requirements, ambiguities, conflicts, incomplete acceptance criteria, unanswered product questions, and risks without modifying Phase 3 extraction data or automatically mutating the Confluence PRD.
+
+#### What Was Implemented
+
+1. **Reused AI Provider Abstraction (`src/backend/ai/`):**
+   - Reused `AIProvider`, `GeminiProvider`, `AIProviderFactory`, and `MockAIProvider` without duplicating Gemini HTTP logic.
+   - Extended `MockAIProvider` to generate deterministic, evidence-grounded intelligence findings alongside Phase 3 extraction mock output.
+
+2. **Intelligence Schema, Prompt & Service:**
+   - `src/backend/ai/types/Intelligence.types.ts` & `src/backend/ai/schemas/intelligenceSchema.ts`: Versioned schema (`schemaVersion: "1.0"`) with strict Zod validation (`INTELLIGENCE_JSON_SCHEMA` generated via `z.toJSONSchema()`), distinguishing `severity` (`critical`/`high`/`medium`/`low`), `confidence` (`high`/`medium`/`low`), and human `status` (`open`/`accepted`/`dismissed`/`resolved`).
+   - `src/backend/ai/prompts/requirementsIntelligencePrompt.ts`: Hardened senior PM/analyst system instruction treating PRD content and extracted requirements as untrusted data, distinguishing AI observations from confirmed defects, and guarding against invented requirements or generic template complaints.
+   - `src/backend/ai/services/RequirementsIntelligenceService.ts`: Enforces `EXTRACTION_REQUIRED` and `STALE_EXTRACTION` preconditions, derives deterministic `extractionId`s without mutating Phase 3 records, batches large extractions without truncating requirements (plus cross-batch conflict review), validates requirement IDs and source quotes against the PRD/extraction corpus, removes or flags unsupported evidence, deduplicates redundant findings, guards against inflated `critical` severity on routine items, calculates summary totals strictly in backend code, and reconciles user decision history across re-analyses.
+
+3. **Separate Versioned Persistence, Async Worker & Resolvers:**
+   - `src/backend/repositories/RequirementsIntelligenceRepository.ts`: Separate Forge KVS keys (`prd:intelligence:latest:<pageId>`, `prd:intelligence:version:<pageId>:<analysisId>`, `prd:intelligence:history:<pageId>`, `prd:intelligence:job:<pageId>`, `prd:intelligence:job-input:<jobRunId>`) storing up to 10 historical snapshots and preserving prior analyses on failure.
+   - Extended `src/backend/workers/analysisConsumer.ts` (`jobType: 'intelligence'`) on existing queue `prd-analysis-queue` (no manifest permission changes required).
+   - Added resolvers `getSavedIntelligence`, `analyseIntelligence`, `getIntelligenceStatus`, `updateFindingStatus`, and `getIntelligenceVersion` in `src/backend/resolvers/index.ts`, verifying Confluence page permissions server-side via `confluence.getCurrentPage(req.context)`.
+
+4. **Frontend "Requirements Intelligence" Workspace Section:**
+   - Added `WorkspaceNavTab` navigation bar (`All Sections`, `Current PRD`, `Requirements Extraction`, `Requirements Intelligence`) in `DashboardPage.tsx`.
+   - Added `useRequirementsIntelligence.ts` and `RequirementsIntelligenceSection.tsx` with severity summary metrics, interactive category breakdown cards, multi-axis filters (`category`, `severity`, `confidence`, `status` + reset), expandable finding cards with evidence/why-it-matters/impact/recommendation/clarification question, clickable requirement links (`REQ-*` -> scrolls & highlights inside `RequirementsExtractionSection.tsx`), `Accept` / `Dismiss` (optional reason) / `Mark as Resolved` (optional note) / `Reopen` controls, `View Raw Analysis JSON`, and archived version history inspection.
+
+5. **Manifest Impact:**
+   - **None.** All existing scopes (`read:page:confluence`, `read:space:confluence`, `storage:app`) and egress (`generativelanguage.googleapis.com`) were reused cleanly.
+
+---
+
+### Phase 5: Engineering Lens Specification Generation & Review (Completed — 2026-12-12)
+
+**Objective:** Transform the Master PRD, saved Phase 3 structured requirements, saved Phase 4 Requirements Intelligence findings, and user-approved engineering clarifications into an actionable, traceable Engineering Specification with human review, editing, recommendation decisions, and versioned Forge persistence.
+
+#### What Was Implemented
+
+1. **Reused AI Provider & Async Queue Architecture (`src/backend/ai/` & `workers/`):**
+   - Reused `AIProvider`, `GeminiProvider`, `MockAIProvider`, and `AIProviderFactory` with zero duplicate Gemini HTTP integration.
+   - Extended `MockAIProvider` to generate deterministic, multi-classification Engineering Specifications when invoked for Phase 5.
+   - Extended `src/backend/workers/analysisConsumer.ts` (`jobType: 'engineering_spec'`) on existing queue `prd-analysis-queue`.
+
+2. **Schema, Prompt & Service (`src/backend/ai/`):**
+   - `src/backend/ai/types/EngineeringSpecification.types.ts` & `src/backend/ai/schemas/engineeringSpecificationSchema.ts`: Versioned schema (`schemaVersion: "1.0"`) generating Gemini-compatible `ENGINEERING_SPEC_JSON_SCHEMA` (`z.toJSONSchema(..., { reused: 'inline' })`), enforcing the five evidence classifications (`confirmed_requirement`, `derived_requirement`, `recommended_approach`, `assumption`, `unresolved_question`), structured engineering sections, deterministic traceability matrix, and human review/edit/clarification models.
+   - `src/backend/ai/prompts/engineeringSpecificationPrompt.ts`: Hardened technical lead/architect instruction treating PRD, Phase 3 requirements, Phase 4 findings, and user notes strictly as untrusted data; separating confirmed requirements from recommendations, assumptions, and open questions; and respecting Phase 4 human statuses and clarification approval status.
+   - `src/backend/ai/services/EngineeringSpecificationService.ts`: Enforces Phase 3 & Phase 4 freshness preconditions (`EXTRACTION_REQUIRED`, `STALE_EXTRACTION`, `INTELLIGENCE_REQUIRED`, `STALE_INTELLIGENCE`) and explicit high/critical unresolved-finding acknowledgement (`HIGH_SEVERITY_ACKNOWLEDGEMENT_REQUIRED`), batches large PRDs without truncating requirements, strips unknown requirement/finding IDs and unverified quotes, enforces classification integrity (downgrading ungrounded confirmed claims and preventing candidate acceptance criteria or proposed components from masquerading as confirmed), synthesizes omitted high/critical unresolved findings, assigns deterministic item IDs (`ENG-OBJ-*`, `ENG-FR-*`, etc.), and computes `requirementTraceability` and `traceabilitySummary` deterministically.
+
+3. **Separate Versioned Persistence, Human Review & Resolvers:**
+   - `src/backend/repositories/EngineeringSpecificationRepository.ts`: Separate Forge KVS namespace (`prd:eng-spec:latest:<pageId>`, `prd:eng-spec:version:<pageId>:<specId>`, `prd:eng-spec:orig:<pageId>:<specId>` companion offload when combined original+edited exceeds 120 KiB, `prd:eng-spec:history:<pageId>`, `prd:eng-spec:job:<pageId>`, `prd:eng-spec:job-input:<jobRunId>`), preserving `originalSpecification` immutably alongside `editedSpecification`, `itemEdits`, `recommendationDecisions`, `clarifications`, `review` (`draft` / `in_review` / `approved`), and up to 10 historical snapshots.
+   - Added 8 resolvers in `src/backend/resolvers/index.ts` (`getSavedEngineeringSpec`, `generateEngineeringSpec`, `getEngineeringSpecStatus`, `editEngineeringSpecItem`, `decideEngineeringRecommendation`, `upsertEngineeringClarification`, `updateEngineeringSpecReview`, `getEngineeringSpecVersion`), enforcing Confluence context authorization and reviewer `accountId` from `req.context`.
+
+4. **Frontend "Team Lenses → Engineering Lens" Experience:**
+   - Added `Team Lenses` workspace tab (`DashboardPage.tsx`), `TeamLensesSection.tsx` (Engineering active; Design & QA marked planned), `useEngineeringSpecification.ts`, `EngineeringLensSection.tsx`, and `EngineeringSpecItemCard.tsx`.
+   - Includes landing & precondition checks, high-severity acknowledgement gate, expandable sections with Expand All / Collapse All, section sub-navigation (`Overview`, `Requirements`, `Architecture`, `APIs`, `Data`, `Security`, `Integrations`, `Risks & Questions`, `Acceptance Criteria`, `Traceability`), evidence classification filtering, clickable `REQ-*` and `FIND-*` traceability navigation, inline editing with original AI comparison & reset, recommendation accept/reject workflow, engineering clarifications management, manual approval governance, Raw JSON view (working draft vs original baseline), and version history inspection.
+
+5. **Manifest Impact:**
+   - **None.** Reuses existing scopes (`read:page:confluence`, `read:space:confluence`, `storage:app`) and egress (`generativelanguage.googleapis.com`) without manifest or permission changes.
+
+---
+
+### Phase 6: Confluence Publishing for Approved Engineering Specifications (Completed — 2026-12-12)
+
+**Objective:** Publish approved, non-stale Engineering Specifications as structured, traceable child pages under the original Confluence PRD without overwriting the source PRD or creating duplicate child pages.
+
+#### What Was Implemented
+
+1. **Confluence ADF Content Renderer (`EngineeringSpecificationConfluenceRenderer.ts`):**
+   - Converts approved Phase 5 Engineering Specifications into strict Atlassian Document Format (`atlas_doc_format` v1 JSON) with structural validation (`validateAdfDocument`) and zero raw JSON dumps.
+   - Generates predictable child page titles (`[PRD Lenses] Engineering Specification — {Original PRD Title}`, safely capped to 255 characters).
+   - Preserves all available Engineering Specification sections (Executive Summary, Functional/Non-Functional Requirements, System Components & Architecture Considerations, API/Data/Integrations, Business Logic, Security & Performance, Error Handling, Dependencies, Assumptions, Risks, Open Questions & Clarifications, Acceptance Criteria, Implementation Considerations, Requirement Traceability), omitting empty optional sections gracefully.
+   - Preserves all five evidence classifications with Confluence `status` lozenges and governance notices, distinguishes confirmed constraints from AI recommendations, and displays internal requirement/finding IDs as text/code without fabricating broken links (switching large/long traceability matrices from compact table layout to structured sections automatically).
+
+2. **Separate Publication Persistence & Concurrency (`ConfluencePublicationRepository.ts`):**
+   - Persists `ConfluencePublicationRecord` independently in Forge KVS (`prd:pub:latest:<sourcePageId>:engineering`, `prd:pub:lock:<sourcePageId>:engineering`) with `publicationHistory`, distinguishing original generated timestamp, approved specification update timestamp, and published Confluence version.
+   - Prevents failed publish/update attempts from overwriting previously successful publication metadata (`recordFailureSafely`).
+
+3. **Publishing Service & Resolvers (`ConfluencePublishingService.ts`, `resolvers/index.ts`):**
+   - Enforces full backend eligibility validation (exists, valid schema, approved status, matching source page/space, non-stale relative to live PRD, Phase 3 extraction, and Phase 4 intelligence).
+   - Creates child pages via `POST /wiki/api/v2/pages` (`parentId`, `spaceId`, `status: 'current'`, `atlas_doc_format`) and updates only recorded PRD Lenses child pages via `PUT /wiki/api/v2/pages/{id}` with optimistic Confluence version increments and safe `409` conflict handling.
+   - Prevents duplicate pages via KVS locks, in-flight request guards, and Confluence title/parent/provenance discovery (`GET /wiki/api/v2/pages?space-id=...&title=...&status=current`), recovering partial failures where Confluence created a page before metadata persistence failed.
+   - Rejects manipulated client target page IDs (`UNAUTHORIZED_TARGET_PAGE`) and adds resolvers `getEngineeringPublicationStatus`, `publishEngineeringSpec`, and `updatePublishedEngineeringSpec`.
+
+4. **Frontend Publishing Panel (`EngineeringPublishingPanel.tsx`, `useEngineeringPublication.ts`):**
+   - Extends `EngineeringLensSection` with eligibility/status display, itemized disabled explanations, native `<dialog>` confirmation modal (showing destination, proposed title, action, spec version, and content replacement warning), loading/success/error states, `View Published Page` navigation via `@forge/bridge` `router.open`, conflict overwrite confirmation, and publication history inspection.
+
+5. **Manifest Scope Change (Major Upgrade Triggered):**
+   - Added `write:page:confluence` to `permissions.scopes` (least-privilege write scope for creating/updating child pages). Requires `forge deploy --approve MAJOR_VERSION_RULE` and `forge install --upgrade --product confluence --confirm-scopes`.
+
+---
+
+### Phase 6.5: Hybrid Confluence Architecture (Completed — 2026-12-12)
+
+**Objective:** Evolve PRD Lenses into a hybrid Confluence experience with a full-page `confluence:globalPage` workspace under Confluence Apps navigation and a compact contextual launcher via `confluence:contentAction`, preserving 100% of Phases 1–6 functionality and reusing all backend services.
+
+#### What Was Implemented
+
+1. **Manifest & Multi-Entry Custom UI (`manifest.yml`, `vite.config.ts`):**
+   - Added `confluence:globalPage` (`key: prd-lenses-global-page`, `title: PRD Lenses`, `route: prd-lenses`, `resource: prd-lenses-ui/global`, `resolver.function: prd-lenses-resolver`).
+   - Updated `confluence:contentAction` (`key: prd-lenses-content-action`) to `resource: prd-lenses-ui/launcher` and `viewportSize: medium` for a compact launch experience.
+   - Configured multi-entry `resources.prd-lenses-ui.entry` (`global: global.html`, `launcher: launcher.html`) built by Vite (`global.html`, `launcher.html`, `index.html`) sharing React components, hooks, CSS, and `@forge/bridge` services.
+
+2. **Server-Side Authorization & Shared Workspace Services (`prdWorkspaceService.ts`, `resolvers/index.ts`, `confluenceService.ts`):**
+   - Added `resolveAuthorizedContext`: `contentAction` continues deriving `contentId` exclusively from Forge `req.context` (rejecting mismatched `payload.pageId`), empty `{}` contexts continue failing with `MISSING_PAGE_CONTEXT`, and `globalPage` validates numeric `pageId` and enforces Confluence permissions via `api.asUser().requestConfluence(...)` before any Phase 3–6 read or mutation.
+   - Added `getLauncherSummary` (`getPrdWorkflowSummary`) to retrieve live page metadata and persisted Phase 3–6 statuses in a single resolver call with zero AI requests.
+   - Added `listSelectablePrds` to list accessible Confluence pages (`GET /wiki/api/v2/pages`), spaces (`GET /wiki/api/v2/spaces`), direct page URL/ID lookup, and recently analyzed PRDs from existing KVS keys (`prd:analysis:*`) filtered live through `api.asUser()`.
+   - Added explicit `INVALID_PAGE_ID` and `PAGE_ARCHIVED` / trashed page handling in `confluenceService.ts`.
+
+3. **Contextual Launcher & Full-Page Workspace (`src/frontend/`):**
+   - **Contextual Launcher (`LauncherView.tsx`, `LauncherCard.tsx`, `useLauncherSummary.ts`):** Displays PRD title, space, version, freshness, Phase 3–6 workflow summary, **Open Full Workspace** (`router.navigate` targeting `prd-lenses-global-page` with `?pageId=...` + `view.close()`), and **Refresh PRD Status**.
+   - **Global Page Workspace (`GlobalWorkspaceView.tsx`, `workspaceRouting.ts`, `useWorkspaceRoute.ts`):** Uses `@forge/bridge` `view.createHistory()` for URL `?pageId=...&section=...` persistence across browser refresh and internal navigation, supports **Mode A** (Welcome + Open a PRD + Recently Analysed PRDs via `PrdSelectorPanel.tsx`) and **Mode B** (persistent left navigation: `Overview`, `Current PRD`, `Requirements`, `Intelligence`, `Team Lenses`, `Publications`), keeps section state mounted during tab switches, protects open edit drafts via confirmation dialog & `beforeunload`, and keys Mode B workspace by `pageId` so switching PRDs never leaks prior PRD state.
+
+4. **Manifest Impact:**
+   - **None (no permission/scope changes).** Reuses existing `read:page:confluence`, `write:page:confluence`, `read:space:confluence`, `storage:app`, and `generativelanguage.googleapis.com`.
+
+---
+
+## Planned Future Milestones (Not Yet Implemented)
+
+- **Phase 7+ — Additional Team Lenses & Jira Integration:** Design, QA, and Marketing lenses, Jira work item linking (`read:jira-work`, `write:jira-work`), Rovo integration, and cross-team dependency intelligence.

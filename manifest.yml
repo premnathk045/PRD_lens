@@ -1,0 +1,63 @@
+# Atlassian Forge Manifest for PRD Lenses
+# Official reference: https://developer.atlassian.com/platform/forge/manifest-reference/
+#
+# NOTE: Replace `app.id` with your own registered app ARI by running:
+#   forge login
+#   forge register "PRD Lenses"
+# Do not commit credentials or API tokens to this file.
+
+app:
+  id: ari:cloud:ecosystem::app/35701115-04c3-46ca-a446-3d0f48433fad
+  runtime:
+    name: nodejs24.x
+
+modules:
+  confluence:globalPage:
+    - key: prd-lenses-global-page
+      title: PRD Lenses
+      route: prd-lenses
+      resource: prd-lenses-ui/global
+      resolver:
+        function: prd-lenses-resolver
+
+  confluence:contentAction:
+    - key: prd-lenses-content-action
+      title: PRD Lenses
+      resource: prd-lenses-ui/launcher
+      resolver:
+        function: prd-lenses-resolver
+      viewportSize: medium
+
+  consumer:
+    - key: prd-analysis-consumer
+      queue: prd-analysis-queue
+      function: prd-analysis-worker
+
+  function:
+    - key: prd-lenses-resolver
+      handler: index.handler
+    - key: prd-analysis-worker
+      handler: index.analysisConsumerHandler
+      timeoutSeconds: 300
+
+resources:
+  - key: prd-lenses-ui
+    path: build/frontend
+    entry:
+      global: global.html
+      launcher: launcher.html
+
+# Minimal permissions for Confluence page/space read/write (Phase 6 publishing),
+# Forge KVS storage, and Google Gemini Flash backend egress (Phase 3).
+# Future scopes (e.g., read:jira-work, write:jira-work, read:chat:rovo)
+# must only be added when those capabilities are implemented.
+permissions:
+  scopes:
+    - read:page:confluence
+    - write:page:confluence
+    - read:space:confluence
+    - storage:app
+  external:
+    fetch:
+      backend:
+        - address: generativelanguage.googleapis.com

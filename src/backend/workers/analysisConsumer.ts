@@ -1,0 +1,605 @@
+import type { AsyncEvent } from '@forge/events';
+import {
+  engineeringSpecificationService,
+  EngineeringSpecServiceError,
+  type EngineeringSpecificationService,
+} from '../ai/services/EngineeringSpecificationService';
+import {
+  ExtractionServiceError,
+  requirementsExtractionService,
+  type RequirementsExtractionService,
+} from '../ai/services/RequirementsExtractionService';
+import {
+  deriveExtractionId,
+  IntelligenceServiceError,
+  requirementsIntelligenceService,
+  type RequirementsIntelligenceService,
+} from '../ai/services/RequirementsIntelligenceService';
+import {
+  analysisRepository,
+  AnalysisStorageError,
+  type AnalysisRepository,
+} from '../repositories/analysisRepository';
+import {
+  engineeringSpecificationRepository,
+  EngineeringSpecStorageError,
+  type EngineeringSpecificationRepository,
+} from '../repositories/EngineeringSpecificationRepository';
+import {
+  IntelligenceStorageError,
+  requirementsIntelligenceRepository,
+  type RequirementsIntelligenceRepository,
+} from '../repositories/RequirementsIntelligenceRepository';
+import type {
+  AnalysisJobRecord,
+  EngineeringClarification,
+  EngineeringSpecError,
+  EngineeringSpecJobRecord,
+  ExtractionError,
+  IntelligenceError,
+  IntelligenceJobRecord,
+  StoredEngineeringSpecification,
+  StoredPrdAnalysis,
+  StoredRequirementsIntelligence,
+} from '../types/index';
+
+export type AnalysisJobType = 'extraction' | 'intelligence' | 'engineering_spec';
+
+export interface AnalysisQueuePayload extends Record<string, unknown> {
+  jobType?: AnalysisJobType;
+  jobRunId: string;
+  pageId: string;
+  pageVersion: number;
+  extractionId?: string;
+  intelligenceAnalysisId?: string;
+}
+
+export interface AnalysisConsumerDependencies {
+  extractionService?: RequirementsExtractionService;
+  repository?: AnalysisRepository;
+  intelligenceService?: RequirementsIntelligenceService;
+  intelligenceRepository?: RequirementsIntelligenceRepository;
+  engineeringSpecService?: EngineeringSpecificationService;
+  engineeringSpecRepository?: EngineeringSpecificationRepository;
+}
+
+function toExtractionError(error: unknown): ExtractionError {
+  if (error instanceof ExtractionServiceError) {
+    return error.toExtractionError();
+  }
+  if (error instanceof AnalysisStorageError) {
+    return error.toExtractionError();
+  }
+  return {
+    code: 'UNKNOWN_ERROR',
+    message:
+      'An unexpected error occurred during background PRD analysis. Any previously saved analysis remains preserved.',
+    retryable: true,
+  };
+}
+
+function toIntelligenceError(error: unknown): IntelligenceError {
+  if (error instanceof IntelligenceServiceError) {
+    return error.toIntelligenceError();
+  }
+  if (error instanceof IntelligenceStorageError) {
+    return error.toIntelligenceError();
+  }
+  if (error instanceof AnalysisStorageError) {
+    return error.toExtractionError();
+  }
+  return {
+    code: 'UNKNOWN_ERROR',
+    message:
+      'An unexpected error occurred during background requirements intelligence analysis. Any previously saved analysis remains preserved.',
+    retryable: true,
+  };
+}
+
+export async function processIntelligenceJob(
+  payload: AnalysisQueuePayload,
+  deps: AnalysisConsumerDependencies = {},
+): Promise<void> {
+  const intelligenceService =
+    deps.intelligenceService ?? requirementsIntelligenceService;
+  const extractionRepo = deps.repository ?? analysisRepository;
+  const intelligenceRepo =
+    deps.intelligenceRepository ?? requirementsIntelligenceRepository;
+
+  const { jobRunId, pageId, pageVersion } = payload;
+  const extractionIdFromPayload = payload.extractionId ?? '';
+  const now = () => new Date().toISOString();
+
+  async function saveJobIfCurrent(
+    nextStatus: IntelligenceJobRecord['status'],
+    error?: IntelligenceError,
+    resolvedExtractionId?: string,
+  ): Promise<void> {
+    try {
+      const existingJob = await intelligenceRepo.getJobByPageId(pageId);
+      if (existingJob && existingJob.jobRunId !== jobRunId) {
+        return;
+      }
+      await intelligenceRepo.saveJob({
+        jobRunId,
+        pageId,
+        pageVersion,
+        extractionId:
+          resolvedExtractionId ??
+          existingJob?.extractionId ??
+          extractionIdFromPayload,
+        status: nextStatus,
+        startedAt: existingJob?.startedAt ?? now(),
+        updatedAt: now(),
+        ...(error ? { error } : {}),
+      });
+    } catch (storageErr) {
+      console.error(
+        '[AnalysisConsumer] Failed to update intelligence job status',
+        {
+          jobRunId,
+          pageId,
+          errorName:
+            storageErr instanceof Error ? storageErr.name : 'UnknownError',
+        },
+      );
+    }
+  }
+
+  try {
+    await saveJobIfCurrent('running');
+
+    const jobInput = await intelligenceRepo.getJobInput(jobRunId);
+    if (!jobInput) {
+      await saveJobIfCurrent('failed', {
+        code: 'STORAGE_ERROR',
+        message:
+          'Queued intelligence input snapshot could not be found in Forge storage. Please click Analyse Requirements again.',
+        retryable: true,
+      });
+      return;
+    }
+
+    const [savedExtraction, previousAnalysis] = await Promise.all([
+      extractionRepo.getByPageId(pageId),
+      intelligenceRepo.getLatestByPageId(pageId),
+    ]);
+
+    if (!savedExtraction) {
+      await saveJobIfCurrent('failed', {
+        code: 'EXTRACTION_REQUIRED',
+        message:
+          'No saved Phase 3 extraction was found. Extract requirements first before running Requirements Intelligence.',
+        retryable: false,
+      });
+      return;
+    }
+
+    const currentExtractionId = deriveExtractionId(savedExtraction);
+    if (
+      savedExtraction.pageVersion !== jobInput.page.version.number ||
+      currentExtractionId !== jobInput.expectedExtractionId
+    ) {
+      await saveJobIfCurrent(
+        'failed',
+        {
+          code: 'STALE_EXTRACTION',
+          message:
+            'Phase 3 extraction changed or became stale while the intelligence job was queued. Refresh and re-run Requirements Intelligence.',
+          retryable: true,
+        },
+        currentExtractionId,
+      );
+      return;
+    }
+
+    const output = await intelligenceService.analyseRequirements({
+      savedExtraction,
+      page: jobInput.page,
+      previousAnalysis,
+    });
+
+    const recordToSave: StoredRequirementsIntelligence = {
+      ...output.document,
+      analysisId: output.analysisId,
+      pageTitle: jobInput.page.title,
+      spaceId: jobInput.page.space.id,
+      isMock: output.isMock,
+      ...(output.usage ? { usage: output.usage } : {}),
+      batchCount: output.batchCount,
+      ...(output.previousAnalysisId
+        ? { previousAnalysisId: output.previousAnalysisId }
+        : {}),
+      validationSummary: output.validationSummary,
+    };
+
+    await intelligenceRepo.save(recordToSave);
+    await saveJobIfCurrent('completed', undefined, output.extractionId);
+  } catch (error) {
+    const intelligenceError = toIntelligenceError(error);
+    console.error('[AnalysisConsumer] Background intelligence analysis failed', {
+      jobRunId,
+      pageId,
+      code: intelligenceError.code,
+    });
+    await saveJobIfCurrent('failed', intelligenceError);
+  } finally {
+    await intelligenceRepo.deleteJobInput(jobRunId);
+  }
+}
+
+function toEngineeringSpecError(error: unknown): EngineeringSpecError {
+  if (error instanceof EngineeringSpecServiceError) {
+    return error.toEngineeringSpecError();
+  }
+  if (error instanceof EngineeringSpecStorageError) {
+    return error.toEngineeringSpecError();
+  }
+  if (error instanceof IntelligenceStorageError) {
+    return {
+      code:
+        error.code === 'ANALYSIS_NOT_FOUND' || error.code === 'FINDING_NOT_FOUND'
+          ? 'STALE_INTELLIGENCE'
+          : error.code,
+      message: error.message,
+      retryable: error.retryable,
+    };
+  }
+  if (error instanceof AnalysisStorageError) {
+    return error.toExtractionError();
+  }
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'toEngineeringSpecError' in error &&
+    typeof (error as { toEngineeringSpecError?: unknown })
+      .toEngineeringSpecError === 'function'
+  ) {
+    return (
+      error as { toEngineeringSpecError: () => EngineeringSpecError }
+    ).toEngineeringSpecError();
+  }
+  return {
+    code: 'UNKNOWN_ERROR',
+    message:
+      'An unexpected error occurred during background Engineering Specification generation. Any previously saved specification remains preserved.',
+    retryable: true,
+  };
+}
+
+export async function processEngineeringSpecJob(
+  payload: AnalysisQueuePayload,
+  deps: AnalysisConsumerDependencies = {},
+): Promise<void> {
+  const engSpecService =
+    deps.engineeringSpecService ?? engineeringSpecificationService;
+  const extractionRepo = deps.repository ?? analysisRepository;
+  const intelligenceRepo =
+    deps.intelligenceRepository ?? requirementsIntelligenceRepository;
+  const engSpecRepo =
+    deps.engineeringSpecRepository ?? engineeringSpecificationRepository;
+
+  const { jobRunId, pageId, pageVersion } = payload;
+  const extractionIdFromPayload = payload.extractionId ?? '';
+  const intelligenceIdFromPayload = payload.intelligenceAnalysisId ?? '';
+  const now = () => new Date().toISOString();
+
+  async function saveJobIfCurrent(
+    nextStatus: EngineeringSpecJobRecord['status'],
+    error?: EngineeringSpecError,
+    resolvedExtractionId?: string,
+    resolvedIntelligenceId?: string,
+  ): Promise<void> {
+    try {
+      const existingJob = await engSpecRepo.getJobByPageId(pageId);
+      if (existingJob && existingJob.jobRunId !== jobRunId) {
+        return;
+      }
+      await engSpecRepo.saveJob({
+        jobRunId,
+        pageId,
+        pageVersion,
+        extractionId:
+          resolvedExtractionId ??
+          existingJob?.extractionId ??
+          extractionIdFromPayload,
+        intelligenceAnalysisId:
+          resolvedIntelligenceId ??
+          existingJob?.intelligenceAnalysisId ??
+          intelligenceIdFromPayload,
+        status: nextStatus,
+        startedAt: existingJob?.startedAt ?? now(),
+        updatedAt: now(),
+        ...(error ? { error } : {}),
+      });
+    } catch (storageErr) {
+      console.error(
+        '[AnalysisConsumer] Failed to update engineering spec job status',
+        {
+          jobRunId,
+          pageId,
+          errorName:
+            storageErr instanceof Error ? storageErr.name : 'UnknownError',
+        },
+      );
+    }
+  }
+
+  try {
+    await saveJobIfCurrent('running');
+
+    const jobInput = await engSpecRepo.getJobInput(jobRunId);
+    if (!jobInput) {
+      await saveJobIfCurrent('failed', {
+        code: 'STORAGE_ERROR',
+        message:
+          'Queued engineering specification input snapshot could not be found in Forge storage. Please click Generate Engineering Specification again.',
+        retryable: true,
+      });
+      return;
+    }
+
+    const [savedExtraction, savedIntelligence, previousSpec] = await Promise.all([
+      extractionRepo.getByPageId(pageId),
+      intelligenceRepo.getLatestByPageId(pageId),
+      engSpecRepo.getLatestByPageId(pageId),
+    ]);
+
+    if (!savedExtraction) {
+      await saveJobIfCurrent('failed', {
+        code: 'EXTRACTION_REQUIRED',
+        message:
+          'No saved Phase 3 extraction was found. Complete Requirements Extraction before generating an Engineering Specification.',
+        retryable: false,
+      });
+      return;
+    }
+
+    const currentExtractionId = deriveExtractionId(savedExtraction);
+    if (
+      savedExtraction.pageVersion !== jobInput.page.version.number ||
+      currentExtractionId !== jobInput.expectedExtractionId
+    ) {
+      await saveJobIfCurrent(
+        'failed',
+        {
+          code: 'STALE_EXTRACTION',
+          message:
+            'Phase 3 extraction changed or became stale while generation was queued. Refresh and re-generate.',
+          retryable: true,
+        },
+        currentExtractionId,
+      );
+      return;
+    }
+
+    if (!savedIntelligence) {
+      await saveJobIfCurrent(
+        'failed',
+        {
+          code: 'INTELLIGENCE_REQUIRED',
+          message:
+            'No saved Phase 4 Requirements Intelligence was found. Complete Requirements Intelligence first.',
+          retryable: false,
+        },
+        currentExtractionId,
+      );
+      return;
+    }
+
+    if (
+      savedIntelligence.analysisId !== jobInput.expectedIntelligenceAnalysisId ||
+      savedIntelligence.source.extractionId !== currentExtractionId ||
+      savedIntelligence.source.pageVersion !== jobInput.page.version.number
+    ) {
+      await saveJobIfCurrent(
+        'failed',
+        {
+          code: 'STALE_INTELLIGENCE',
+          message:
+            'Phase 4 Requirements Intelligence changed or became stale while generation was queued. Refresh and re-generate.',
+          retryable: true,
+        },
+        currentExtractionId,
+        savedIntelligence.analysisId,
+      );
+      return;
+    }
+
+    const validReqIds = new Set(
+      savedExtraction.extraction.requirements.map((r) => r.id),
+    );
+    const validFindingIds = new Set(
+      savedIntelligence.findings.map((f) => f.id),
+    );
+
+    const carriedClarifications: EngineeringClarification[] = (
+      previousSpec?.clarifications ?? []
+    ).map((clr) => ({
+      ...clr,
+      relatedRequirementIds: clr.relatedRequirementIds.filter((id) =>
+        validReqIds.has(id),
+      ),
+      relatedFindingIds: clr.relatedFindingIds.filter((id) =>
+        validFindingIds.has(id),
+      ),
+      carriedOverFromSpecId:
+        clr.carriedOverFromSpecId ?? previousSpec?.specificationId,
+    }));
+
+    const output = await engSpecService.generateSpecification({
+      savedExtraction,
+      savedIntelligence,
+      page: jobInput.page,
+      clarifications: carriedClarifications,
+      previousSpecification: previousSpec,
+      acknowledgeUnresolvedRisks: jobInput.acknowledgeUnresolvedRisks,
+    });
+
+    const generatedAt = output.document.metadata.generatedAt;
+    const recordToSave: StoredEngineeringSpecification = {
+      specificationId: output.specificationId,
+      pageId: jobInput.page.id,
+      pageTitle: jobInput.page.title,
+      spaceId: jobInput.page.space.id,
+      pageVersion: jobInput.page.version.number,
+      extractionId: output.extractionId,
+      intelligenceAnalysisId: output.intelligenceAnalysisId,
+      schemaVersion: output.document.schemaVersion,
+      originalSpecification: output.document,
+      editedSpecification: structuredClone(output.document),
+      itemEdits: [],
+      recommendationDecisions: [],
+      clarifications: carriedClarifications,
+      review: {
+        status: 'draft',
+        lastModifiedAt: generatedAt,
+      },
+      provider: output.provider,
+      model: output.model,
+      isMock: output.isMock,
+      generatedAt,
+      lastUpdatedAt: generatedAt,
+      ...(output.usage ? { usage: output.usage } : {}),
+      batchCount: output.batchCount,
+      ...(output.previousSpecificationId
+        ? { previousSpecificationId: output.previousSpecificationId }
+        : {}),
+      acknowledgedUnresolvedRisks: output.acknowledgedUnresolvedRisks,
+      validationSummary: output.validationSummary,
+    };
+
+    await engSpecRepo.save(recordToSave);
+    await saveJobIfCurrent(
+      'completed',
+      undefined,
+      output.extractionId,
+      output.intelligenceAnalysisId,
+    );
+  } catch (error) {
+    const specError = toEngineeringSpecError(error);
+    console.error(
+      '[AnalysisConsumer] Background engineering specification generation failed',
+      {
+        jobRunId,
+        pageId,
+        code: specError.code,
+        errorName: error instanceof Error ? error.name : typeof error,
+      },
+    );
+    await saveJobIfCurrent('failed', specError);
+  } finally {
+    await engSpecRepo.deleteJobInput(jobRunId);
+  }
+}
+
+export async function processAnalysisJob(
+  payload: AnalysisQueuePayload,
+  deps: AnalysisConsumerDependencies = {},
+): Promise<void> {
+  if (payload.jobType === 'intelligence') {
+    await processIntelligenceJob(payload, deps);
+    return;
+  }
+  if (payload.jobType === 'engineering_spec') {
+    await processEngineeringSpecJob(payload, deps);
+    return;
+  }
+
+  const extractionService =
+    deps.extractionService ?? requirementsExtractionService;
+  const repository = deps.repository ?? analysisRepository;
+
+  const { jobRunId, pageId, pageVersion } = payload;
+  const now = () => new Date().toISOString();
+
+  async function saveJobIfCurrent(
+    nextStatus: AnalysisJobRecord['status'],
+    error?: ExtractionError,
+  ): Promise<void> {
+    try {
+      const existingJob = await repository.getJobByPageId(pageId);
+      if (existingJob && existingJob.jobRunId !== jobRunId) {
+        // A newer analysis job superseded this one.
+        return;
+      }
+      await repository.saveJob({
+        jobRunId,
+        pageId,
+        pageVersion,
+        status: nextStatus,
+        startedAt: existingJob?.startedAt ?? now(),
+        updatedAt: now(),
+        ...(error ? { error } : {}),
+      });
+    } catch (storageErr) {
+      console.error('[AnalysisConsumer] Failed to update job status', {
+        jobRunId,
+        pageId,
+        errorName: storageErr instanceof Error ? storageErr.name : 'UnknownError',
+      });
+    }
+  }
+
+  try {
+    await saveJobIfCurrent('running');
+
+    const page = await repository.getJobInput(jobRunId);
+    if (!page) {
+      await saveJobIfCurrent('failed', {
+        code: 'STORAGE_ERROR',
+        message:
+          'Queued PRD snapshot could not be found in Forge storage. Please click Analyse PRD to try again.',
+        retryable: true,
+      });
+      return;
+    }
+
+    const output = await extractionService.extractFromPage(page);
+
+    const recordToSave: StoredPrdAnalysis = {
+      pageId: page.id,
+      pageTitle: page.title,
+      spaceId: page.space.id,
+      pageVersion: page.version.number,
+      schemaVersion: output.extraction.schemaVersion,
+      extraction: output.extraction,
+      provider: output.provider,
+      model: output.model,
+      analyzedAt: output.analyzedAt,
+      isMock: output.isMock,
+      ...(output.usage ? { usage: output.usage } : {}),
+      chunkCount: output.chunkCount,
+    };
+
+    await repository.save(recordToSave);
+    await saveJobIfCurrent('completed');
+  } catch (error) {
+    const extractionError = toExtractionError(error);
+    console.error('[AnalysisConsumer] Background analysis failed', {
+      jobRunId,
+      pageId,
+      code: extractionError.code,
+    });
+    await saveJobIfCurrent('failed', extractionError);
+  } finally {
+    await repository.deleteJobInput(jobRunId);
+  }
+}
+
+export async function analysisConsumerHandler(
+  event: AsyncEvent<AnalysisQueuePayload>,
+): Promise<void> {
+  const body = event?.body;
+  if (
+    !body ||
+    typeof body.jobRunId !== 'string' ||
+    typeof body.pageId !== 'string' ||
+    typeof body.pageVersion !== 'number'
+  ) {
+    console.error('[AnalysisConsumer] Received malformed queue event payload');
+    return;
+  }
+
+  await processAnalysisJob(body);
+}

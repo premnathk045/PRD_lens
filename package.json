@@ -1,0 +1,37 @@
+{
+  "name": "prd-lenses",
+  "version": "0.1.0",
+  "description": "PRD Lenses — AI-powered Atlassian Forge application to transform Confluence PRDs into actionable, team-specific specifications.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:frontend": "vite",
+    "build:frontend": "vite build",
+    "build": "npm run typecheck && npm run build:frontend",
+    "typecheck": "npm run typecheck:backend && npm run typecheck:frontend",
+    "typecheck:backend": "tsc -p tsconfig.backend.json --noEmit",
+    "typecheck:frontend": "tsc -p tsconfig.frontend.json --noEmit",
+    "test": "tsc -p tsconfig.test.json && node -e \"require('node:fs').writeFileSync('build/tests/package.json', JSON.stringify({type:'commonjs'}))\" && node --test build/tests/tests/*.test.js",
+    "validate:manifest": "node scripts/validate-manifest.mjs"
+  },
+  "dependencies": {
+    "@atlaskit/css-reset": "^8.4.10",
+    "@atlaskit/tokens": "^20.15.1",
+    "@forge/api": "^8.6.0",
+    "@forge/bridge": "^7.5.0",
+    "@forge/events": "^3.0.12",
+    "@forge/kvs": "^2.1.4",
+    "@forge/resolver": "^2.0.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^5.8.3",
+    "vite": "^8.4.2"
+  }
+}

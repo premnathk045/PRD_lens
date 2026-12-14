@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "composite": true,
+    "outDir": "./build/tests",
+    "rootDir": "."
+  },
+  "include": [
+    "tests/**/*.ts",
+    "src/index.ts",
+    "src/backend/**/*.ts",
+    "src/shared/**/*.ts",
+    "src/frontend/**/*.ts",
+    "src/frontend/**/*.tsx"
+  ]
+}

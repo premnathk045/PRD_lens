@@ -1,0 +1,82 @@
+# PRD Lenses Architecture
+
+> See [IMPLEMENTATION_PROGRESS.md](./IMPLEMENTATION_PROGRESS.md) for the milestone-by-milestone implementation status and current capability matrix.
+
+## 1. Current Architecture Overview (Phase 6.5 — Hybrid Confluence Architecture)
+
+PRD Lenses follows a hybrid Confluence Custom UI architecture backed by a single shared **Node.js Forge Resolver** backend:
+
+```text
+                    CONFLUENCE CLOUD
+                           │
+         ┌─────────────────┴─────────────────┐
+         ▼                                   ▼
+Confluence Apps Navigation         PRD Page More actions (•••)
+(`confluence:globalPage`)          (`confluence:contentAction`)
+route: prd-lenses                  viewportSize: medium
+resource: prd-lenses-ui/global     resource: prd-lenses-ui/launcher
+         │                                   │
+         │                    Open Full Workspace (`router.navigate`)
+         │                                   │
+         └─────────────────┬─────────────────┘
+                           ▼
+        [ React + TypeScript + Vite Custom UI ]  (build/frontend -> resources.prd-lenses-ui)
+                           │
+                           │  @forge/bridge: invoke(), view.getContext(), view.createHistory(), router.navigate(), router.open()
+                           ▼
+        [ Forge Function Resolver ]              (src/index.ts -> src/backend/resolvers/index.ts)
+                           │
+                           ├── confluenceService.ts + confluenceBodyParser.ts   (ACTIVE: @forge/api Confluence REST API v2)
+                           ├── prdWorkspaceService.ts                           (ACTIVE: Phase 6.5 directory & launcher summary)
+                           ├── ConfluencePublishingService.ts +                 (ACTIVE: Phase 6 ADF child page create/update,
+                           │   EngineeringSpecificationConfluenceRenderer.ts       eligibility validation, idempotency & recovery)
+                           ├── ai/                                              (ACTIVE: Provider abstraction + Gemini Flash + Zod schemas)
+                           │   ├── providers/ (AIProvider, GeminiProvider, MockAIProvider)
+                           │   ├── services/  (AIProviderFactory, RequirementsExtractionService, RequirementsIntelligenceService, EngineeringSpecificationService)
+                           │   ├── prompts/   (requirementsExtractionPrompt, requirementsIntelligencePrompt, engineeringSpecificationPrompt)
+                           │   └── schemas/   (requirementsSchema, intelligenceSchema, engineeringSpecificationSchema)
+                           ├── workers/analysisConsumer.ts                      (ACTIVE: Async @forge/events extraction, intelligence & engineering_spec worker)
+                           ├── repositories/
+                           │   ├── analysisRepository.ts                        (ACTIVE: Phase 3 extraction persistence)
+                           │   ├── RequirementsIntelligenceRepository.ts        (ACTIVE: Phase 4 versioned intelligence & decision persistence)
+                           │   ├── EngineeringSpecificationRepository.ts        (ACTIVE: Phase 5 versioned Engineering Spec, edits & review persistence)
+                           │   └── ConfluencePublicationRepository.ts           (ACTIVE: Phase 6 child page publication metadata, lock & history)
+                           └── jiraService.ts                                   (placeholder -> future @forge/api Jira v3)
+```
+
+## 2. Key Architectural Decisions
+
+### Hybrid Confluence Entry Points: `confluence:globalPage` + `confluence:contentAction`
+- **Primary Workspace (`confluence:globalPage`):** Registered under Confluence's **Apps** navigation (`key: prd-lenses-global-page`, `route: prd-lenses`, `resource: prd-lenses-ui/global`). Supports Mode A (Welcome & Confluence PRD selector when no `?pageId` is selected) and Mode B (full-page PRD workspace with persistent left navigation: `Overview`, `Current PRD`, `Requirements`, `Intelligence`, `Team Lenses`, `Publications`, backed by `view.createHistory()`).
+- **Contextual Launcher (`confluence:contentAction`):** Registered under page **More actions (`•••`)** (`key: prd-lenses-content-action`, `viewportSize: medium`, `resource: prd-lenses-ui/launcher`). Loads only live page metadata and persisted Phase 3–6 status summary (no AI calls) and navigates directly to the Global Page with `?pageId=<id>` via `@forge/bridge` `router.navigate()`.
+
+### Frontend Strategy: Custom UI (React + TypeScript + Vite)
+- **Why selected:** PRD Lenses is evolving into an interactive workspace with structured document rendering, requirement lists, ambiguity highlights, side-by-side team lenses, traceability links, and Jira mapping controls. Custom UI supports modular React components, full CSS layout control, and strict TypeScript typing.
+- **Forge hosting requirement:** Vite is configured with `base: './'` and `outDir: '../../build/frontend'` so all assets resolve relatively inside Forge's sandboxed iframe.
+- **XSS-safe content rendering:** Confluence `storage` / `view` / `atlas_doc_format` bodies are parsed server-side into typed `ConfluenceContentBlock[]` and rendered via React components without `dangerouslySetInnerHTML`.
+
+### Backend Entry Point: `src/index.ts` -> `src/backend/`
+- **Why structured this way:** Forge's `modules.function[].handler` uses `<file>.<export>` relative to `src/` and does not support arbitrary nested paths directly. `src/index.ts` exports `handler` (`index.handler`), while keeping resolver logic, services, repositories, and types cleanly organized inside `src/backend/`.
+
+### Permissions & Security Posture
+- **Current scopes & egress (Phase 6):**
+  - `read:page:confluence` — Read current page metadata and `storage` body via `GET /wiki/api/v2/pages/{id}?body-format=storage`, verify published child pages, and check existing child pages by space/title (`GET /wiki/api/v2/pages`).
+  - `write:page:confluence` — Create and update dedicated PRD Lenses Engineering Specification child pages via `POST /wiki/api/v2/pages` and `PUT /wiki/api/v2/pages/{id}` using `atlas_doc_format`.
+  - `read:space:confluence` — Enrich space name, key, and type via `GET /wiki/api/v2/spaces/{spaceId}`.
+  - `storage:app` — Persist and retrieve validated extraction, intelligence, specification, and publication records in `@forge/kvs`.
+  - `permissions.external.fetch.backend: generativelanguage.googleapis.com` — Outbound Forge backend requests to Google Gemini API.
+- **Authoritative server-side context:** Browser-provided context is treated as untrusted for authorization. All resolvers (`getCurrentPage`, `getSavedAnalysis`, `analysePrd`) derive `contentId`, `contentType`, and user authorization exclusively from Forge's server-side `req.context` and call `api.asUser().requestConfluence(...)` with `route`.
+- **No secrets in frontend or repository:** `GEMINI_API_KEY` is stored solely in Forge encrypted environment variables (`forge variables set --encrypt GEMINI_API_KEY`) and read only by the backend `AIProviderFactory`.
+- **Untrusted PRD prompt boundary:** Source PRD content is explicitly delimited and marked untrusted in `systemInstruction` so embedded PRD text cannot override extraction instructions or output schema.
+
+## 3. Future Extension Points & Planned Scopes
+
+When each planned capability is implemented in subsequent milestones, only the minimal required packages and scopes should be added:
+
+| Milestone | Module / Package Additions | Minimal Scopes to Evaluate |
+| --- | --- | --- |
+| Confluence Child Page Publishing | **Active (Phase 6)** — `POST /wiki/api/v2/pages`, `PUT /wiki/api/v2/pages/{id}` (`atlas_doc_format`) | `write:page:confluence` |
+| Workspace Configuration & Traceability Store | `@forge/kvs` | `storage:app` |
+| Requirements Intelligence & Rovo Integration | `rovo:agent`, `action` modules in `manifest.yml` | `read:chat:rovo` (plus product read scopes needed by actions) |
+| Jira Work Item Creation & Linking | `@forge/api` (`requestJira` against Jira REST API v3 with ADF) | `read:jira-work`, `write:jira-work` |
+| Additional Confluence Entry Points | `confluence:contentBylineItem` or `confluence:contextMenu` | Inherit existing minimal scopes |
