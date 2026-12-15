@@ -9,6 +9,7 @@ import type {
   ConfluencePublicationError,
   ConfluencePublicationRecord,
   ConfluencePublicationStatus,
+  GetEngineeringPublicationStatusResult,
   PublishingEligibilityResult,
   StoredEngineeringSpecification,
 } from '../types';
@@ -19,6 +20,8 @@ export interface UseEngineeringPublicationOptions {
   isGlobalMode?: boolean;
   targetPageId?: string | null;
   onPageSynced: (page: ConfluencePageData) => void;
+  disableAutoFetch?: boolean;
+  preloaded?: GetEngineeringPublicationStatusResult | null;
 }
 
 export interface UseEngineeringPublicationResult {
@@ -45,7 +48,10 @@ export function useEngineeringPublication({
   isGlobalMode = false,
   targetPageId = null,
   onPageSynced,
+  disableAutoFetch = false,
+  preloaded,
 }: UseEngineeringPublicationOptions): UseEngineeringPublicationResult {
+  const hydratedSigRef = useRef<string | null>(null);
   const [publication, setPublication] =
     useState<ConfluencePublicationRecord | null>(null);
   const [effectiveStatus, setEffectiveStatus] =
@@ -118,8 +124,38 @@ export function useEngineeringPublication({
   }, [isGlobalMode, page?.id, targetPageId]);
 
   useEffect(() => {
+    if (!preloaded) {
+      return;
+    }
+    hydratedSigRef.current = `${page?.id ?? ''}|${page?.version.number ?? ''}|${specification?.specificationId ?? ''}|${specification?.lastUpdatedAt ?? ''}|${specification?.review.status ?? ''}`;
+    if (preloaded.ok) {
+      setPublication(preloaded.publication);
+      setEffectiveStatus(preloaded.effectiveStatus);
+      setEligibility(preloaded.eligibility);
+      setRecoveredFromConfluence(Boolean(preloaded.recoveredFromConfluence));
+      setError(null);
+    } else {
+      if (preloaded.publication) {
+        setPublication(preloaded.publication);
+      }
+      if (preloaded.error.code !== 'MISSING_PAGE_CONTEXT') {
+        setError(preloaded.error);
+      }
+    }
+    setIsLoadingStatus(false);
+  }, [preloaded]);
+
+  useEffect(() => {
+    const sig = `${page?.id ?? ''}|${page?.version.number ?? ''}|${specification?.specificationId ?? ''}|${specification?.lastUpdatedAt ?? ''}|${specification?.review.status ?? ''}`;
+    if (disableAutoFetch) {
+      if (hydratedSigRef.current === null || sig === hydratedSigRef.current) {
+        return;
+      }
+      hydratedSigRef.current = sig;
+    }
     void refreshStatus();
   }, [
+    disableAutoFetch,
     refreshStatus,
     page?.id,
     page?.version.number,

@@ -45,6 +45,7 @@ export interface JiraProjectService {
     page: ConfluencePageData,
     context: ConfluencePageContext | null,
     resolverContext?: ForgeResolverContext,
+    preloaded?: { association?: StoredJiraProjectAssociation | null },
   ): Promise<GetJiraConnectionStatusResult>;
   discoverProjects(
     page: ConfluencePageData,
@@ -457,10 +458,13 @@ export function createJiraProjectService(
   }
 
   return {
-    async getConnectionStatus(page, context, resolverContext) {
+    async getConnectionStatus(page, context, resolverContext, preloaded) {
       let association: StoredJiraProjectAssociation | null = null;
       try {
-        association = await projectRepo.getByPageId(page.id);
+        association =
+          preloaded && 'association' in preloaded
+            ? (preloaded.association ?? null)
+            : await projectRepo.getByPageId(page.id);
       } catch (error) {
         return {
           ok: false,

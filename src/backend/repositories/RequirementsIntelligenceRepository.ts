@@ -1,4 +1,5 @@
 import kvs from '@forge/kvs';
+import { createPrdMetadataRepository } from './PrdMetadataRepository';
 import { validateStoredRequirementsIntelligence } from '../ai/schemas/intelligenceSchema';
 import type {
   ConfluencePageData,
@@ -200,6 +201,7 @@ export function buildHistoryEntry(
 export function createRequirementsIntelligenceRepository(
   kvsClient: KvsClient = defaultKvsClient,
 ): RequirementsIntelligenceRepository {
+  const metaRepo = createPrdMetadataRepository(kvsClient);
   async function readStoredRecord(
     key: string,
   ): Promise<StoredRequirementsIntelligence | null> {
@@ -340,6 +342,11 @@ export function createRequirementsIntelligenceRepository(
         );
       }
 
+      await metaRepo.upsertPatch(pageId, {
+        findingCount: analysis.analysisSummary.totalFindings,
+        intelligenceGeneratedAt: analysis.generatedAt,
+      });
+
       for (const oldEntry of evicted) {
         try {
           await kvsClient.delete(
@@ -462,6 +469,13 @@ export function createRequirementsIntelligenceRepository(
           'Unable to persist finding decision in Forge storage.',
           true,
         );
+      }
+
+      if (!latestRecord || latestRecord.analysisId === analysisId) {
+        await metaRepo.upsertPatch(pageId, {
+          findingCount: updatedRecord.analysisSummary.totalFindings,
+          intelligenceGeneratedAt: updatedRecord.generatedAt,
+        });
       }
 
       return {

@@ -36,6 +36,7 @@ import {
   type RequirementsIntelligenceRepository,
 } from '../repositories/RequirementsIntelligenceRepository';
 import type {
+  ConfluencePageContext,
   ConfluencePageData,
   ConfluencePublicationError,
   ConfluencePublicationErrorCode,
@@ -95,10 +96,25 @@ export interface ConfluencePublishingDependencies {
   renderer?: EngineeringSpecificationConfluenceRenderer;
 }
 
+export interface PreloadedPublicationInputs {
+  page?: ConfluencePageData;
+  context?: ConfluencePageContext;
+  savedExtraction?: StoredPrdAnalysis | null;
+  savedIntelligence?: StoredRequirementsIntelligence | null;
+  rawSpec?:
+    | StoredEngineeringSpecification
+    | StoredDesignSpecification
+    | StoredQaSpecification
+    | null;
+  existingPublication?: ConfluencePublicationRecord | null;
+  activeLock?: Awaited<ReturnType<ConfluencePublicationRepository['getActiveLock']>>;
+}
+
 export interface ConfluencePublishingService {
   getPublicationStatus(
     resolverContext?: ForgeResolverContext,
     lens?: TeamLensId,
+    preloaded?: PreloadedPublicationInputs,
   ): Promise<GetEngineeringPublicationStatusResult>;
   publish(
     resolverContext?: ForgeResolverContext,
@@ -545,12 +561,21 @@ export function createConfluencePublishingService(
     lens: TeamLensId,
   ): Promise<PublishableLensSpecification | null> {
     if (lens === 'engineering') {
-      return wrapPublishableSpec('engineering', await engSpecRepo.getLatestByPageId(pageId));
+      return wrapPublishableSpec(
+        'engineering',
+        await engSpecRepo.getLatestByPageId(pageId, { includeOriginal: false }),
+      );
     }
     if (lens === 'design') {
-      return wrapPublishableSpec('design', await designSpecRepo.getLatestByPageId(pageId));
+      return wrapPublishableSpec(
+        'design',
+        await designSpecRepo.getLatestByPageId(pageId, { includeOriginal: false }),
+      );
     }
-    return wrapPublishableSpec('qa', await qaSpecRepo.getLatestByPageId(pageId));
+    return wrapPublishableSpec(
+      'qa',
+      await qaSpecRepo.getLatestByPageId(pageId, { includeOriginal: false }),
+    );
   }
 
   function validateLensSpec(spec: PublishableLensSpecification): boolean {
@@ -1181,8 +1206,12 @@ export function createConfluencePublishingService(
     async getPublicationStatus(
       resolverContext?: ForgeResolverContext,
       lens: TeamLensId = 'engineering',
+      preloaded?: PreloadedPublicationInputs,
     ): Promise<GetEngineeringPublicationStatusResult> {
-      const pageResult = await confluence.getCurrentPage(resolverContext);
+      const pageResult =
+        preloaded?.page && preloaded?.context
+          ? { page: preloaded.page, context: preloaded.context }
+          : await confluence.getCurrentPage(resolverContext);
       if ('error' in pageResult) {
         const contextPageId = pageResult.context?.contentId;
         let existingPub: ConfluencePublicationRecord | null = null;
@@ -1208,7 +1237,7 @@ export function createConfluencePublishingService(
       let savedIntelligence: StoredRequirementsIntelligence | null = null;
       let savedSpec: PublishableLensSpecification | null = null;
       let existingPublication: ConfluencePublicationRecord | null = null;
-      let activeLock = null;
+      let activeLock: Awaited<ReturnType<ConfluencePublicationRepository['getActiveLock']>> = null;
 
       try {
         [
@@ -1218,11 +1247,23 @@ export function createConfluencePublishingService(
           existingPublication,
           activeLock,
         ] = await Promise.all([
-          extractionRepo.getByPageId(page.id),
-          intelligenceRepo.getLatestByPageId(page.id),
-          loadLensSpec(page.id, lens),
-          pubRepo.getByPageId(page.id, lens),
-          pubRepo.getActiveLock(page.id, lens),
+          preloaded && 'savedExtraction' in preloaded
+            ? Promise.resolve(preloaded.savedExtraction ?? null)
+            : extractionRepo.getByPageId(page.id),
+          preloaded && 'savedIntelligence' in preloaded
+            ? Promise.resolve(preloaded.savedIntelligence ?? null)
+            : intelligenceRepo.getLatestByPageId(page.id),
+          preloaded && 'rawSpec' in preloaded
+            ? Promise.resolve(
+                wrapPublishableSpec(lens, (preloaded.rawSpec ?? null) as never),
+              )
+            : loadLensSpec(page.id, lens),
+          preloaded && 'existingPublication' in preloaded
+            ? Promise.resolve(preloaded.existingPublication ?? null)
+            : pubRepo.getByPageId(page.id, lens),
+          preloaded && 'activeLock' in preloaded
+            ? Promise.resolve(preloaded.activeLock ?? null)
+            : pubRepo.getActiveLock(page.id, lens),
         ]);
       } catch (error) {
         return {

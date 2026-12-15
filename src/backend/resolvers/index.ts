@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { getWorkspaceBundle } from '../services/workspaceBundleService';
 import { Queue } from '@forge/events';
 import { makeResolver } from '@forge/resolver';
 import {
@@ -125,6 +126,7 @@ import {
   resolveGenerateQaSpec,
   resolveGetDesignSpecVersion,
   resolveGetQaSpecVersion,
+  resolveLensOriginalSpecification,
   resolveQaSpecStatus,
   resolveResolveDesignOpenQuestion,
   resolveResolveQaOpenQuestion,
@@ -184,6 +186,7 @@ export {
   resolveGenerateQaSpec,
   resolveGetDesignSpecVersion,
   resolveGetQaSpecVersion,
+  resolveLensOriginalSpecification,
   resolveQaSpecStatus,
   resolveResolveDesignOpenQuestion,
   resolveResolveQaOpenQuestion,
@@ -758,32 +761,39 @@ export async function resolveAnalysisStatus(
   const pageId = page.id;
 
   try {
-    const [job, savedAnalysis] = await Promise.all([
-      repository.getJobByPageId(pageId),
-      repository.getByPageId(pageId),
-    ]);
+    const job = await repository.getJobByPageId(pageId);
 
-    if (job && isJobActive(job) && isJobTimedOut(job)) {
-      const timedOutJob: AnalysisJobRecord = {
-        ...job,
-        status: 'failed',
-        updatedAt: new Date().toISOString(),
-        error: {
-          code: 'AI_TIMEOUT',
-          message:
-            'The background PRD analysis timed out before completing. Any previously saved analysis remains preserved—please try again.',
-          retryable: true,
-        },
-      };
-      await repository.saveJob(timedOutJob);
+    if (job && (job.status === 'pending' || job.status === 'running')) {
+      if (isJobTimedOut(job)) {
+        const timedOutJob: AnalysisJobRecord = {
+          ...job,
+          status: 'failed',
+          updatedAt: new Date().toISOString(),
+          error: {
+            code: 'AI_TIMEOUT',
+            message:
+              'The background PRD analysis timed out before completing. Any previously saved analysis remains preserved—please try again.',
+            retryable: true,
+          },
+        };
+        await repository.saveJob(timedOutJob);
+        const savedAnalysis = await repository.getByPageId(pageId);
+        return {
+          ok: true,
+          job: timedOutJob,
+          savedAnalysis,
+          context,
+        };
+      }
       return {
         ok: true,
-        job: timedOutJob,
-        savedAnalysis,
+        job,
+        savedAnalysis: null,
         context,
       };
     }
 
+    const savedAnalysis = await repository.getByPageId(pageId);
     return {
       ok: true,
       job,
@@ -1210,33 +1220,47 @@ export async function resolveIntelligenceStatus(
   const { page, context } = pageResult;
 
   try {
-    const [job, savedIntelligence, history] = await Promise.all([
-      intelligenceRepo.getJobByPageId(page.id),
-      intelligenceRepo.getLatestByPageId(page.id),
-      intelligenceRepo.getHistoryByPageId(page.id),
-    ]);
+    const job = await intelligenceRepo.getJobByPageId(page.id);
 
-    if (job && isJobActive(job) && isJobTimedOut(job)) {
-      const timedOutJob: IntelligenceJobRecord = {
-        ...job,
-        status: 'failed',
-        updatedAt: new Date().toISOString(),
-        error: {
-          code: 'AI_TIMEOUT',
-          message:
-            'The background requirements intelligence analysis timed out before completing. Any previously saved analysis remains preserved—please try again.',
-          retryable: true,
-        },
-      };
-      await intelligenceRepo.saveJob(timedOutJob);
+    if (job && (job.status === 'pending' || job.status === 'running')) {
+      if (isJobTimedOut(job)) {
+        const timedOutJob: IntelligenceJobRecord = {
+          ...job,
+          status: 'failed',
+          updatedAt: new Date().toISOString(),
+          error: {
+            code: 'AI_TIMEOUT',
+            message:
+              'The background requirements intelligence analysis timed out before completing. Any previously saved analysis remains preserved—please try again.',
+            retryable: true,
+          },
+        };
+        await intelligenceRepo.saveJob(timedOutJob);
+        const [savedIntelligence, history] = await Promise.all([
+          intelligenceRepo.getLatestByPageId(page.id),
+          intelligenceRepo.getHistoryByPageId(page.id),
+        ]);
+        return {
+          ok: true,
+          job: timedOutJob,
+          savedIntelligence,
+          history,
+          context,
+        };
+      }
       return {
         ok: true,
-        job: timedOutJob,
-        savedIntelligence,
-        history,
+        job,
+        savedIntelligence: null,
+        history: [],
         context,
       };
     }
+
+    const [savedIntelligence, history] = await Promise.all([
+      intelligenceRepo.getLatestByPageId(page.id),
+      intelligenceRepo.getHistoryByPageId(page.id),
+    ]);
 
     return {
       ok: true,
@@ -1501,7 +1525,7 @@ export async function resolveSavedEngineeringSpec(
     ] = await Promise.all([
       extractionRepo.getByPageId(page.id),
       intelligenceRepo.getLatestByPageId(page.id),
-      engSpecRepo.getLatestByPageId(page.id),
+      engSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }),
       engSpecRepo.getHistoryByPageId(page.id),
       engSpecRepo.getJobByPageId(page.id),
     ]);
@@ -1572,7 +1596,7 @@ export async function resolveGenerateEngineeringSpec(
     if (contextPageId) {
       try {
         [savedSpecification, history] = await Promise.all([
-          engSpecRepo.getLatestByPageId(contextPageId),
+          engSpecRepo.getLatestByPageId(contextPageId, { includeOriginal: false }),
           engSpecRepo.getHistoryByPageId(contextPageId),
         ]);
       } catch {
@@ -1608,7 +1632,7 @@ export async function resolveGenerateEngineeringSpec(
     ] = await Promise.all([
       extractionRepo.getByPageId(page.id),
       intelligenceRepo.getLatestByPageId(page.id),
-      engSpecRepo.getLatestByPageId(page.id),
+      engSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }),
       engSpecRepo.getHistoryByPageId(page.id),
       engSpecRepo.getJobByPageId(page.id),
     ]);
@@ -1907,33 +1931,47 @@ export async function resolveEngineeringSpecStatus(
   const { page, context } = pageResult;
 
   try {
-    const [job, savedSpecification, history] = await Promise.all([
-      engSpecRepo.getJobByPageId(page.id),
-      engSpecRepo.getLatestByPageId(page.id),
-      engSpecRepo.getHistoryByPageId(page.id),
-    ]);
+    const job = await engSpecRepo.getJobByPageId(page.id);
 
-    if (job && isJobActive(job) && isJobTimedOut(job)) {
-      const timedOutJob: EngineeringSpecJobRecord = {
-        ...job,
-        status: 'failed',
-        updatedAt: new Date().toISOString(),
-        error: {
-          code: 'AI_TIMEOUT',
-          message:
-            'Engineering Specification generation timed out before completing. Any previously saved specification remains preserved.',
-          retryable: true,
-        },
-      };
-      await engSpecRepo.saveJob(timedOutJob);
+    if (job && (job.status === 'pending' || job.status === 'running')) {
+      if (isJobTimedOut(job)) {
+        const timedOutJob: EngineeringSpecJobRecord = {
+          ...job,
+          status: 'failed',
+          updatedAt: new Date().toISOString(),
+          error: {
+            code: 'AI_TIMEOUT',
+            message:
+              'Engineering Specification generation timed out before completing. Any previously saved specification remains preserved.',
+            retryable: true,
+          },
+        };
+        await engSpecRepo.saveJob(timedOutJob);
+        const [savedSpecification, history] = await Promise.all([
+          engSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }),
+          engSpecRepo.getHistoryByPageId(page.id),
+        ]);
+        return {
+          ok: true,
+          job: timedOutJob,
+          savedSpecification,
+          history,
+          context,
+        };
+      }
       return {
         ok: true,
-        job: timedOutJob,
-        savedSpecification,
-        history,
+        job,
+        savedSpecification: null,
+        history: [],
         context,
       };
     }
+
+    const [savedSpecification, history] = await Promise.all([
+      engSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }),
+      engSpecRepo.getHistoryByPageId(page.id),
+    ]);
 
     return {
       ok: true,
@@ -2554,6 +2592,14 @@ export async function resolveListSelectablePrds(
 
 export const handler = makeResolver<PrdLensesResolverDefs>({
   healthCheck: () => buildHealthStatus(),
+  getWorkspaceBundle: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return getWorkspaceBundle(context, req.payload);
+  },
+  getLensOriginalSpecification: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveLensOriginalSpecification(context, req.payload);
+  },
   getWorkspaceOverview: (req) => {
     const context = req.context as ForgeResolverContext | undefined;
     return buildWorkspaceOverview(context);

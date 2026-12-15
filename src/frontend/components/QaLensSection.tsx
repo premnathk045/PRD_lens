@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import type { CurrentPageStatus } from '../hooks/useCurrentPage';
+import { useLazyOriginalSpec } from '../hooks/useLazyOriginalSpec';
 import type {
   ClarificationApprovalStatus,
   ConfluencePageData,
@@ -282,6 +283,14 @@ export const QaLensSection: React.FC<QaLensSectionProps> = ({
   const [rawJsonMode, setRawJsonMode] = useState<'edited' | 'original'>(
     'edited',
   );
+  const { originalSpecification, isLoadingOriginal, originalError } =
+    useLazyOriginalSpec({
+      lens: 'qa',
+      pageId: page?.id,
+      specificationId: specification?.specificationId,
+      inlineOriginal: specification?.originalSpecification,
+      isRequested: showRawJson && rawJsonMode === 'original',
+    });
   const [expandedMap, setExpandedMap] = useState<Record<BlockId, boolean>>(
     () =>
       Object.fromEntries(ALL_BLOCK_IDS.map((id) => [id, true])) as Record<
@@ -1206,13 +1215,13 @@ export const QaLensSection: React.FC<QaLensSectionProps> = ({
                 </AdsButton>
               </div>
               <pre className="ads-code-block">
-                {JSON.stringify(
-                  rawJsonMode === 'edited'
-                    ? specification.editedSpecification
-                    : specification.originalSpecification,
-                  null,
-                  2,
-                )}
+                {rawJsonMode === 'edited'
+                  ? JSON.stringify(specification.editedSpecification, null, 2)
+                  : isLoadingOriginal
+                    ? 'Loading Original AI Baseline…'
+                    : originalError
+                      ? originalError
+                      : JSON.stringify(originalSpecification ?? null, null, 2)}
               </pre>
             </div>
           )}

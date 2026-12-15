@@ -1,4 +1,5 @@
 import kvs from '@forge/kvs';
+import { createPrdMetadataRepository } from './PrdMetadataRepository';
 import {
   applyEditsToSpecificationDocument,
   validateStoredEngineeringSpecification,
@@ -85,11 +86,17 @@ export class EngineeringSpecStorageError extends Error {
 export interface EngineeringSpecificationRepository {
   getLatestByPageId(
     pageId: string,
+    options?: { includeOriginal?: boolean },
   ): Promise<StoredEngineeringSpecification | null>;
   getVersion(
     pageId: string,
     specificationId: string,
+    options?: { includeOriginal?: boolean },
   ): Promise<StoredEngineeringSpecification | null>;
+  getOriginalSpecification?(
+    pageId: string,
+    specificationId: string,
+  ): Promise<EngineeringSpecificationDocument | null>;
   getHistoryByPageId(pageId: string): Promise<EngineeringSpecHistoryEntry[]>;
   save(
     spec: StoredEngineeringSpecification,
@@ -312,8 +319,10 @@ function isEligibleRecommendationItem(
 export function createEngineeringSpecificationRepository(
   kvsClient: KvsClient = defaultKvsClient,
 ): EngineeringSpecificationRepository {
+  const metaRepo = createPrdMetadataRepository(kvsClient);
   async function readStoredRecord(
     key: string,
+    includeOriginal = true,
   ): Promise<StoredEngineeringSpecification | null> {
     let raw: unknown;
     try {
@@ -336,31 +345,40 @@ export function createEngineeringSpecificationRepository(
     }
 
     let hydrated: unknown = raw;
+    let offloadedWithoutOriginal = false;
     if (isOffloadedEnvelope(raw)) {
-      let originalSpec: unknown;
-      try {
-        originalSpec = await kvsClient.get<EngineeringSpecificationDocument>(
-          raw.originalKey,
-        );
-      } catch (error) {
-        console.error(
-          '[EngineeringSpecificationRepository] Failed to read companion original specification from Forge KVS',
-          {
-            errorName: error instanceof Error ? error.name : 'UnknownError',
-          },
-        );
-        throw new EngineeringSpecStorageError(
-          'Unable to read original engineering specification baseline from Forge storage.',
-          true,
-        );
+      if (includeOriginal) {
+        let originalSpec: unknown;
+        try {
+          originalSpec = await kvsClient.get<EngineeringSpecificationDocument>(
+            raw.originalKey,
+          );
+        } catch (error) {
+          console.error(
+            '[EngineeringSpecificationRepository] Failed to read companion original specification from Forge KVS',
+            {
+              errorName: error instanceof Error ? error.name : 'UnknownError',
+            },
+          );
+          throw new EngineeringSpecStorageError(
+            'Unable to read original engineering specification baseline from Forge storage.',
+            true,
+          );
+        }
+        if (!originalSpec) {
+          return null;
+        }
+        hydrated = {
+          ...raw.recordWithoutOriginal,
+          originalSpecification: originalSpec,
+        };
+      } else {
+        hydrated = {
+          ...raw.recordWithoutOriginal,
+          originalSpecification: raw.recordWithoutOriginal.editedSpecification,
+        };
+        offloadedWithoutOriginal = true;
       }
-      if (!originalSpec) {
-        return null;
-      }
-      hydrated = {
-        ...raw.recordWithoutOriginal,
-        originalSpecification: originalSpec,
-      };
     }
 
     const validation = validateStoredEngineeringSpecification(hydrated);
@@ -370,6 +388,15 @@ export function createEngineeringSpecificationRepository(
         { key },
       );
       return null;
+    }
+
+    if (offloadedWithoutOriginal) {
+      return {
+        ...validation.data,
+        originalSpecification:
+          undefined as unknown as EngineeringSpecificationDocument,
+        originalSpecificationOffloaded: true,
+      };
     }
 
     return validation.data;
@@ -387,33 +414,51 @@ export function createEngineeringSpecificationRepository(
   ): Promise<void> {
     assertKvsSizeWithinLimit(keys.nextHistory, 'Engineering specification history');
 
-    const fullSize = getByteLength(spec);
+    const {
+      originalSpecificationOffloaded: isOffloaded,
+      originalSpecification: origSpec,
+      ...cleanSpec
+    } = spec;
+
     let valueToPersist: StoredEngineeringSpecification | OffloadedSpecEnvelope =
-      spec;
+      cleanSpec as StoredEngineeringSpecification;
     let needsOffloadedOrig = false;
 
-    if (fullSize > MAX_KVS_VALUE_BYTES) {
-      assertKvsSizeWithinLimit(
-        spec.originalSpecification,
-        'Original engineering specification',
-      );
-      const { originalSpecification: _orig, ...recordWithoutOriginal } = spec;
+    if (isOffloaded || !origSpec) {
       const envelope: OffloadedSpecEnvelope = {
         __offloadedOriginal: true,
         originalKey: keys.origKey,
-        recordWithoutOriginal,
+        recordWithoutOriginal: cleanSpec,
       };
       assertKvsSizeWithinLimit(
         envelope,
         'Edited engineering specification record',
       );
       valueToPersist = envelope;
-      needsOffloadedOrig = true;
+    } else {
+      const fullSpec = { ...cleanSpec, originalSpecification: origSpec };
+      const fullSize = getByteLength(fullSpec);
+      valueToPersist = fullSpec;
+
+      if (fullSize > MAX_KVS_VALUE_BYTES) {
+        assertKvsSizeWithinLimit(origSpec, 'Original engineering specification');
+        const envelope: OffloadedSpecEnvelope = {
+          __offloadedOriginal: true,
+          originalKey: keys.origKey,
+          recordWithoutOriginal: cleanSpec,
+        };
+        assertKvsSizeWithinLimit(
+          envelope,
+          'Edited engineering specification record',
+        );
+        valueToPersist = envelope;
+        needsOffloadedOrig = true;
+      }
     }
 
     try {
-      if (needsOffloadedOrig) {
-        await kvsClient.set(keys.origKey, spec.originalSpecification);
+      if (needsOffloadedOrig && origSpec) {
+        await kvsClient.set(keys.origKey, origSpec);
       }
       await kvsClient.set(keys.versionKey, valueToPersist);
       await kvsClient.set(keys.historyKey, keys.nextHistory);
@@ -431,6 +476,13 @@ export function createEngineeringSpecificationRepository(
         'Engineering specification update failed while writing to Forge storage. Any previously saved specification remains preserved.',
         true,
       );
+    }
+
+    if (keys.latestKey) {
+      await metaRepo.upsertPatch(spec.pageId, {
+        engineeringReviewStatus: spec.review.status,
+        engineeringUpdatedAt: spec.lastUpdatedAt,
+      });
     }
   }
 
@@ -458,15 +510,19 @@ export function createEngineeringSpecificationRepository(
     }
   }
 
-  async function loadTargetSpec(pageId: string, specificationId: string) {
+  async function loadTargetSpec(
+    pageId: string,
+    specificationId: string,
+    includeOriginal = false,
+  ) {
     const latestKey = buildKey(LATEST_KEY_PREFIX, pageId);
     const versionKey = buildKey(VERSION_KEY_PREFIX, pageId, specificationId);
     const historyKey = buildKey(HISTORY_KEY_PREFIX, pageId);
     const origKey = buildKey(ORIG_KEY_PREFIX, pageId, specificationId);
 
     const [latestRecord, versionRecord, existingHistory] = await Promise.all([
-      readStoredRecord(latestKey),
-      readStoredRecord(versionKey),
+      readStoredRecord(latestKey, includeOriginal),
+      readStoredRecord(versionKey, includeOriginal),
       readHistory(pageId),
     ]);
 
@@ -517,26 +573,70 @@ export function createEngineeringSpecificationRepository(
   return {
     async getLatestByPageId(
       pageId: string,
+      options?: { includeOriginal?: boolean },
     ): Promise<StoredEngineeringSpecification | null> {
       const key = buildKey(LATEST_KEY_PREFIX, pageId);
-      return readStoredRecord(key);
+      return readStoredRecord(key, options?.includeOriginal ?? true);
     },
 
     async getVersion(
       pageId: string,
       specificationId: string,
+      options?: { includeOriginal?: boolean },
     ): Promise<StoredEngineeringSpecification | null> {
+      const includeOriginal = options?.includeOriginal ?? true;
       const versionKey = buildKey(VERSION_KEY_PREFIX, pageId, specificationId);
-      const versioned = await readStoredRecord(versionKey);
+      const versioned = await readStoredRecord(versionKey, includeOriginal);
       if (versioned) {
         return versioned;
       }
 
-      const latest = await readStoredRecord(buildKey(LATEST_KEY_PREFIX, pageId));
+      const latest = await readStoredRecord(
+        buildKey(LATEST_KEY_PREFIX, pageId),
+        includeOriginal,
+      );
       if (latest && latest.specificationId === specificationId) {
         return latest;
       }
       return null;
+    },
+
+    async getOriginalSpecification(
+      pageId: string,
+      specificationId: string,
+    ): Promise<EngineeringSpecificationDocument | null> {
+      const { readOffloadedOriginal, isRecord } = await import(
+        './lensStorageUtils'
+      );
+      const extractInline = (raw: unknown) =>
+        isRecord(raw) && isRecord(raw.originalSpecification)
+          ? (raw.originalSpecification as unknown as EngineeringSpecificationDocument)
+          : null;
+      const validateOrig = (raw: unknown) => {
+        if (!isRecord(raw)) return { ok: false as const };
+        return {
+          ok: true as const,
+          data: raw as unknown as EngineeringSpecificationDocument,
+        };
+      };
+      const fromVersion = await readOffloadedOriginal({
+        kvsClient,
+        key: buildKey(VERSION_KEY_PREFIX, pageId, specificationId),
+        origKeyPrefix: ORIG_KEY_PREFIX,
+        pageId,
+        specificationId,
+        extractInline,
+        validateOriginal: validateOrig,
+        label: 'EngineeringSpecificationRepository',
+      });
+      if (fromVersion) return fromVersion;
+      const latest = await readStoredRecord(
+        buildKey(LATEST_KEY_PREFIX, pageId),
+        true,
+      );
+      return latest && latest.specificationId === specificationId
+        ? latest.originalSpecification
+        : null;
     },
 
     async getHistoryByPageId(
@@ -622,7 +722,7 @@ export function createEngineeringSpecificationRepository(
         historyKey,
         origKey,
         existingHistory,
-      } = await loadTargetSpec(pageId, specificationId);
+      } = await loadTargetSpec(pageId, specificationId, resetToOriginal);
 
       let originalTitle: string;
       let originalDescription: string;
@@ -703,7 +803,14 @@ export function createEngineeringSpecificationRepository(
         ),
       };
 
-      const validation = validateStoredEngineeringSpecification(updatedRecord);
+      const validation = validateStoredEngineeringSpecification(
+        updatedRecord.originalSpecificationOffloaded
+          ? {
+              ...updatedRecord,
+              originalSpecification: updatedRecord.editedSpecification,
+            }
+          : updatedRecord,
+      );
       if ('issues' in validation) {
         throw new EngineeringSpecStorageError(
           `Edited engineering specification failed validation: ${validation.issues.slice(0, 3).join('; ')}`,
@@ -755,7 +862,7 @@ export function createEngineeringSpecificationRepository(
         historyKey,
         origKey,
         existingHistory,
-      } = await loadTargetSpec(pageId, specificationId);
+      } = await loadTargetSpec(pageId, specificationId, false);
 
       const sectionItems = targetRecord.editedSpecification[
         sectionKey
@@ -855,7 +962,7 @@ export function createEngineeringSpecificationRepository(
         historyKey,
         origKey,
         existingHistory,
-      } = await loadTargetSpec(pageId, specificationId);
+      } = await loadTargetSpec(pageId, specificationId, false);
 
       const knownReqIds = new Set(
         targetRecord.editedSpecification.requirementTraceability.map(
@@ -1001,7 +1108,7 @@ export function createEngineeringSpecificationRepository(
         historyKey,
         origKey,
         existingHistory,
-      } = await loadTargetSpec(pageId, specificationId);
+      } = await loadTargetSpec(pageId, specificationId, false);
 
       const now = new Date().toISOString();
       const trimmedNotes = reviewNotes?.trim();

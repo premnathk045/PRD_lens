@@ -484,7 +484,58 @@ export type ListSelectablePrdsResult =
       error: ConfluencePageError;
     };
 
+export interface GetLensOriginalSpecificationRequest extends PrdTargetRequest {
+  lens: TeamLensId;
+  specificationId: string;
+}
+
+export type GetLensOriginalSpecificationResult =
+  | {
+      ok: true;
+      originalSpecification:
+        | EngineeringSpecificationDocument
+        | DesignSpecificationDocument
+        | QaSpecificationDocument
+        | null;
+      context?: ConfluencePageContext;
+    }
+  | {
+      ok: false;
+      error: EngineeringSpecError;
+      context?: ConfluencePageContext;
+    };
+
+export type WorkspaceBundleResult =
+  | {
+      ok: true;
+      page: ConfluencePageData;
+      context?: ConfluencePageContext;
+      extraction: SavedAnalysisResult;
+      intelligence: SavedIntelligenceResult;
+      engineeringSpec: SavedEngineeringSpecResult;
+      designSpec: SavedDesignSpecResult;
+      qaSpec: SavedQaSpecResult;
+      engPublication: GetEngineeringPublicationStatusResult;
+      designPublication: GetEngineeringPublicationStatusResult;
+      qaPublication: GetEngineeringPublicationStatusResult;
+      jira: {
+        connection: GetJiraConnectionStatusResult;
+        deliveryPlan: GetSavedDeliveryPlanResult;
+        traceability: GetJiraTraceabilityResult;
+        changeImpact: GetJiraChangeImpactResult;
+      };
+    }
+  | {
+      ok: false;
+      error: ConfluencePageError;
+      context?: ConfluencePageContext;
+    };
+
 export type PrdLensesResolverDefs = {
+  getWorkspaceBundle: (payload?: PrdTargetRequest) => WorkspaceBundleResult;
+  getLensOriginalSpecification: (
+    payload: GetLensOriginalSpecificationRequest,
+  ) => GetLensOriginalSpecificationResult;
   healthCheck: () => AppHealthStatus;
   getWorkspaceOverview: () => WorkspaceOverview;
   getLauncherSummary: (payload?: PrdTargetRequest) => GetLauncherSummaryResult;
@@ -1335,6 +1386,7 @@ export interface StoredEngineeringSpecification {
   intelligenceAnalysisId: string;
   schemaVersion: EngineeringSpecSchemaVersion;
   originalSpecification: EngineeringSpecificationDocument;
+  originalSpecificationOffloaded?: boolean;
   editedSpecification: EngineeringSpecificationDocument;
   itemEdits: EngineeringItemEdit[];
   recommendationDecisions: EngineeringRecommendationDecision[];
@@ -1949,6 +2001,7 @@ export interface StoredDesignSpecification {
   engineeringSpecificationId?: string;
   schemaVersion: DesignSpecSchemaVersion;
   originalSpecification: DesignSpecificationDocument;
+  originalSpecificationOffloaded?: boolean;
   editedSpecification: DesignSpecificationDocument;
   itemEdits: DesignItemEdit[];
   recommendationDecisions: DesignRecommendationDecision[];
@@ -2376,6 +2429,7 @@ export interface StoredQaSpecification {
   engineeringSpecificationId?: string;
   schemaVersion: QaSpecSchemaVersion;
   originalSpecification: QaSpecificationDocument;
+  originalSpecificationOffloaded?: boolean;
   editedSpecification: QaSpecificationDocument;
   itemEdits: QaItemEdit[];
   recommendationDecisions: QaRecommendationDecision[];

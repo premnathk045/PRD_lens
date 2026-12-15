@@ -1,3 +1,4 @@
+import { createPrdMetadataRepository } from './PrdMetadataRepository';
 import {
   applyEditsToDesignSpecDocument,
   validateStoredDesignSpecification,
@@ -44,11 +45,19 @@ export interface DesignSpecJobInput {
 }
 
 export interface DesignSpecificationRepository {
-  getLatestByPageId(pageId: string): Promise<StoredDesignSpecification | null>;
+  getLatestByPageId(
+    pageId: string,
+    options?: { includeOriginal?: boolean },
+  ): Promise<StoredDesignSpecification | null>;
   getVersion(
     pageId: string,
     specificationId: string,
+    options?: { includeOriginal?: boolean },
   ): Promise<StoredDesignSpecification | null>;
+  getOriginalSpecification?(
+    pageId: string,
+    specificationId: string,
+  ): Promise<StoredDesignSpecification['originalSpecification'] | null>;
   getHistoryByPageId(pageId: string): Promise<DesignSpecHistoryEntry[]>;
   save(spec: StoredDesignSpecification): Promise<DesignSpecHistoryEntry[]>;
   editItem(params: {
@@ -221,14 +230,17 @@ function isEligibleDesignRecommendationItem(
 export function createDesignSpecificationRepository(
   kvsClient: KvsClient = defaultLensKvsClient,
 ): DesignSpecificationRepository {
+  const metaRepo = createPrdMetadataRepository(kvsClient);
   async function readStoredRecord(
     key: string,
+    includeOriginal = true,
   ): Promise<StoredDesignSpecification | null> {
     return readOffloadableRecord({
       kvsClient,
       key,
       validator: validateStoredDesignSpecification,
       label: 'DesignSpecificationRepository',
+      includeOriginal,
     });
   }
 
@@ -251,14 +263,18 @@ export function createDesignSpecificationRepository(
     }
   }
 
-  async function loadTargetSpec(pageId: string, specificationId: string) {
+  async function loadTargetSpec(
+    pageId: string,
+    specificationId: string,
+    includeOriginal = false,
+  ) {
     const latestKey = buildLensKey(LATEST_KEY_PREFIX, pageId);
     const versionKey = buildLensKey(VERSION_KEY_PREFIX, pageId, specificationId);
     const historyKey = buildLensKey(HISTORY_KEY_PREFIX, pageId);
 
     const [latestRecord, versionRecord, existingHistory] = await Promise.all([
-      readStoredRecord(latestKey),
-      readStoredRecord(versionKey),
+      readStoredRecord(latestKey, includeOriginal),
+      readStoredRecord(versionKey, includeOriginal),
       readHistory(pageId),
     ]);
 
@@ -297,7 +313,13 @@ export function createDesignSpecificationRepository(
     specification: StoredDesignSpecification;
     history: DesignSpecHistoryEntry[];
   }> {
-    const validation = validateStoredDesignSpecification(params.updated);
+    const recordToValidate = params.updated.originalSpecificationOffloaded
+      ? {
+          ...params.updated,
+          originalSpecification: params.updated.editedSpecification,
+        }
+      : params.updated;
+    const validation = validateStoredDesignSpecification(recordToValidate);
     if ('issues' in validation) {
       throw new LensStorageError(
         `Updated Design Specification failed validation: ${validation.issues[0] ?? 'schema mismatch'}`,
@@ -346,31 +368,87 @@ export function createDesignSpecificationRepository(
       );
     }
 
+    if (
+      !params.latestRecord ||
+      params.latestRecord.specificationId === params.updated.specificationId
+    ) {
+      await metaRepo.upsertPatch(params.updated.pageId, {
+        designReviewStatus: params.updated.review.status,
+        designUpdatedAt: params.updated.lastUpdatedAt,
+      });
+    }
+
     return { specification: params.updated, history: nextHistory };
   }
 
   return {
     async getLatestByPageId(
       pageId: string,
+      options?: { includeOriginal?: boolean },
     ): Promise<StoredDesignSpecification | null> {
-      return readStoredRecord(buildLensKey(LATEST_KEY_PREFIX, pageId));
+      return readStoredRecord(
+        buildLensKey(LATEST_KEY_PREFIX, pageId),
+        options?.includeOriginal ?? true,
+      );
     },
 
     async getVersion(
       pageId: string,
       specificationId: string,
+      options?: { includeOriginal?: boolean },
     ): Promise<StoredDesignSpecification | null> {
+      const includeOriginal = options?.includeOriginal ?? true;
       const versioned = await readStoredRecord(
         buildLensKey(VERSION_KEY_PREFIX, pageId, specificationId),
+        includeOriginal,
       );
       if (versioned) {
         return versioned;
       }
       const latest = await readStoredRecord(
         buildLensKey(LATEST_KEY_PREFIX, pageId),
+        includeOriginal,
       );
       return latest && latest.specificationId === specificationId
         ? latest
+        : null;
+    },
+
+    async getOriginalSpecification(
+      pageId: string,
+      specificationId: string,
+    ): Promise<StoredDesignSpecification['originalSpecification'] | null> {
+      const { readOffloadedOriginal, isRecord } = await import(
+        './lensStorageUtils'
+      );
+      const extractInline = (raw: unknown) =>
+        isRecord(raw) && isRecord(raw.originalSpecification)
+          ? (raw.originalSpecification as unknown as StoredDesignSpecification['originalSpecification'])
+          : null;
+      const validateOrig = (raw: unknown) => {
+        if (!isRecord(raw)) return { ok: false as const };
+        return {
+          ok: true as const,
+          data: raw as unknown as StoredDesignSpecification['originalSpecification'],
+        };
+      };
+      const fromVersion = await readOffloadedOriginal({
+        kvsClient,
+        key: buildLensKey(VERSION_KEY_PREFIX, pageId, specificationId),
+        origKeyPrefix: ORIG_KEY_PREFIX,
+        pageId,
+        specificationId,
+        extractInline,
+        validateOriginal: validateOrig,
+        label: 'DesignSpecificationRepository',
+      });
+      if (fromVersion) return fromVersion;
+      const latest = await readStoredRecord(
+        buildLensKey(LATEST_KEY_PREFIX, pageId),
+        true,
+      );
+      return latest && latest.specificationId === specificationId
+        ? latest.originalSpecification
         : null;
     },
 
@@ -454,11 +532,20 @@ export function createDesignSpecificationRepository(
         }
       }
 
+      await metaRepo.upsertPatch(pageId, {
+        designReviewStatus: spec.review.status,
+        designUpdatedAt: spec.lastUpdatedAt,
+      });
+
       return nextHistory;
     },
 
     async editItem(params) {
-      const loaded = await loadTargetSpec(params.pageId, params.specificationId);
+      const loaded = await loadTargetSpec(
+        params.pageId,
+        params.specificationId,
+        Boolean(params.resetToOriginal),
+      );
       const { targetRecord } = loaded;
       const now = new Date().toISOString();
 

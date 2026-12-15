@@ -1,3 +1,4 @@
+import { createPrdMetadataRepository } from './PrdMetadataRepository';
 import {
   applyEditsToQaSpecDocument,
   validateStoredQaSpecification,
@@ -44,11 +45,19 @@ export interface QaSpecJobInput {
 }
 
 export interface QaSpecificationRepository {
-  getLatestByPageId(pageId: string): Promise<StoredQaSpecification | null>;
+  getLatestByPageId(
+    pageId: string,
+    options?: { includeOriginal?: boolean },
+  ): Promise<StoredQaSpecification | null>;
   getVersion(
     pageId: string,
     specificationId: string,
+    options?: { includeOriginal?: boolean },
   ): Promise<StoredQaSpecification | null>;
+  getOriginalSpecification?(
+    pageId: string,
+    specificationId: string,
+  ): Promise<StoredQaSpecification['originalSpecification'] | null>;
   getHistoryByPageId(pageId: string): Promise<QaSpecHistoryEntry[]>;
   save(spec: StoredQaSpecification): Promise<QaSpecHistoryEntry[]>;
   editItem(params: {
@@ -218,14 +227,17 @@ function isEligibleQaRecommendationItem(
 export function createQaSpecificationRepository(
   kvsClient: KvsClient = defaultLensKvsClient,
 ): QaSpecificationRepository {
+  const metaRepo = createPrdMetadataRepository(kvsClient);
   async function readStoredRecord(
     key: string,
+    includeOriginal = true,
   ): Promise<StoredQaSpecification | null> {
     return readOffloadableRecord({
       kvsClient,
       key,
       validator: validateStoredQaSpecification,
       label: 'QaSpecificationRepository',
+      includeOriginal,
     });
   }
 
@@ -248,14 +260,18 @@ export function createQaSpecificationRepository(
     }
   }
 
-  async function loadTargetSpec(pageId: string, specificationId: string) {
+  async function loadTargetSpec(
+    pageId: string,
+    specificationId: string,
+    includeOriginal = false,
+  ) {
     const latestKey = buildLensKey(LATEST_KEY_PREFIX, pageId);
     const versionKey = buildLensKey(VERSION_KEY_PREFIX, pageId, specificationId);
     const historyKey = buildLensKey(HISTORY_KEY_PREFIX, pageId);
 
     const [latestRecord, versionRecord, existingHistory] = await Promise.all([
-      readStoredRecord(latestKey),
-      readStoredRecord(versionKey),
+      readStoredRecord(latestKey, includeOriginal),
+      readStoredRecord(versionKey, includeOriginal),
       readHistory(pageId),
     ]);
 
@@ -294,7 +310,13 @@ export function createQaSpecificationRepository(
     specification: StoredQaSpecification;
     history: QaSpecHistoryEntry[];
   }> {
-    const validation = validateStoredQaSpecification(params.updated);
+    const recordToValidate = params.updated.originalSpecificationOffloaded
+      ? {
+          ...params.updated,
+          originalSpecification: params.updated.editedSpecification,
+        }
+      : params.updated;
+    const validation = validateStoredQaSpecification(recordToValidate);
     if ('issues' in validation) {
       throw new LensStorageError(
         `Updated QA Specification failed validation: ${validation.issues[0] ?? 'schema mismatch'}`,
@@ -343,31 +365,87 @@ export function createQaSpecificationRepository(
       );
     }
 
+    if (
+      !params.latestRecord ||
+      params.latestRecord.specificationId === params.updated.specificationId
+    ) {
+      await metaRepo.upsertPatch(params.updated.pageId, {
+        qaReviewStatus: params.updated.review.status,
+        qaUpdatedAt: params.updated.lastUpdatedAt,
+      });
+    }
+
     return { specification: params.updated, history: nextHistory };
   }
 
   return {
     async getLatestByPageId(
       pageId: string,
+      options?: { includeOriginal?: boolean },
     ): Promise<StoredQaSpecification | null> {
-      return readStoredRecord(buildLensKey(LATEST_KEY_PREFIX, pageId));
+      return readStoredRecord(
+        buildLensKey(LATEST_KEY_PREFIX, pageId),
+        options?.includeOriginal ?? true,
+      );
     },
 
     async getVersion(
       pageId: string,
       specificationId: string,
+      options?: { includeOriginal?: boolean },
     ): Promise<StoredQaSpecification | null> {
+      const includeOriginal = options?.includeOriginal ?? true;
       const versioned = await readStoredRecord(
         buildLensKey(VERSION_KEY_PREFIX, pageId, specificationId),
+        includeOriginal,
       );
       if (versioned) {
         return versioned;
       }
       const latest = await readStoredRecord(
         buildLensKey(LATEST_KEY_PREFIX, pageId),
+        includeOriginal,
       );
       return latest && latest.specificationId === specificationId
         ? latest
+        : null;
+    },
+
+    async getOriginalSpecification(
+      pageId: string,
+      specificationId: string,
+    ): Promise<StoredQaSpecification['originalSpecification'] | null> {
+      const { readOffloadedOriginal, isRecord } = await import(
+        './lensStorageUtils'
+      );
+      const extractInline = (raw: unknown) =>
+        isRecord(raw) && isRecord(raw.originalSpecification)
+          ? (raw.originalSpecification as unknown as StoredQaSpecification['originalSpecification'])
+          : null;
+      const validateOrig = (raw: unknown) => {
+        if (!isRecord(raw)) return { ok: false as const };
+        return {
+          ok: true as const,
+          data: raw as unknown as StoredQaSpecification['originalSpecification'],
+        };
+      };
+      const fromVersion = await readOffloadedOriginal({
+        kvsClient,
+        key: buildLensKey(VERSION_KEY_PREFIX, pageId, specificationId),
+        origKeyPrefix: ORIG_KEY_PREFIX,
+        pageId,
+        specificationId,
+        extractInline,
+        validateOriginal: validateOrig,
+        label: 'QaSpecificationRepository',
+      });
+      if (fromVersion) return fromVersion;
+      const latest = await readStoredRecord(
+        buildLensKey(LATEST_KEY_PREFIX, pageId),
+        true,
+      );
+      return latest && latest.specificationId === specificationId
+        ? latest.originalSpecification
         : null;
     },
 
@@ -444,11 +522,20 @@ export function createQaSpecificationRepository(
         }
       }
 
+      await metaRepo.upsertPatch(pageId, {
+        qaReviewStatus: spec.review.status,
+        qaUpdatedAt: spec.lastUpdatedAt,
+      });
+
       return nextHistory;
     },
 
     async editItem(params) {
-      const loaded = await loadTargetSpec(params.pageId, params.specificationId);
+      const loaded = await loadTargetSpec(
+        params.pageId,
+        params.specificationId,
+        Boolean(params.resetToOriginal),
+      );
       const { targetRecord } = loaded;
       const now = new Date().toISOString();
 

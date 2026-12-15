@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import type { CurrentPageStatus } from '../hooks/useCurrentPage';
+import { useLazyOriginalSpec } from '../hooks/useLazyOriginalSpec';
 import type {
   ClarificationApprovalStatus,
   ConfluencePageData,
@@ -381,6 +382,14 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
   const [rawJsonMode, setRawJsonMode] = useState<'edited' | 'original'>(
     'edited',
   );
+  const { originalSpecification, isLoadingOriginal, originalError } =
+    useLazyOriginalSpec({
+      lens: 'engineering',
+      pageId: page?.id,
+      specificationId: specification?.specificationId,
+      inlineOriginal: specification?.originalSpecification,
+      isRequested: showRawJson && rawJsonMode === 'original',
+    });
   const [expandedMap, setExpandedMap] = useState<
     Record<ExpandableBlockId, boolean>
   >(buildInitialExpandedMap);
@@ -1220,13 +1229,13 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
               </div>
               <pre className="ads-code-block">
                 <code>
-                  {JSON.stringify(
-                    rawJsonMode === 'edited'
-                      ? specification.editedSpecification
-                      : specification.originalSpecification,
-                    null,
-                    2,
-                  )}
+                  {rawJsonMode === 'edited'
+                    ? JSON.stringify(specification.editedSpecification, null, 2)
+                    : isLoadingOriginal
+                      ? 'Loading Original AI Baseline…'
+                      : originalError
+                        ? originalError
+                        : JSON.stringify(originalSpecification ?? null, null, 2)}
                 </code>
               </pre>
             </div>

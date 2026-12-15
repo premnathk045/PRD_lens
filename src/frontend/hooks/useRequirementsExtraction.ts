@@ -7,6 +7,7 @@ import {
 import type {
   ConfluencePageData,
   ExtractionError,
+  SavedAnalysisResult,
   StoredPrdAnalysis,
 } from '../types';
 
@@ -17,6 +18,8 @@ export interface UseRequirementsExtractionOptions {
   isGlobalMode?: boolean;
   targetPageId?: string | null;
   onPageSynced: (page: ConfluencePageData) => void;
+  disableAutoFetch?: boolean;
+  preloaded?: SavedAnalysisResult | null;
 }
 
 export interface UseRequirementsExtractionResult {
@@ -34,6 +37,8 @@ export function useRequirementsExtraction({
   isGlobalMode = false,
   targetPageId = null,
   onPageSynced,
+  disableAutoFetch = false,
+  preloaded,
 }: UseRequirementsExtractionOptions): UseRequirementsExtractionResult {
   const effectivePageId = isGlobalMode ? targetPageId : page?.id ?? null;
 
@@ -64,6 +69,27 @@ export function useRequirementsExtraction({
   }, [isGlobalMode, targetPageId]);
 
   useEffect(() => {
+    if (!preloaded) {
+      return;
+    }
+    if (preloaded.ok) {
+      setAnalysis(preloaded.analysis);
+      setError(null);
+      setReusedCached(Boolean(preloaded.analysis));
+      if (preloaded.activeJob) {
+        setActiveJobRunId(preloaded.activeJob.jobRunId);
+        setIsAnalysing(true);
+      }
+    } else {
+      setError(preloaded.error);
+    }
+    setIsLoadingSaved(false);
+  }, [preloaded]);
+
+  useEffect(() => {
+    if (disableAutoFetch) {
+      return;
+    }
     if (isGlobalMode && (!targetPageId || page?.id !== targetPageId)) {
       setIsLoadingSaved(false);
       return;
@@ -102,7 +128,7 @@ export function useRequirementsExtraction({
     return () => {
       cancelled = true;
     };
-  }, [isGlobalMode, page?.id, targetPageId]);
+  }, [disableAutoFetch, isGlobalMode, page?.id, targetPageId]);
 
   useEffect(() => {
     if (!activeJobRunId) {

@@ -1,5 +1,10 @@
 import { route } from '@forge/api';
 import kvs, { WhereConditions } from '@forge/kvs';
+import {
+  prdMetadataRepository,
+  type PrdMetadataRepository,
+  type StoredPrdMetadata,
+} from '../repositories/PrdMetadataRepository';
 import { getUnresolvedHighSeverityFindings } from '../ai/services/EngineeringSpecificationService';
 import { deriveExtractionId } from '../ai/services/RequirementsIntelligenceService';
 import {
@@ -48,18 +53,12 @@ import type {
   EngineeringSpecJobRecord,
   ForgeResolverContext,
   GetLauncherSummaryResult,
-  IntelligenceJobRecord,
   ListSelectablePrdsRequest,
   ListSelectablePrdsResult,
   PrdWorkflowLensStatusSummary,
   PrdWorkflowPublicationSummary,
   PrdWorkflowStatusSummary,
   SelectablePrdSummary,
-  StoredDesignSpecification,
-  StoredEngineeringSpecification,
-  StoredPrdAnalysis,
-  StoredQaSpecification,
-  StoredRequirementsIntelligence,
   WorkflowFreshnessStatus,
 } from '../types/index';
 import {
@@ -110,6 +109,7 @@ export interface PrdWorkspaceServiceDependencies {
   jiraProjectRepository?: JiraProjectRepository;
   deliveryPlanRepository?: DeliveryPlanRepository;
   jiraIssueMappingRepository?: JiraIssueMappingRepository;
+  prdMetadataRepository?: PrdMetadataRepository;
   kvsQueryClient?: KvsQueryClient;
 }
 
@@ -560,52 +560,59 @@ export async function getPrdWorkflowSummary(
     designSpecJob,
     savedQaSpec,
     qaSpecJob,
-    pubStatusResult,
-    fallbackPubRecord,
-    designPubResult,
-    fallbackDesignPub,
-    qaPubResult,
-    fallbackQaPub,
-  ]: [
-    StoredPrdAnalysis | null,
-    AnalysisJobRecord | null,
-    StoredRequirementsIntelligence | null,
-    IntelligenceJobRecord | null,
-    StoredEngineeringSpecification | null,
-    EngineeringSpecJobRecord | null,
-    StoredDesignSpecification | null,
-    EngineeringSpecJobRecord | null,
-    StoredQaSpecification | null,
-    EngineeringSpecJobRecord | null,
-    Awaited<ReturnType<ConfluencePublishingService['getPublicationStatus']>> | null,
-    Awaited<ReturnType<ConfluencePublicationRepository['getByPageId']>> | null,
-    Awaited<ReturnType<ConfluencePublishingService['getPublicationStatus']>> | null,
-    Awaited<ReturnType<ConfluencePublicationRepository['getByPageId']>> | null,
-    Awaited<ReturnType<ConfluencePublishingService['getPublicationStatus']>> | null,
-    Awaited<ReturnType<ConfluencePublicationRepository['getByPageId']>> | null,
+    jiraAssociation,
+    jiraPlan,
+    jiraMappings,
   ] = await Promise.all([
     extractionRepo.getByPageId(page.id).catch(() => null),
     extractionRepo.getJobByPageId(page.id).catch(() => null),
     intelligenceRepo.getLatestByPageId(page.id).catch(() => null),
     intelligenceRepo.getJobByPageId(page.id).catch(() => null),
-    engSpecRepo.getLatestByPageId(page.id).catch(() => null),
+    engSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }).catch(() => null),
     engSpecRepo.getJobByPageId(page.id).catch(() => null),
-    designSpecRepo.getLatestByPageId(page.id).catch(() => null),
+    designSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }).catch(() => null),
     designSpecRepo.getJobByPageId(page.id).catch(() => null),
-    qaSpecRepo.getLatestByPageId(page.id).catch(() => null),
+    qaSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }).catch(() => null),
     qaSpecRepo.getJobByPageId(page.id).catch(() => null),
-    publishing.getPublicationStatus(resolverContext, 'engineering').catch(() => null),
-    pubRepo.getByPageId(page.id, 'engineering').catch(() => null),
-    publishing.getPublicationStatus(resolverContext, 'design').catch(() => null),
-    pubRepo.getByPageId(page.id, 'design').catch(() => null),
-    publishing.getPublicationStatus(resolverContext, 'qa').catch(() => null),
-    pubRepo.getByPageId(page.id, 'qa').catch(() => null),
-  ]);
-
-  const [jiraAssociation, jiraPlan, jiraMappings] = await Promise.all([
     jiraProjRepo.getByPageId(page.id).catch(() => null),
     planRepo.getLatestByPageId(page.id).catch(() => null),
     mappingRepo.listByPageId(page.id).catch(() => []),
+  ]);
+
+  const [pubStatusResult, designPubResult, qaPubResult] = await Promise.all([
+    publishing
+      .getPublicationStatus(resolverContext, 'engineering', {
+        page,
+        context,
+        savedExtraction,
+        savedIntelligence,
+        rawSpec: savedEngSpec,
+      })
+      .catch(() => null),
+    publishing
+      .getPublicationStatus(resolverContext, 'design', {
+        page,
+        context,
+        savedExtraction,
+        savedIntelligence,
+        rawSpec: savedDesignSpec,
+      })
+      .catch(() => null),
+    publishing
+      .getPublicationStatus(resolverContext, 'qa', {
+        page,
+        context,
+        savedExtraction,
+        savedIntelligence,
+        rawSpec: savedQaSpec,
+      })
+      .catch(() => null),
+  ]);
+
+  const [fallbackPubRecord, fallbackDesignPub, fallbackQaPub] = await Promise.all([
+    pubStatusResult ? Promise.resolve(null) : pubRepo.getByPageId(page.id, 'engineering').catch(() => null),
+    designPubResult ? Promise.resolve(null) : pubRepo.getByPageId(page.id, 'design').catch(() => null),
+    qaPubResult ? Promise.resolve(null) : pubRepo.getByPageId(page.id, 'qa').catch(() => null),
   ]);
   const createdJiraCount = jiraMappings.filter(
     (m) => m.mappingStatus === 'created',
@@ -807,20 +814,141 @@ async function enrichPageWithSavedMetadata(
     designSpecRepo: DesignSpecificationRepository;
     qaSpecRepo: QaSpecificationRepository;
     pubRepo: ConfluencePublicationRepository;
+    prdMetaRepo?: PrdMetadataRepository;
   },
 ): Promise<SelectablePrdSummary> {
   const space = spaceMap.get(lightPage.spaceId) ?? { id: lightPage.spaceId };
+  const meta = deps.prdMetaRepo
+    ? await deps.prdMetaRepo.getByPageId(lightPage.id).catch(() => null)
+    : null;
+
+  if (meta) {
+    const timestamps = [
+      meta.lastActivityAt,
+      lightPage.lastModifiedAt,
+    ].filter((t): t is string => Boolean(t));
+    timestamps.sort((a, b) => Date.parse(b) - Date.parse(a));
+
+    return {
+      pageId: lightPage.id,
+      title: lightPage.title,
+      space,
+      versionNumber: lightPage.versionNumber,
+      ...(lightPage.lastModifiedAt
+        ? { lastModifiedAt: lightPage.lastModifiedAt }
+        : {}),
+      ...(lightPage.webUrl ? { webUrl: lightPage.webUrl } : {}),
+      hasSavedAnalysis: meta.hasSavedAnalysis,
+      ...(meta.hasSavedAnalysis
+        ? {
+            ...(typeof meta.requirementCount === 'number'
+              ? { requirementCount: meta.requirementCount }
+              : {}),
+            ...(typeof meta.analyzedPageVersion === 'number'
+              ? {
+                  analyzedPageVersion: meta.analyzedPageVersion,
+                  isAnalysisStale:
+                    meta.analyzedPageVersion !== lightPage.versionNumber,
+                }
+              : {}),
+          }
+        : {}),
+      ...(typeof meta.findingCount === 'number'
+        ? { findingCount: meta.findingCount }
+        : {}),
+      ...(meta.engineeringReviewStatus
+        ? { engineeringReviewStatus: meta.engineeringReviewStatus }
+        : {}),
+      ...(meta.designReviewStatus
+        ? { designReviewStatus: meta.designReviewStatus }
+        : {}),
+      ...(meta.qaReviewStatus
+        ? { qaReviewStatus: meta.qaReviewStatus }
+        : {}),
+      ...(meta.publicationStatus
+        ? { publicationStatus: meta.publicationStatus }
+        : {}),
+      ...(meta.designPublicationStatus
+        ? { designPublicationStatus: meta.designPublicationStatus }
+        : {}),
+      ...(meta.qaPublicationStatus
+        ? { qaPublicationStatus: meta.qaPublicationStatus }
+        : {}),
+      ...(timestamps[0] ? { lastActivityAt: timestamps[0] } : {}),
+    };
+  }
+
   const [extraction, intelligence, engSpec, designSpec, qaSpec, pub, designPub, qaPub] =
     await Promise.all([
       deps.extractionRepo.getByPageId(lightPage.id).catch(() => null),
       deps.intelligenceRepo.getLatestByPageId(lightPage.id).catch(() => null),
-      deps.engSpecRepo.getLatestByPageId(lightPage.id).catch(() => null),
-      deps.designSpecRepo.getLatestByPageId(lightPage.id).catch(() => null),
-      deps.qaSpecRepo.getLatestByPageId(lightPage.id).catch(() => null),
+      deps.engSpecRepo.getLatestByPageId(lightPage.id, { includeOriginal: false }).catch(() => null),
+      deps.designSpecRepo.getLatestByPageId(lightPage.id, { includeOriginal: false }).catch(() => null),
+      deps.qaSpecRepo.getLatestByPageId(lightPage.id, { includeOriginal: false }).catch(() => null),
       deps.pubRepo.getByPageId(lightPage.id, 'engineering').catch(() => null),
       deps.pubRepo.getByPageId(lightPage.id, 'design').catch(() => null),
       deps.pubRepo.getByPageId(lightPage.id, 'qa').catch(() => null),
     ]);
+
+  if (deps.prdMetaRepo && (extraction || intelligence || engSpec || designSpec || qaSpec || pub || designPub || qaPub)) {
+    const derivedMeta: StoredPrdMetadata = {
+      schemaVersion: '1.0',
+      pageId: lightPage.id,
+      pageTitle: lightPage.title,
+      spaceId: lightPage.spaceId,
+      hasSavedAnalysis: Boolean(extraction),
+      ...(extraction
+        ? {
+            requirementCount: extraction.extraction.requirements.length,
+            analyzedPageVersion: extraction.pageVersion,
+            analyzedAt: extraction.analyzedAt,
+          }
+        : {}),
+      ...(intelligence
+        ? {
+            findingCount: intelligence.analysisSummary.totalFindings,
+            intelligenceGeneratedAt: intelligence.generatedAt,
+          }
+        : {}),
+      ...(engSpec
+        ? {
+            engineeringReviewStatus: engSpec.review.status,
+            engineeringUpdatedAt: engSpec.lastUpdatedAt,
+          }
+        : {}),
+      ...(designSpec
+        ? {
+            designReviewStatus: designSpec.review.status,
+            designUpdatedAt: designSpec.lastUpdatedAt,
+          }
+        : {}),
+      ...(qaSpec
+        ? {
+            qaReviewStatus: qaSpec.review.status,
+            qaUpdatedAt: qaSpec.lastUpdatedAt,
+          }
+        : {}),
+      ...(pub
+        ? {
+            publicationStatus: pub.publicationStatus,
+            publicationUpdatedAt: pub.lastUpdatedAt,
+          }
+        : {}),
+      ...(designPub
+        ? {
+            designPublicationStatus: designPub.publicationStatus,
+            designPublicationUpdatedAt: designPub.lastUpdatedAt,
+          }
+        : {}),
+      ...(qaPub
+        ? {
+            qaPublicationStatus: qaPub.publicationStatus,
+            qaPublicationUpdatedAt: qaPub.lastUpdatedAt,
+          }
+        : {}),
+    };
+    await deps.prdMetaRepo.save(derivedMeta).catch(() => {});
+  }
 
   const timestamps = [
     extraction?.analyzedAt,
@@ -882,6 +1010,9 @@ export async function listSelectablePrds(
     deps.designSpecRepository ?? designSpecificationRepository;
   const qaSpecRepo = deps.qaSpecRepository ?? qaSpecificationRepository;
   const pubRepo = deps.publicationRepository ?? confluencePublicationRepository;
+  const prdMetaRepo =
+    deps.prdMetadataRepository ??
+    (deps.extractionRepository ? undefined : prdMetadataRepository);
   const kvsQueryClient = deps.kvsQueryClient ?? defaultKvsQueryClient;
 
   const siteUrl = resolverContext?.siteUrl;
@@ -971,6 +1102,7 @@ export async function listSelectablePrds(
               designSpecRepo,
               qaSpecRepo,
               pubRepo,
+              prdMetaRepo,
             }),
           ),
         );
@@ -1025,6 +1157,7 @@ export async function listSelectablePrds(
           designSpecRepo,
           qaSpecRepo,
           pubRepo,
+          prdMetaRepo,
         },
       );
     }

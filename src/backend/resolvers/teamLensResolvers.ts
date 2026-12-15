@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
 import { Queue } from '@forge/events';
+import type {
+  GetLensOriginalSpecificationRequest,
+  GetLensOriginalSpecificationResult,
+} from '../../shared/types';
 import {
   validateDecideDesignRecommendationRequest,
   validateEditDesignSpecItemRequest,
@@ -316,11 +321,11 @@ async function resolveSavedLensSpec<TStored, THistory>(
       savedEngSpec,
       existingJob,
     ] = await Promise.all([
-      repo.getLatestByPageId(page.id),
+      repo.getLatestByPageId(page.id, { includeOriginal: false }),
       repo.getHistoryByPageId(page.id),
       extractionRepo.getByPageId(page.id),
       intelligenceRepo.getLatestByPageId(page.id),
-      engSpecRepo.getLatestByPageId(page.id).catch(() => null),
+      engSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }).catch(() => null),
       repo.getJobByPageId(page.id),
     ]);
 
@@ -421,7 +426,7 @@ async function resolveGenerateLensSpec<TStored, THistory>(
 
   try {
     const [spec, hist, ext, intel, job] = await Promise.all([
-      repo.getLatestByPageId(page.id),
+      repo.getLatestByPageId(page.id, { includeOriginal: false }),
       repo.getHistoryByPageId(page.id),
       extractionRepo.getByPageId(page.id),
       intelligenceRepo.getLatestByPageId(page.id),
@@ -727,32 +732,46 @@ async function resolveLensStatus<TStored, THistory>(
   const { page, context } = pageResult;
 
   try {
-    const [job, savedSpecification, history] = await Promise.all([
-      repo.getJobByPageId(page.id),
-      repo.getLatestByPageId(page.id),
-      repo.getHistoryByPageId(page.id),
-    ]);
+    const job = await repo.getJobByPageId(page.id);
 
-    if (job && isJobActive(job) && isJobTimedOut(job)) {
-      const timedOutJob: EngineeringSpecJobRecord = {
-        ...job,
-        status: 'failed',
-        updatedAt: new Date().toISOString(),
-        error: {
-          code: 'AI_TIMEOUT',
-          message: `${lensLabel} generation timed out before completing. Any previously saved specification remains preserved.`,
-          retryable: true,
-        },
-      };
-      await repo.saveJob(timedOutJob);
+    if (job && (job.status === 'pending' || job.status === 'running')) {
+      if (isJobTimedOut(job)) {
+        const timedOutJob: EngineeringSpecJobRecord = {
+          ...job,
+          status: 'failed',
+          updatedAt: new Date().toISOString(),
+          error: {
+            code: 'AI_TIMEOUT',
+            message: `${lensLabel} generation timed out before completing. Any previously saved specification remains preserved.`,
+            retryable: true,
+          },
+        };
+        await repo.saveJob(timedOutJob);
+        const [savedSpecification, history] = await Promise.all([
+          repo.getLatestByPageId(page.id, { includeOriginal: false }),
+          repo.getHistoryByPageId(page.id),
+        ]);
+        return {
+          ok: true as const,
+          job: timedOutJob,
+          savedSpecification: savedSpecification as TStored | null,
+          history: history as THistory[],
+          context,
+        };
+      }
       return {
         ok: true as const,
-        job: timedOutJob,
-        savedSpecification: savedSpecification as TStored | null,
-        history: history as THistory[],
+        job,
+        savedSpecification: null,
+        history: [] as THistory[],
         context,
       };
     }
+
+    const [savedSpecification, history] = await Promise.all([
+      repo.getLatestByPageId(page.id, { includeOriginal: false }),
+      repo.getHistoryByPageId(page.id),
+    ]);
 
     return {
       ok: true as const,
@@ -1175,6 +1194,7 @@ export async function resolveGetDesignSpecVersion(
     const specification = await repo.getVersion(
       pageAccess.page.id,
       parsed.data.specificationId,
+      { includeOriginal: false },
     );
     return { ok: true, specification, context: pageAccess.context };
   } catch (error) {
@@ -1521,6 +1541,96 @@ export async function resolveUpdateQaSpecReview(
   }
 }
 
+export async function resolveLensOriginalSpecification(
+  resolverContext: ForgeResolverContext | undefined,
+  payload: GetLensOriginalSpecificationRequest,
+  deps: {
+    confluence?: ConfluenceService;
+    engineeringSpecRepository?: EngineeringSpecificationRepository;
+    designSpecRepository?: DesignSpecificationRepository;
+    qaSpecRepository?: QaSpecificationRepository;
+  } = {},
+): Promise<GetLensOriginalSpecificationResult> {
+  const confluence = deps.confluence ?? confluenceService;
+  const engRepo =
+    deps.engineeringSpecRepository ?? engineeringSpecificationRepository;
+  const designRepo = deps.designSpecRepository ?? designSpecificationRepository;
+  const qaRepo = deps.qaSpecRepository ?? qaSpecificationRepository;
+
+  const lensSchema = z.object({
+    pageId: z.string().trim().min(1).optional(),
+    lens: z.enum(['engineering', 'design', 'qa']),
+    specificationId: z.string().trim().min(1),
+  });
+  const parsed = lensSchema.safeParse(payload);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: {
+        code: 'INVALID_INPUT',
+        message: 'Invalid original specification request.',
+        retryable: false,
+      },
+    };
+  }
+
+  const pageAccess = await authorizeAndFetchPageForMutation(
+    resolverContext,
+    parsed.data,
+    confluence,
+  );
+  if (!pageAccess.ok) {
+    return { ok: false, context: pageAccess.context ?? undefined, error: pageAccess.error };
+  }
+
+  const pageId = pageAccess.page.id;
+  const specId = parsed.data.specificationId;
+  const resolvedCtx = pageAccess.context ?? undefined;
+
+  try {
+    if (parsed.data.lens === 'engineering') {
+      const orig = engRepo.getOriginalSpecification
+        ? await engRepo.getOriginalSpecification(pageId, specId)
+        : (await engRepo.getVersion(pageId, specId, { includeOriginal: true }))
+            ?.originalSpecification ?? null;
+      return {
+        ok: true,
+        originalSpecification: orig,
+        context: resolvedCtx,
+      };
+    }
+    if (parsed.data.lens === 'design') {
+      const orig = designRepo.getOriginalSpecification
+        ? await designRepo.getOriginalSpecification(pageId, specId)
+        : (await designRepo.getVersion(pageId, specId, { includeOriginal: true }))
+            ?.originalSpecification ?? null;
+      return {
+        ok: true,
+        originalSpecification: orig,
+        context: resolvedCtx,
+      };
+    }
+    const orig = qaRepo.getOriginalSpecification
+      ? await qaRepo.getOriginalSpecification(pageId, specId)
+      : (await qaRepo.getVersion(pageId, specId, { includeOriginal: true }))
+          ?.originalSpecification ?? null;
+    return {
+      ok: true,
+      originalSpecification: orig,
+      context: resolvedCtx,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      context: resolvedCtx,
+      error: toSpecStorageError(
+        error,
+        'Unable to retrieve original AI specification baseline.',
+      ),
+    };
+  }
+}
+
 export async function resolveGetQaSpecVersion(
   resolverContext: ForgeResolverContext | undefined,
   payload: GetEngineeringSpecVersionRequest | undefined,
@@ -1558,6 +1668,7 @@ export async function resolveGetQaSpecVersion(
     const specification = await repo.getVersion(
       pageAccess.page.id,
       parsed.data.specificationId,
+      { includeOriginal: false },
     );
     return { ok: true, specification, context: pageAccess.context };
   } catch (error) {

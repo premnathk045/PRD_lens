@@ -14,8 +14,15 @@ import { useToast } from '../hooks/useToast';
 import { useWorkspaceRoute } from '../hooks/useWorkspaceRoute';
 import { HelpCentrePage } from '../pages/HelpCentrePage';
 import { WelcomePage } from '../pages/WelcomePage';
-import { openPublishedConfluencePage } from '../services/forgeBridgeService';
-import type { ConfluenceErrorCode, WorkspaceSectionId } from '../types';
+import {
+  fetchWorkspaceBundle,
+  openPublishedConfluencePage,
+} from '../services/forgeBridgeService';
+import type {
+  ConfluenceErrorCode,
+  WorkspaceBundleResult,
+  WorkspaceSectionId,
+} from '../types';
 import {
   AdsButton,
   AdsConfirmDialog,
@@ -111,6 +118,28 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     pageId,
   });
 
+  const [workspaceBundle, setWorkspaceBundle] = useState<Extract<
+    WorkspaceBundleResult,
+    { ok: true }
+  > | null>(null);
+
+  useEffect(() => {
+    setWorkspaceBundle(null);
+    if (!pageId || page?.id !== pageId) {
+      return;
+    }
+    let cancelled = false;
+    void fetchWorkspaceBundle({ pageId }).then((res) => {
+      if (cancelled || !res.ok) {
+        return;
+      }
+      setWorkspaceBundle(res);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [pageId, page?.id]);
+
   const {
     analysis,
     isLoadingSaved,
@@ -124,6 +153,8 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     isGlobalMode: true,
     targetPageId: pageId,
     onPageSynced: syncPageData,
+    disableAutoFetch: true,
+    preloaded: workspaceBundle?.extraction ?? null,
   });
 
   const {
@@ -147,6 +178,8 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     isGlobalMode: true,
     targetPageId: pageId,
     onPageSynced: syncPageData,
+    disableAutoFetch: true,
+    preloaded: workspaceBundle?.intelligence ?? null,
   });
 
   const {
@@ -175,6 +208,8 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     isGlobalMode: true,
     targetPageId: pageId,
     onPageSynced: syncPageData,
+    disableAutoFetch: true,
+    preloaded: workspaceBundle?.engineeringSpec ?? null,
   });
 
   const {
@@ -196,6 +231,8 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     isGlobalMode: true,
     targetPageId: pageId,
     onPageSynced: syncPageData,
+    disableAutoFetch: true,
+    preloaded: workspaceBundle?.engPublication ?? null,
   });
 
   const {
@@ -224,6 +261,8 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     isGlobalMode: true,
     targetPageId: pageId,
     onPageSynced: syncPageData,
+    disableAutoFetch: true,
+    preloaded: workspaceBundle?.designSpec ?? null,
   });
 
   const {
@@ -246,6 +285,8 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     isGlobalMode: true,
     targetPageId: pageId,
     onPageSynced: syncPageData,
+    disableAutoFetch: true,
+    preloaded: workspaceBundle?.designPublication ?? null,
   });
 
   const {
@@ -274,6 +315,8 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     isGlobalMode: true,
     targetPageId: pageId,
     onPageSynced: syncPageData,
+    disableAutoFetch: true,
+    preloaded: workspaceBundle?.qaSpec ?? null,
   });
 
   const {
@@ -296,6 +339,8 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     isGlobalMode: true,
     targetPageId: pageId,
     onPageSynced: syncPageData,
+    disableAutoFetch: true,
+    preloaded: workspaceBundle?.qaPublication ?? null,
   });
 
   const jiraSpecVersionsKey = [
@@ -314,6 +359,8 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     isGlobalMode: true,
     targetPageId: pageId,
     specVersionsKey: jiraSpecVersionsKey,
+    disableAutoFetch: true,
+    preloaded: workspaceBundle?.jira ?? null,
   });
 
   const handleNavigateToRequirement = useCallback(

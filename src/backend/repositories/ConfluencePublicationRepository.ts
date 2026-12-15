@@ -1,4 +1,5 @@
 import kvs from '@forge/kvs';
+import { createPrdMetadataRepository } from './PrdMetadataRepository';
 import { z } from 'zod';
 import type {
   ConfluencePublicationError,
@@ -228,6 +229,7 @@ export function buildPublicationId(
 export function createConfluencePublicationRepository(
   kvsClient: KvsClient = defaultKvsClient,
 ): ConfluencePublicationRepository {
+  const metaRepo = createPrdMetadataRepository(kvsClient);
   async function readExisting(
     sourcePageId: string,
     lens: TeamLensId = 'engineering',
@@ -311,6 +313,23 @@ export function createConfluencePublicationRepository(
         );
       }
 
+      const pubPatch =
+        record.lens === 'design'
+          ? {
+              designPublicationStatus: parsed.data.publicationStatus,
+              designPublicationUpdatedAt: parsed.data.lastUpdatedAt,
+            }
+          : record.lens === 'qa'
+            ? {
+                qaPublicationStatus: parsed.data.publicationStatus,
+                qaPublicationUpdatedAt: parsed.data.lastUpdatedAt,
+              }
+            : {
+                publicationStatus: parsed.data.publicationStatus,
+                publicationUpdatedAt: parsed.data.lastUpdatedAt,
+              };
+      await metaRepo.upsertPatch(record.sourcePageId, pubPatch);
+
       return parsed.data as ConfluencePublicationRecord;
     },
 
@@ -348,6 +367,22 @@ export function createConfluencePublicationRepository(
         const key = buildKey(PUB_LATEST_PREFIX, record.sourcePageId, record.lens);
         assertSizeWithinLimit(parsed.data);
         await kvsClient.set(key, parsed.data);
+        const failPatch =
+          record.lens === 'design'
+            ? {
+                designPublicationStatus: parsed.data.publicationStatus,
+                designPublicationUpdatedAt: parsed.data.lastUpdatedAt,
+              }
+            : record.lens === 'qa'
+              ? {
+                  qaPublicationStatus: parsed.data.publicationStatus,
+                  qaPublicationUpdatedAt: parsed.data.lastUpdatedAt,
+                }
+              : {
+                  publicationStatus: parsed.data.publicationStatus,
+                  publicationUpdatedAt: parsed.data.lastUpdatedAt,
+                };
+        await metaRepo.upsertPatch(record.sourcePageId, failPatch);
         return parsed.data as ConfluencePublicationRecord;
       } catch {
         return existing;

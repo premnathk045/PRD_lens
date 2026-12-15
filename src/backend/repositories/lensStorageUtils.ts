@@ -122,14 +122,20 @@ export function isValidLensJobRecord(
 }
 
 export async function readOffloadableRecord<
-  TRecord extends { originalSpecification: TDoc },
+  TRecord extends {
+    originalSpecification: TDoc;
+    editedSpecification: TDoc;
+    originalSpecificationOffloaded?: boolean;
+  },
   TDoc,
 >(params: {
   kvsClient: KvsClient;
   key: string;
   validator: (raw: unknown) => { ok: true; data: TRecord } | { ok: false };
   label: string;
+  includeOriginal?: boolean;
 }): Promise<TRecord | null> {
+  const includeOriginal = params.includeOriginal ?? true;
   let raw: unknown;
   try {
     raw = await params.kvsClient.get<unknown>(params.key);
@@ -148,21 +154,32 @@ export async function readOffloadableRecord<
   }
 
   let hydrated: unknown = raw;
+  let offloadedWithoutOriginal = false;
   if (isOffloadedLensEnvelope(raw)) {
-    try {
-      const original = await params.kvsClient.get<unknown>(raw.originalKey);
-      if (!original) {
-        return null;
+    if (includeOriginal) {
+      try {
+        const original = await params.kvsClient.get<unknown>(raw.originalKey);
+        if (!original) {
+          return null;
+        }
+        hydrated = {
+          ...raw.recordWithoutOriginal,
+          originalSpecification: original,
+        };
+      } catch {
+        throw new LensStorageError(
+          `Unable to read companion original ${params.label} snapshot from Forge storage.`,
+          true,
+        );
       }
+    } else {
       hydrated = {
         ...raw.recordWithoutOriginal,
-        originalSpecification: original,
+        originalSpecification: (
+          raw.recordWithoutOriginal as Record<string, unknown>
+        ).editedSpecification,
       };
-    } catch {
-      throw new LensStorageError(
-        `Unable to read companion original ${params.label} snapshot from Forge storage.`,
-        true,
-      );
+      offloadedWithoutOriginal = true;
     }
   }
 
@@ -174,7 +191,61 @@ export async function readOffloadableRecord<
     return null;
   }
 
+  if (offloadedWithoutOriginal) {
+    return {
+      ...parsed.data,
+      originalSpecification: undefined as unknown as TDoc,
+      originalSpecificationOffloaded: true,
+    };
+  }
+
   return parsed.data;
+}
+
+export async function readOffloadedOriginal<TDoc>(params: {
+  kvsClient: KvsClient;
+  key: string;
+  origKeyPrefix: string;
+  pageId: string;
+  specificationId: string;
+  extractInline: (raw: unknown) => TDoc | null;
+  validateOriginal: (raw: unknown) => { ok: true; data: TDoc } | { ok: false };
+  label: string;
+}): Promise<TDoc | null> {
+  let raw: unknown;
+  try {
+    raw = await params.kvsClient.get<unknown>(params.key);
+  } catch {
+    throw new LensStorageError(
+      `Unable to read saved ${params.label} from Forge storage.`,
+      true,
+    );
+  }
+  if (raw === undefined || raw === null) {
+    return null;
+  }
+  if (isOffloadedLensEnvelope(raw)) {
+    let original: unknown;
+    try {
+      original = await params.kvsClient.get<unknown>(raw.originalKey);
+    } catch {
+      throw new LensStorageError(
+        `Unable to read companion original ${params.label} snapshot from Forge storage.`,
+        true,
+      );
+    }
+    if (!original) {
+      return null;
+    }
+    const parsed = params.validateOriginal(original);
+    return parsed.ok ? parsed.data : null;
+  }
+  const inline = params.extractInline(raw);
+  if (!inline) {
+    return null;
+  }
+  const parsed = params.validateOriginal(inline);
+  return parsed.ok ? parsed.data : null;
 }
 
 export async function writeOffloadableRecord<
@@ -182,6 +253,7 @@ export async function writeOffloadableRecord<
     specificationId: string;
     pageId: string;
     originalSpecification: TDoc;
+    originalSpecificationOffloaded?: boolean;
   },
   TDoc,
 >(params: {
@@ -191,9 +263,35 @@ export async function writeOffloadableRecord<
   record: TRecord;
   label: string;
 }): Promise<void> {
-  const byteLength = Buffer.byteLength(JSON.stringify(params.record), 'utf8');
+  const {
+    originalSpecificationOffloaded: isOffloaded,
+    originalSpecification: origSpec,
+    ...cleanRecord
+  } = params.record;
+
+  if (isOffloaded || !origSpec) {
+    const originalKey = buildLensKey(
+      params.origKeyPrefix,
+      params.record.pageId,
+      params.record.specificationId,
+    );
+    const envelope: OffloadedLensSpecEnvelope<TRecord> = {
+      __offloadedOriginal: true,
+      originalKey,
+      recordWithoutOriginal: cleanRecord as Omit<TRecord, 'originalSpecification'>,
+    };
+    assertLensKvsSizeWithinLimit(envelope, `Edited ${params.label}`);
+    await params.kvsClient.set(params.key, envelope);
+    return;
+  }
+
+  const recordToMeasure = {
+    ...cleanRecord,
+    originalSpecification: origSpec,
+  };
+  const byteLength = Buffer.byteLength(JSON.stringify(recordToMeasure), 'utf8');
   if (byteLength <= MAX_LENS_KVS_VALUE_BYTES) {
-    await params.kvsClient.set(params.key, params.record);
+    await params.kvsClient.set(params.key, recordToMeasure);
     return;
   }
 
@@ -202,18 +300,13 @@ export async function writeOffloadableRecord<
     params.record.pageId,
     params.record.specificationId,
   );
-  assertLensKvsSizeWithinLimit(
-    params.record.originalSpecification,
-    `Original ${params.label}`,
-  );
-  await params.kvsClient.set(originalKey, params.record.originalSpecification);
+  assertLensKvsSizeWithinLimit(origSpec, `Original ${params.label}`);
+  await params.kvsClient.set(originalKey, origSpec);
 
-  const { originalSpecification: _omitted, ...recordWithoutOriginal } =
-    params.record;
   const envelope: OffloadedLensSpecEnvelope<TRecord> = {
     __offloadedOriginal: true,
     originalKey,
-    recordWithoutOriginal,
+    recordWithoutOriginal: cleanRecord as Omit<TRecord, 'originalSpecification'>,
   };
   assertLensKvsSizeWithinLimit(envelope, `Edited ${params.label}`);
   await params.kvsClient.set(params.key, envelope);

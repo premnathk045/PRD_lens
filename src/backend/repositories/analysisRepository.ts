@@ -1,4 +1,5 @@
 import kvs from '@forge/kvs';
+import { createPrdMetadataRepository } from './PrdMetadataRepository';
 import {
   EXTRACTION_SCHEMA_VERSION,
   validateExtractedPrdDocument,
@@ -132,6 +133,7 @@ function assertKvsSizeWithinLimit(value: unknown, label: string): void {
 export function createAnalysisRepository(
   kvsClient: KvsClient = defaultKvsClient,
 ): AnalysisRepository {
+  const metaRepo = createPrdMetadataRepository(kvsClient);
   return {
     async getByPageId(pageId: string): Promise<StoredPrdAnalysis | null> {
       const key = buildKey(ANALYSIS_KEY_PREFIX, pageId);
@@ -185,6 +187,15 @@ export function createAnalysisRepository(
           true,
         );
       }
+
+      await metaRepo.upsertPatch(analysis.pageId, {
+        pageTitle: analysis.pageTitle,
+        spaceId: analysis.spaceId,
+        hasSavedAnalysis: true,
+        requirementCount: analysis.extraction.requirements.length,
+        analyzedPageVersion: analysis.pageVersion,
+        analyzedAt: analysis.analyzedAt,
+      });
     },
 
     async getJobByPageId(pageId: string): Promise<AnalysisJobRecord | null> {

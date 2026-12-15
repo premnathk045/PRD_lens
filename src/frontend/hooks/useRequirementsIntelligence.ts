@@ -11,6 +11,7 @@ import type {
   FindingStatus,
   IntelligenceError,
   IntelligenceHistoryEntry,
+  SavedIntelligenceResult,
   StoredPrdAnalysis,
   StoredRequirementsIntelligence,
 } from '../types';
@@ -23,6 +24,8 @@ export interface UseRequirementsIntelligenceOptions {
   isGlobalMode?: boolean;
   targetPageId?: string | null;
   onPageSynced: (page: ConfluencePageData) => void;
+  disableAutoFetch?: boolean;
+  preloaded?: SavedIntelligenceResult | null;
 }
 
 export interface UseRequirementsIntelligenceResult {
@@ -55,6 +58,8 @@ export function useRequirementsIntelligence({
   isGlobalMode = false,
   targetPageId = null,
   onPageSynced,
+  disableAutoFetch = false,
+  preloaded,
 }: UseRequirementsIntelligenceOptions): UseRequirementsIntelligenceResult {
   const [latestIntelligence, setLatestIntelligence] =
     useState<StoredRequirementsIntelligence | null>(null);
@@ -134,8 +139,33 @@ export function useRequirementsIntelligence({
   }, [isGlobalMode, page?.id, targetPageId]);
 
   useEffect(() => {
+    if (!preloaded) {
+      return;
+    }
+    if (preloaded.ok) {
+      setLatestIntelligence(preloaded.intelligence);
+      setHistory(preloaded.history);
+      setCurrentExtractionId(preloaded.currentExtractionId);
+      setExtractionPageVersion(preloaded.extractionPageVersion);
+      setError(null);
+      setReusedCached(Boolean(preloaded.intelligence));
+      if (preloaded.activeJob) {
+        setActiveJobRunId(preloaded.activeJob.jobRunId);
+        setIsAnalysing(true);
+      }
+    } else if (preloaded.error.code !== 'MISSING_PAGE_CONTEXT') {
+      setError(preloaded.error);
+    }
+    setIsLoadingSaved(false);
+  }, [preloaded]);
+
+  useEffect(() => {
+    if (disableAutoFetch) {
+      return;
+    }
     void reloadSaved();
   }, [
+    disableAutoFetch,
     reloadSaved,
     extractionAnalysis?.analyzedAt,
     extractionAnalysis?.pageVersion,
@@ -178,7 +208,9 @@ export function useRequirementsIntelligence({
         if (statusResult.savedIntelligence) {
           setLatestIntelligence(statusResult.savedIntelligence);
         }
-        setHistory(statusResult.history);
+        if (statusResult.history.length > 0) {
+          setHistory(statusResult.history);
+        }
         setIsAnalysing(false);
         setActiveJobRunId(null);
         return;
@@ -201,7 +233,9 @@ export function useRequirementsIntelligence({
         if (statusResult.savedIntelligence) {
           setLatestIntelligence(statusResult.savedIntelligence);
         }
-        setHistory(statusResult.history);
+        if (statusResult.history.length > 0) {
+          setHistory(statusResult.history);
+        }
         setError(
           job.error ?? {
             code: 'UNKNOWN_ERROR',

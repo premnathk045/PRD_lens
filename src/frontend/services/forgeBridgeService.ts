@@ -67,6 +67,7 @@ import {
   type PlaceholderSection,
   type PrdLensesResolverDefs,
   type PrdTargetRequest,
+  type WorkspaceBundleResult,
   type PublishEngineeringSpecRequest,
   type PublishEngineeringSpecResult,
   type QaSpecStatusResult,
@@ -205,6 +206,47 @@ function isOutsideForgeHostError(err: unknown): boolean {
 /**
  * Fetches workspace status and Confluence context via `@forge/bridge`.
  */
+export async function fetchLensOriginalSpecification(
+  request: {
+    pageId?: string;
+    lens: 'engineering' | 'design' | 'qa';
+    specificationId: string;
+  },
+) {
+  try {
+    return await invoke('getLensOriginalSpecification', request);
+  } catch {
+    return {
+      ok: false as const,
+      error: {
+        code: 'STORAGE_ERROR' as const,
+        message: 'Unable to retrieve original AI specification baseline.',
+        retryable: true,
+      },
+    };
+  }
+}
+
+export async function fetchWorkspaceBundle(
+  request?: PrdTargetRequest,
+): Promise<WorkspaceBundleResult> {
+  try {
+    return await invoke('getWorkspaceBundle', request);
+  } catch (error) {
+    return {
+      ok: false,
+      error: {
+        code: 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to load workspace data from Forge backend.',
+        retryable: true,
+      },
+    };
+  }
+}
+
 export async function fetchWorkspaceOverview(): Promise<WorkspaceLoadResult> {
   try {
     const { view } = await loadForgeBridge();

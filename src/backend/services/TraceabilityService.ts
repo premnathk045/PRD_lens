@@ -28,6 +28,8 @@ import type {
   JiraIssueTraceabilityView,
   JiraTraceabilitySnapshot,
   RefreshJiraIssueStatusesResult,
+  StoredPrdAnalysis,
+  StoredRequirementsIntelligence,
   RequirementJiraCoverageEntry,
   RequirementJiraCoverageState,
   RequirementLinkedJiraWorkItem,
@@ -310,13 +312,27 @@ export function createTraceabilityService(
 
   async function loadSnapshot(
     page: ConfluencePageData,
+    preloaded?: {
+      savedExtraction?: StoredPrdAnalysis | null;
+      savedIntelligence?: StoredRequirementsIntelligence | null;
+      plan?: DeliveryPlanDocument | null;
+      mappings?: StoredJiraIssueMappingRecord[];
+    },
   ): Promise<JiraTraceabilitySnapshot> {
     const [savedExtraction, savedIntelligence, plan, mappings] =
       await Promise.all([
-        extractionRepo.getByPageId(page.id),
-        intelligenceRepo.getLatestByPageId(page.id),
-        planRepo.getLatestByPageId(page.id),
-        mappingRepo.listByPageId(page.id),
+        preloaded && 'savedExtraction' in preloaded
+          ? Promise.resolve(preloaded.savedExtraction ?? null)
+          : extractionRepo.getByPageId(page.id),
+        preloaded && 'savedIntelligence' in preloaded
+          ? Promise.resolve(preloaded.savedIntelligence ?? null)
+          : intelligenceRepo.getLatestByPageId(page.id),
+        preloaded && 'plan' in preloaded
+          ? Promise.resolve(preloaded.plan ?? null)
+          : planRepo.getLatestByPageId(page.id),
+        preloaded && 'mappings' in preloaded
+          ? Promise.resolve(preloaded.mappings ?? [])
+          : mappingRepo.listByPageId(page.id),
       ]);
 
     const currentExtractionId = savedExtraction
@@ -338,9 +354,15 @@ export function createTraceabilityService(
     async getTraceability(
       page: ConfluencePageData,
       context: ConfluencePageContext | null,
+      preloaded?: {
+        savedExtraction?: StoredPrdAnalysis | null;
+        savedIntelligence?: StoredRequirementsIntelligence | null;
+        plan?: DeliveryPlanDocument | null;
+        mappings?: StoredJiraIssueMappingRecord[];
+      },
     ): Promise<GetJiraTraceabilityResult> {
       try {
-        const traceability = await loadSnapshot(page);
+        const traceability = await loadSnapshot(page, preloaded);
         return { ok: true, traceability, context };
       } catch (error) {
         return {

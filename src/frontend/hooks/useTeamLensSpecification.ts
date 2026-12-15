@@ -132,6 +132,8 @@ export interface UseTeamLensSpecificationOptions {
   isGlobalMode?: boolean;
   targetPageId?: string | null;
   onPageSynced: (page: ConfluencePageData) => void;
+  disableAutoFetch?: boolean;
+  preloaded?: unknown;
 }
 
 export function useTeamLensSpecification<
@@ -161,6 +163,8 @@ export function useTeamLensSpecification<
     isGlobalMode = false,
     targetPageId = null,
     onPageSynced,
+    disableAutoFetch = false,
+    preloaded,
   }: UseTeamLensSpecificationOptions,
 ) {
   const [latestSpecification, setLatestSpecification] =
@@ -264,8 +268,38 @@ export function useTeamLensSpecification<
   }, [isGlobalMode, page?.id, targetPageId, transport]);
 
   useEffect(() => {
+    if (!preloaded) {
+      return;
+    }
+    const result = preloaded as Awaited<ReturnType<typeof transport.fetchSaved>>;
+    if (result.ok) {
+      setLatestSpecification(result.specification);
+      setHistory(result.history);
+      setCurrentExtractionId(result.currentExtractionId);
+      setExtractionPageVersion(result.extractionPageVersion);
+      setCurrentIntelligenceAnalysisId(result.currentIntelligenceAnalysisId);
+      setIntelligencePageVersion(result.intelligencePageVersion);
+      setIntelligenceExtractionId(result.intelligenceExtractionId);
+      setCurrentEngineeringSpecId(result.currentEngineeringSpecId);
+      setError(null);
+      setReusedCached(Boolean(result.specification));
+      if (result.activeJob) {
+        setActiveJobRunId(result.activeJob.jobRunId);
+        setIsGenerating(true);
+      }
+    } else if (result.error.code !== 'MISSING_PAGE_CONTEXT') {
+      setError(result.error);
+    }
+    setIsLoadingSaved(false);
+  }, [preloaded]);
+
+  useEffect(() => {
+    if (disableAutoFetch) {
+      return;
+    }
     void reloadSaved();
   }, [
+    disableAutoFetch,
     reloadSaved,
     extractionAnalysis?.analyzedAt,
     extractionAnalysis?.pageVersion,
@@ -307,7 +341,9 @@ export function useTeamLensSpecification<
         if (statusResult.savedSpecification) {
           setLatestSpecification(statusResult.savedSpecification);
         }
-        setHistory(statusResult.history);
+        if (statusResult.history.length > 0) {
+          setHistory(statusResult.history);
+        }
         setIsGenerating(false);
         setActiveJobRunId(null);
         return;
@@ -330,7 +366,9 @@ export function useTeamLensSpecification<
         if (statusResult.savedSpecification) {
           setLatestSpecification(statusResult.savedSpecification);
         }
-        setHistory(statusResult.history);
+        if (statusResult.history.length > 0) {
+          setHistory(statusResult.history);
+        }
         setError(
           job.error ?? {
             code: 'UNKNOWN_ERROR',

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { JiraSyncRecord } from '../types/index';
 import {
   buildJiraChangeImpactUserPrompt,
   CHANGE_IMPACT_JSON_SCHEMA,
@@ -274,6 +275,16 @@ export function createChangeImpactService(
     async getChangeImpact(
       page: ConfluencePageData,
       context: ConfluencePageContext | null,
+      preloaded?: {
+        plan?: DeliveryPlanDocument | null;
+        extraction?: StoredPrdAnalysis | null;
+        intelligence?: StoredRequirementsIntelligence | null;
+        engSpec?: StoredEngineeringSpecification | null;
+        designSpec?: StoredDesignSpecification | null;
+        qaSpec?: StoredQaSpecification | null;
+        snapshot?: StoredJiraChangeImpactSnapshot | null;
+        syncHistory?: JiraSyncRecord[];
+      },
     ): Promise<GetJiraChangeImpactResult> {
       try {
         const [
@@ -286,14 +297,30 @@ export function createChangeImpactService(
           snapshot,
           syncHistory,
         ] = await Promise.all([
-          planRepo.getLatestByPageId(page.id),
-          extractionRepo.getByPageId(page.id),
-          intelligenceRepo.getLatestByPageId(page.id),
-          engSpecRepo.getLatestByPageId(page.id).catch(() => null),
-          designSpecRepo.getLatestByPageId(page.id).catch(() => null),
-          qaSpecRepo.getLatestByPageId(page.id).catch(() => null),
-          syncRepo.getImpactSnapshot(page.id),
-          syncRepo.getSyncHistory(page.id),
+          preloaded && 'plan' in preloaded
+            ? Promise.resolve(preloaded.plan ?? null)
+            : planRepo.getLatestByPageId(page.id),
+          preloaded && 'extraction' in preloaded
+            ? Promise.resolve(preloaded.extraction ?? null)
+            : extractionRepo.getByPageId(page.id),
+          preloaded && 'intelligence' in preloaded
+            ? Promise.resolve(preloaded.intelligence ?? null)
+            : intelligenceRepo.getLatestByPageId(page.id),
+          preloaded && 'engSpec' in preloaded
+            ? Promise.resolve(preloaded.engSpec ?? null)
+            : engSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }).catch(() => null),
+          preloaded && 'designSpec' in preloaded
+            ? Promise.resolve(preloaded.designSpec ?? null)
+            : designSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }).catch(() => null),
+          preloaded && 'qaSpec' in preloaded
+            ? Promise.resolve(preloaded.qaSpec ?? null)
+            : qaSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }).catch(() => null),
+          preloaded && 'snapshot' in preloaded
+            ? Promise.resolve(preloaded.snapshot ?? null)
+            : syncRepo.getImpactSnapshot(page.id),
+          preloaded && 'syncHistory' in preloaded
+            ? Promise.resolve(preloaded.syncHistory ?? [])
+            : syncRepo.getSyncHistory(page.id),
         ]);
 
         const detected = plan
@@ -352,9 +379,9 @@ export function createChangeImpactService(
         mappingRepo.listByPageId(page.id),
         extractionRepo.getByPageId(page.id),
         intelligenceRepo.getLatestByPageId(page.id),
-        engSpecRepo.getLatestByPageId(page.id).catch(() => null),
-        designSpecRepo.getLatestByPageId(page.id).catch(() => null),
-        qaSpecRepo.getLatestByPageId(page.id).catch(() => null),
+        engSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }).catch(() => null),
+        designSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }).catch(() => null),
+        qaSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }).catch(() => null),
         syncRepo.getSyncHistory(page.id),
       ]);
 

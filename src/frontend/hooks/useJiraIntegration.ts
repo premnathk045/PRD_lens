@@ -28,6 +28,10 @@ import type {
   DeliveryPlanError,
   DeliveryPlanHistoryEntry,
   DeliveryPlanSourceSpecMetadata,
+  GetJiraChangeImpactResult,
+  GetJiraConnectionStatusResult,
+  GetJiraTraceabilityResult,
+  GetSavedDeliveryPlanResult,
   JiraConnectionReadiness,
   JiraError,
   JiraProjectMetadataBundle,
@@ -55,11 +59,20 @@ export interface DeliveryPlanSourceReadiness {
   anyApprovedAndCurrent: boolean;
 }
 
+export interface UseJiraIntegrationPreloaded {
+  connection: GetJiraConnectionStatusResult;
+  deliveryPlan: GetSavedDeliveryPlanResult;
+  traceability: GetJiraTraceabilityResult;
+  changeImpact: GetJiraChangeImpactResult;
+}
+
 export interface UseJiraIntegrationOptions {
   page: ConfluencePageData | null;
   isGlobalMode?: boolean;
   targetPageId?: string | null;
   specVersionsKey?: string;
+  disableAutoFetch?: boolean;
+  preloaded?: UseJiraIntegrationPreloaded | null;
 }
 
 export interface UseJiraIntegrationResult {
@@ -161,7 +174,11 @@ export function useJiraIntegration({
   isGlobalMode = false,
   targetPageId = null,
   specVersionsKey = '',
+  disableAutoFetch = false,
+  preloaded,
 }: UseJiraIntegrationOptions): UseJiraIntegrationResult {
+  const hydratedPageIdRef = useRef<string | null>(null);
+  const hydratedSpecVersionsKeyRef = useRef<string | null>(null);
   const [readiness, setReadiness] =
     useState<JiraConnectionReadiness>('not_configured');
   const [site, setSite] = useState<JiraSiteInfo | null>(null);
@@ -373,20 +390,100 @@ export function useJiraIntegration({
   }, [isGlobalMode]);
 
   useEffect(() => {
-    if (!effectivePageId || !page) {
+    if (!preloaded) {
       return;
     }
+    hydratedPageIdRef.current = effectivePageId ?? null;
+    hydratedSpecVersionsKeyRef.current = specVersionsKey;
+
+    const connRes = preloaded.connection;
+    if (connRes.ok) {
+      setReadiness(connRes.readiness);
+      setSite(connRes.site);
+      setAccessibleSites(connRes.accessibleSites);
+      setAssociation(connRes.association);
+      setPermissions(connRes.permissions);
+      setWarnings(connRes.warnings);
+      setCheckedAt(connRes.checkedAt);
+      setError(null);
+    } else {
+      setAssociation(connRes.association);
+      if (connRes.error.code !== 'MISSING_PAGE_CONTEXT') {
+        setError(connRes.error);
+      }
+    }
+    setIsLoadingStatus(false);
+
+    const planRes = preloaded.deliveryPlan;
+    if (planRes.ok) {
+      setLatestDeliveryPlan(planRes.plan);
+      setDeliveryPlanHistory(planRes.history);
+      setSourceReadiness(planRes.sourceReadiness);
+      setPlanError(null);
+      if (planRes.activeJob) {
+        setActiveJobRunId(planRes.activeJob.jobRunId);
+        setIsGeneratingPlan(true);
+      }
+    } else if (planRes.error.code !== 'MISSING_PAGE_CONTEXT') {
+      setPlanError(planRes.error);
+    }
+    setIsLoadingPlan(false);
+
+    const traceRes = preloaded.traceability;
+    if (traceRes.ok) {
+      setTraceability(traceRes.traceability);
+    }
+
+    const impactRes = preloaded.changeImpact;
+    if (impactRes.ok) {
+      setImpactSnapshot(impactRes.snapshot);
+      setSyncHistory(impactRes.syncHistory);
+      setHasSourceChanges(impactRes.hasSourceChanges);
+      setDetectedSourceChanges(impactRes.detectedChanges);
+    }
+  }, [preloaded]);
+
+  useEffect(() => {
+    if (disableAutoFetch || !effectivePageId || !page) {
+      return;
+    }
+    hydratedPageIdRef.current = effectivePageId;
+    hydratedSpecVersionsKeyRef.current = specVersionsKey;
     void refreshConnectionStatus();
     void refreshDeliveryPlan();
     void refreshTraceability();
     void refreshChangeImpact();
   }, [
+    disableAutoFetch,
     effectivePageId,
     page?.id,
-    specVersionsKey,
     refreshConnectionStatus,
     refreshDeliveryPlan,
     refreshTraceability,
+    refreshChangeImpact,
+  ]);
+
+  useEffect(() => {
+    if (!effectivePageId || !page) {
+      return;
+    }
+    if (hydratedPageIdRef.current !== effectivePageId) {
+      return;
+    }
+    if (
+      hydratedSpecVersionsKeyRef.current === null ||
+      specVersionsKey === hydratedSpecVersionsKeyRef.current
+    ) {
+      return;
+    }
+    hydratedSpecVersionsKeyRef.current = specVersionsKey;
+    void refreshDeliveryPlan();
+    void refreshChangeImpact();
+  }, [
+    effectivePageId,
+    page?.id,
+    specVersionsKey,
+    refreshDeliveryPlan,
     refreshChangeImpact,
   ]);
 
@@ -411,7 +508,9 @@ export function useJiraIntegration({
       if (res.savedPlan) {
         setLatestDeliveryPlan(res.savedPlan);
       }
-      setDeliveryPlanHistory(res.history);
+      if (res.history.length > 0 || res.job?.status === 'completed') {
+        setDeliveryPlanHistory(res.history);
+      }
 
       if (!res.job) {
         setIsGeneratingPlan(false);
@@ -423,7 +522,9 @@ export function useJiraIntegration({
         setIsGeneratingPlan(false);
         setActiveJobRunId(null);
         setInspectedPlan(null);
-        void refreshDeliveryPlan();
+        if (!res.savedPlan) {
+          void refreshDeliveryPlan();
+        }
         void refreshTraceability();
       } else if (res.job.status === 'failed') {
         setIsGeneratingPlan(false);

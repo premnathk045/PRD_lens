@@ -15,6 +15,7 @@ import type {
   EditEngineeringSpecItemRequest,
   EngineeringSpecError,
   EngineeringSpecHistoryEntry,
+  SavedEngineeringSpecResult,
   StoredEngineeringSpecification,
   StoredPrdAnalysis,
   StoredRequirementsIntelligence,
@@ -31,6 +32,8 @@ export interface UseEngineeringSpecificationOptions {
   isGlobalMode?: boolean;
   targetPageId?: string | null;
   onPageSynced: (page: ConfluencePageData) => void;
+  disableAutoFetch?: boolean;
+  preloaded?: SavedEngineeringSpecResult | null;
 }
 
 export interface UseEngineeringSpecificationResult {
@@ -75,6 +78,8 @@ export function useEngineeringSpecification({
   isGlobalMode = false,
   targetPageId = null,
   onPageSynced,
+  disableAutoFetch = false,
+  preloaded,
 }: UseEngineeringSpecificationOptions): UseEngineeringSpecificationResult {
   const [latestSpecification, setLatestSpecification] =
     useState<StoredEngineeringSpecification | null>(null);
@@ -178,8 +183,37 @@ export function useEngineeringSpecification({
   }, [isGlobalMode, page?.id, targetPageId]);
 
   useEffect(() => {
+    if (!preloaded) {
+      return;
+    }
+    if (preloaded.ok) {
+      setLatestSpecification(preloaded.specification);
+      setHistory(preloaded.history);
+      setCurrentExtractionId(preloaded.currentExtractionId);
+      setExtractionPageVersion(preloaded.extractionPageVersion);
+      setCurrentIntelligenceAnalysisId(preloaded.currentIntelligenceAnalysisId);
+      setIntelligencePageVersion(preloaded.intelligencePageVersion);
+      setIntelligenceExtractionId(preloaded.intelligenceExtractionId);
+      setUnresolvedHighSeverityCount(preloaded.unresolvedHighSeverityCount);
+      setError(null);
+      setReusedCached(Boolean(preloaded.specification));
+      if (preloaded.activeJob) {
+        setActiveJobRunId(preloaded.activeJob.jobRunId);
+        setIsGenerating(true);
+      }
+    } else if (preloaded.error.code !== 'MISSING_PAGE_CONTEXT') {
+      setError(preloaded.error);
+    }
+    setIsLoadingSaved(false);
+  }, [preloaded]);
+
+  useEffect(() => {
+    if (disableAutoFetch) {
+      return;
+    }
     void reloadSaved();
   }, [
+    disableAutoFetch,
     reloadSaved,
     extractionAnalysis?.analyzedAt,
     extractionAnalysis?.pageVersion,
@@ -224,7 +258,9 @@ export function useEngineeringSpecification({
         if (statusResult.savedSpecification) {
           setLatestSpecification(statusResult.savedSpecification);
         }
-        setHistory(statusResult.history);
+        if (statusResult.history.length > 0) {
+          setHistory(statusResult.history);
+        }
         setIsGenerating(false);
         setActiveJobRunId(null);
         return;
@@ -247,7 +283,9 @@ export function useEngineeringSpecification({
         if (statusResult.savedSpecification) {
           setLatestSpecification(statusResult.savedSpecification);
         }
-        setHistory(statusResult.history);
+        if (statusResult.history.length > 0) {
+          setHistory(statusResult.history);
+        }
         setError(
           job.error ?? {
             code: 'UNKNOWN_ERROR',

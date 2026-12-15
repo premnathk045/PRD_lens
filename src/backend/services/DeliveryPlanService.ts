@@ -1,4 +1,13 @@
 import { randomUUID } from 'node:crypto';
+import type {
+  DeliveryPlanHistoryEntry,
+  StoredDesignSpecification,
+  StoredEngineeringSpecification,
+  StoredJiraProjectAssociation,
+  StoredPrdAnalysis,
+  StoredQaSpecification,
+  StoredRequirementsIntelligence,
+} from '../types/index';
 import { Queue } from '@forge/events';
 import {
   deliveryPlanGenerator,
@@ -147,6 +156,17 @@ export function createDeliveryPlanService(
     async getSavedPlan(
       page: ConfluencePageData,
       context: ConfluencePageContext | null,
+      preloaded?: {
+        association?: StoredJiraProjectAssociation | null;
+        plan?: DeliveryPlanDocument | null;
+        history?: DeliveryPlanHistoryEntry[];
+        savedExtraction?: StoredPrdAnalysis | null;
+        savedIntelligence?: StoredRequirementsIntelligence | null;
+        engSpec?: StoredEngineeringSpecification | null;
+        designSpec?: StoredDesignSpecification | null;
+        qaSpec?: StoredQaSpecification | null;
+        existingJob?: DeliveryPlanJobRecord | null;
+      },
     ): Promise<GetSavedDeliveryPlanResult> {
       try {
         const [
@@ -160,15 +180,33 @@ export function createDeliveryPlanService(
           qaSpec,
           existingJob,
         ] = await Promise.all([
-          projectRepo.getByPageId(page.id),
-          planRepo.getLatestByPageId(page.id),
-          planRepo.getHistoryByPageId(page.id),
-          extractionRepo.getByPageId(page.id),
-          intelligenceRepo.getLatestByPageId(page.id),
-          engSpecRepo.getLatestByPageId(page.id).catch(() => null),
-          designSpecRepo.getLatestByPageId(page.id).catch(() => null),
-          qaSpecRepo.getLatestByPageId(page.id).catch(() => null),
-          planRepo.getJobByPageId(page.id),
+          preloaded && 'association' in preloaded
+            ? Promise.resolve(preloaded.association ?? null)
+            : projectRepo.getByPageId(page.id),
+          preloaded && 'plan' in preloaded
+            ? Promise.resolve(preloaded.plan ?? null)
+            : planRepo.getLatestByPageId(page.id),
+          preloaded && 'history' in preloaded
+            ? Promise.resolve(preloaded.history ?? [])
+            : planRepo.getHistoryByPageId(page.id),
+          preloaded && 'savedExtraction' in preloaded
+            ? Promise.resolve(preloaded.savedExtraction ?? null)
+            : extractionRepo.getByPageId(page.id),
+          preloaded && 'savedIntelligence' in preloaded
+            ? Promise.resolve(preloaded.savedIntelligence ?? null)
+            : intelligenceRepo.getLatestByPageId(page.id),
+          preloaded && 'engSpec' in preloaded
+            ? Promise.resolve(preloaded.engSpec ?? null)
+            : engSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }).catch(() => null),
+          preloaded && 'designSpec' in preloaded
+            ? Promise.resolve(preloaded.designSpec ?? null)
+            : designSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }).catch(() => null),
+          preloaded && 'qaSpec' in preloaded
+            ? Promise.resolve(preloaded.qaSpec ?? null)
+            : qaSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }).catch(() => null),
+          preloaded && 'existingJob' in preloaded
+            ? Promise.resolve(preloaded.existingJob ?? null)
+            : planRepo.getJobByPageId(page.id),
         ]);
 
         const extractionId = savedExtraction
@@ -257,9 +295,9 @@ export function createDeliveryPlanService(
           planRepo.getHistoryByPageId(page.id),
           extractionRepo.getByPageId(page.id),
           intelligenceRepo.getLatestByPageId(page.id),
-          engSpecRepo.getLatestByPageId(page.id).catch(() => null),
-          designSpecRepo.getLatestByPageId(page.id).catch(() => null),
-          qaSpecRepo.getLatestByPageId(page.id).catch(() => null),
+          engSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }).catch(() => null),
+          designSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }).catch(() => null),
+          qaSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }).catch(() => null),
           planRepo.getJobByPageId(page.id),
         ]);
       } catch (error) {
@@ -534,33 +572,47 @@ export function createDeliveryPlanService(
       context: ConfluencePageContext | null,
     ): Promise<DeliveryPlanStatusResult> {
       try {
-        const [job, savedPlan, history] = await Promise.all([
-          planRepo.getJobByPageId(page.id),
-          planRepo.getLatestByPageId(page.id),
-          planRepo.getHistoryByPageId(page.id),
-        ]);
+        const job = await planRepo.getJobByPageId(page.id);
 
-        if (job && isJobActive(job) && isJobTimedOut(job)) {
-          const timedOut: DeliveryPlanJobRecord = {
-            ...job,
-            status: 'failed',
-            updatedAt: new Date().toISOString(),
-            error: {
-              code: 'AI_TIMEOUT',
-              message:
-                'Delivery plan generation timed out before completing. Any previously saved plan remains preserved.',
-              retryable: true,
-            },
-          };
-          await planRepo.saveJob(timedOut);
+        if (job && (job.status === 'pending' || job.status === 'running')) {
+          if (isJobTimedOut(job)) {
+            const timedOut: DeliveryPlanJobRecord = {
+              ...job,
+              status: 'failed',
+              updatedAt: new Date().toISOString(),
+              error: {
+                code: 'AI_TIMEOUT',
+                message:
+                  'Delivery plan generation timed out before completing. Any previously saved plan remains preserved.',
+                retryable: true,
+              },
+            };
+            await planRepo.saveJob(timedOut);
+            const [savedPlan, history] = await Promise.all([
+              planRepo.getLatestByPageId(page.id),
+              planRepo.getHistoryByPageId(page.id),
+            ]);
+            return {
+              ok: true,
+              job: timedOut,
+              savedPlan,
+              history,
+              context,
+            };
+          }
           return {
             ok: true,
-            job: timedOut,
-            savedPlan,
-            history,
+            job,
+            savedPlan: null,
+            history: [],
             context,
           };
         }
+
+        const [savedPlan, history] = await Promise.all([
+          planRepo.getLatestByPageId(page.id),
+          planRepo.getHistoryByPageId(page.id),
+        ]);
 
         return {
           ok: true,
