@@ -11,6 +11,8 @@ import type {
   RawIntelligencePayload,
 } from '../types/Intelligence.types';
 import type { RawQaSpecPayload } from '../types/QaSpecification.types';
+import type { RawDeliveryPlanPayload } from '../schemas/deliveryPlanSchema';
+import type { RawJiraChangeImpactPayload } from '../prompts/jiraChangeImpactPrompt';
 import type { AIProvider, AIRequest, AIResponse } from './AIProvider';
 
 export const MOCK_AI_MODEL_ID = 'mock-deterministic-v1';
@@ -1152,6 +1154,242 @@ function buildMockQaSpecPayload(userPrompt: string): RawQaSpecPayload {
   };
 }
 
+function buildMockJiraImpactPayload(
+  userPrompt: string,
+): RawJiraChangeImpactPayload {
+  const block = extractDelimitedBlock(
+    userPrompt,
+    '<<<UNTRUSTED_JIRA_IMPACT_CONTEXT_START>>>',
+    '<<<UNTRUSTED_JIRA_IMPACT_CONTEXT_END>>>',
+  );
+  let candidateIssues: Array<{
+    jiraIssueKey: string;
+    currentSummary: string;
+    linkedRequirementIds: string[];
+  }> = [];
+  let sourceChanges: Array<{ sourceType: string; description: string }> = [];
+
+  if (block) {
+    try {
+      const parsed = JSON.parse(block) as {
+        candidateIssues?: typeof candidateIssues;
+        sourceChanges?: typeof sourceChanges;
+      };
+      if (Array.isArray(parsed.candidateIssues)) {
+        candidateIssues = parsed.candidateIssues;
+      }
+      if (Array.isArray(parsed.sourceChanges)) {
+        sourceChanges = parsed.sourceChanges;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const changeSummary =
+    sourceChanges.map((c) => c.description).join('; ') ||
+    'Source PRD or approved team specification changed.';
+
+  return {
+    impacts: candidateIssues.map((issue) => ({
+      jiraIssueKey: issue.jiraIssueKey,
+      whyAffected: `Linked requirement(s) ${issue.linkedRequirementIds.join(', ') || 'in scope'} may be affected by: ${changeSummary}`,
+      proposedSummary: `${issue.currentSummary} [PRD Update]`.slice(0, 255),
+      proposedDescription: `Updated scope following PRD changes (${changeSummary}). Verify linked requirements (${issue.linkedRequirementIds.join(', ')}) and team specifications before proceeding.`,
+      proposedAcceptanceCriteria: [
+        'Updated behavior aligns with the latest approved PRD requirements and specifications.',
+      ],
+      aiRationale:
+        'Mock impact recommendation highlighting detected source version changes for manual review.',
+      confidence: 'medium',
+    })),
+  };
+}
+
+function buildMockDeliveryPlanPayload(
+  userPrompt: string,
+): RawDeliveryPlanPayload {
+  const title = extractTitle(userPrompt);
+  const block = extractDelimitedBlock(
+    userPrompt,
+    '<<<UNTRUSTED_DELIVERY_PLAN_CONTEXT_START>>>',
+    '<<<UNTRUSTED_DELIVERY_PLAN_CONTEXT_END>>>',
+  );
+
+  let requirements: Array<{
+    id: string;
+    title: string;
+    description: string;
+    evidenceClassification: string;
+  }> = [];
+  let findings: Array<{ id: string }> = [];
+  let specItems: Array<{
+    id: string;
+    lens: 'engineering' | 'design' | 'qa';
+    title: string;
+    description: string;
+    relatedRequirementIds: string[];
+    evidenceClassification: string;
+  }> = [];
+
+  if (block) {
+    try {
+      const parsed = JSON.parse(block) as {
+        requirements?: typeof requirements;
+        intelligenceFindings?: typeof findings;
+        specItems?: typeof specItems;
+      };
+      if (Array.isArray(parsed.requirements)) requirements = parsed.requirements;
+      if (Array.isArray(parsed.intelligenceFindings)) {
+        findings = parsed.intelligenceFindings;
+      }
+      if (Array.isArray(parsed.specItems)) specItems = parsed.specItems;
+    } catch {
+      // Fallback empty
+    }
+  }
+
+  const reqIds = requirements.map((r) => r.id);
+  const primaryReq = requirements[0];
+  const engItems = specItems.filter((s) => s.lens === 'engineering');
+  const designItems = specItems.filter((s) => s.lens === 'design');
+  const qaItems = specItems.filter((s) => s.lens === 'qa');
+
+  const workItems: RawDeliveryPlanPayload['workItems'] = [
+    {
+      tempId: 'EPIC-1',
+      summary: `${title} — Core Delivery`,
+      description: `Coordinated delivery epic for "${title}" grounded in ${reqIds.length} PRD requirement(s).`,
+      workItemKind: 'epic',
+      responsibleTeam: engItems.length > 0 ? 'engineering' : designItems.length > 0 ? 'design' : 'qa',
+      priority: 'high',
+      parentTempId: null,
+      dependencyTempIds: [],
+      acceptanceCriteria: [
+        'All approved Engineering, Design, and QA deliverables for this feature are verified.',
+      ],
+      sourceRequirementIds: reqIds,
+      sourceFindingIds: findings.slice(0, 2).map((f) => f.id),
+      sourceSpecItemIds: specItems.slice(0, 4).map((s) => s.id),
+      evidenceClassification:
+        primaryReq?.evidenceClassification === 'explicit'
+          ? 'confirmed_requirement'
+          : 'derived_requirement',
+      aiRationale: 'Top-level delivery initiative grouping cross-functional work.',
+    },
+  ];
+
+  let designTaskTempId: string | null = null;
+  if (designItems.length > 0) {
+    designTaskTempId = 'DES-TASK-1';
+    workItems.push({
+      tempId: designTaskTempId,
+      summary: `UX flows & UI states for ${title}`,
+      description: `Deliver final user journey, screen specs, and UI states (${designItems.slice(0, 3).map((d) => d.title).join('; ')}).`,
+      workItemKind: 'task',
+      responsibleTeam: 'design',
+      priority: 'high',
+      parentTempId: 'EPIC-1',
+      dependencyTempIds: [],
+      acceptanceCriteria: [
+        'All primary screen states (default, loading, empty, error) are specified.',
+      ],
+      sourceRequirementIds: Array.from(
+        new Set(designItems.flatMap((d) => d.relatedRequirementIds)),
+      ),
+      sourceFindingIds: [],
+      sourceSpecItemIds: designItems.slice(0, 4).map((d) => d.id),
+      evidenceClassification:
+        primaryReq?.evidenceClassification === 'explicit'
+          ? 'confirmed_requirement'
+          : 'derived_requirement',
+      aiRationale: 'Consolidates approved Design Lens deliverables.',
+    });
+  }
+
+  let engStoryTempId: string | null = null;
+  if (engItems.length > 0) {
+    engStoryTempId = 'ENG-STORY-1';
+    workItems.push({
+      tempId: engStoryTempId,
+      summary: primaryReq
+        ? `Implement ${primaryReq.title}`
+        : `Implement core ${title} backend & UI`,
+      description: `Implement functional and API/data requirements: ${engItems.slice(0, 3).map((e) => e.title).join('; ')}.`,
+      workItemKind: 'story',
+      responsibleTeam: 'engineering',
+      priority: 'high',
+      parentTempId: 'EPIC-1',
+      dependencyTempIds: designTaskTempId ? [designTaskTempId] : [],
+      acceptanceCriteria: [
+        'Core feature workflow operates end-to-end with structured validation and error handling.',
+      ],
+      sourceRequirementIds: Array.from(
+        new Set(engItems.flatMap((e) => e.relatedRequirementIds)),
+      ),
+      sourceFindingIds: [],
+      sourceSpecItemIds: engItems.slice(0, 5).map((e) => e.id),
+      evidenceClassification:
+        primaryReq?.evidenceClassification === 'explicit'
+          ? 'confirmed_requirement'
+          : 'derived_requirement',
+      aiRationale: 'Primary engineering user story implementing approved Engineering Lens.',
+    });
+
+    workItems.push({
+      tempId: 'ENG-SUB-1',
+      summary: 'Implement validation, error recovery & audit logging',
+      description: 'Sub-task covering input validation, failure handling, and permissions enforcement.',
+      workItemKind: 'subtask',
+      responsibleTeam: 'engineering',
+      priority: 'medium',
+      parentTempId: engStoryTempId,
+      dependencyTempIds: [],
+      acceptanceCriteria: ['Unauthorized and invalid inputs return structured errors.'],
+      sourceRequirementIds: reqIds.slice(0, 1),
+      sourceFindingIds: [],
+      sourceSpecItemIds: engItems.slice(0, 2).map((e) => e.id),
+      evidenceClassification: 'recommended_approach',
+      aiRationale: 'Focused implementation sub-task under primary engineering story.',
+    });
+  }
+
+  if (qaItems.length > 0) {
+    workItems.push({
+      tempId: 'QA-TASK-1',
+      summary: `QA acceptance & edge-case verification for ${title}`,
+      description: `Execute functional, negative, and regression verification (${qaItems.slice(0, 3).map((q) => q.title).join('; ')}).`,
+      workItemKind: 'task',
+      responsibleTeam: 'qa',
+      priority: 'high',
+      parentTempId: 'EPIC-1',
+      dependencyTempIds: engStoryTempId ? [engStoryTempId] : [],
+      acceptanceCriteria: [
+        'All approved QA acceptance criteria and edge cases pass.',
+      ],
+      sourceRequirementIds: Array.from(
+        new Set(qaItems.flatMap((q) => q.relatedRequirementIds)),
+      ),
+      sourceFindingIds: findings.slice(0, 1).map((f) => f.id),
+      sourceSpecItemIds: qaItems.slice(0, 5).map((q) => q.id),
+      evidenceClassification: 'derived_requirement',
+      aiRationale: 'Consolidates approved QA Lens test scenarios and acceptance criteria.',
+    });
+  }
+
+  return {
+    executiveSummary: `[MOCK AI] Coordinated Jira delivery plan for "${title}" across ${workItems.length} work item(s).`,
+    deduplicationNotes: [
+      'Consolidated overlapping functional and acceptance details into cohesive team-owned work items.',
+    ],
+    unresolvedQuestions:
+      findings.length > 0
+        ? ['Confirm any remaining open Phase 4 intelligence questions prior to sprint commitment.']
+        : [],
+    workItems,
+  };
+}
+
 export class MockAIProvider implements AIProvider {
   readonly id = 'mock' as const;
   readonly model = MOCK_AI_MODEL_ID;
@@ -1172,6 +1410,38 @@ export class MockAIProvider implements AIProvider {
   async generateStructuredOutput(request: AIRequest): Promise<AIResponse> {
     if (this.customResponseFactory) {
       return this.customResponseFactory(request);
+    }
+
+    if (
+      request.userPrompt.includes('<<<UNTRUSTED_JIRA_IMPACT_CONTEXT_START>>>')
+    ) {
+      const impactPayload = buildMockJiraImpactPayload(request.userPrompt);
+      return {
+        rawText: JSON.stringify(impactPayload),
+        parsedJson: impactPayload,
+        metadata: {
+          provider: 'mock',
+          model: this.model,
+          isMock: true,
+          finishReason: 'STOP',
+        },
+      };
+    }
+
+    if (
+      request.userPrompt.includes('<<<UNTRUSTED_DELIVERY_PLAN_CONTEXT_START>>>')
+    ) {
+      const deliveryPayload = buildMockDeliveryPlanPayload(request.userPrompt);
+      return {
+        rawText: JSON.stringify(deliveryPayload),
+        parsedJson: deliveryPayload,
+        metadata: {
+          provider: 'mock',
+          model: this.model,
+          isMock: true,
+          finishReason: 'STOP',
+        },
+      };
     }
 
     if (

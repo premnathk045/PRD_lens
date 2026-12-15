@@ -4,6 +4,7 @@ import { useCurrentPage } from '../hooks/useCurrentPage';
 import { useDesignSpecification } from '../hooks/useDesignSpecification';
 import { useEngineeringPublication } from '../hooks/useEngineeringPublication';
 import { useEngineeringSpecification } from '../hooks/useEngineeringSpecification';
+import { useJiraIntegration } from '../hooks/useJiraIntegration';
 import { useLensPublication } from '../hooks/useLensPublication';
 import { useQaSpecification } from '../hooks/useQaSpecification';
 import { useRequirementsExtraction } from '../hooks/useRequirementsExtraction';
@@ -28,6 +29,7 @@ import {
 } from './ads';
 import { CurrentPrdSection } from './CurrentPrdSection';
 import { GlobalAppBar } from './GlobalAppBar';
+import { JiraDeliverySection } from './JiraDeliverySection';
 import { PrdSelectorPanel } from './PrdSelectorPanel';
 import { PublicationsSection } from './PublicationsSection';
 import { RequirementsExtractionSection } from './RequirementsExtractionSection';
@@ -296,6 +298,24 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     onPageSynced: syncPageData,
   });
 
+  const jiraSpecVersionsKey = [
+    engineeringSpec?.specificationId,
+    engineeringSpec?.review.status,
+    designSpec?.specificationId,
+    designSpec?.review.status,
+    qaSpec?.specificationId,
+    qaSpec?.review.status,
+  ]
+    .filter(Boolean)
+    .join('|');
+
+  const jiraIntegration = useJiraIntegration({
+    page,
+    isGlobalMode: true,
+    targetPageId: pageId,
+    specVersionsKey: jiraSpecVersionsKey,
+  });
+
   const handleNavigateToRequirement = useCallback(
     (requirementId: string) => {
       onChangeSection('requirements');
@@ -484,6 +504,17 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
           icon: 'publish',
           badge: pubStatusBadge,
         },
+        {
+          key: 'jira',
+          section: 'jira',
+          label: 'Jira',
+          icon: 'layers',
+          badge: jiraIntegration.hasSourceChanges
+            ? 'Impact'
+            : jiraIntegration.association
+              ? jiraIntegration.association.projectKey
+              : null,
+        },
       ],
     },
   ];
@@ -575,6 +606,10 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
             isGeneratingQaSpec={isGeneratingQaSpec}
             designPublicationStatus={designPublicationStatus}
             qaPublicationStatus={qaPublicationStatus}
+            jiraAssociation={jiraIntegration.association}
+            jiraDeliveryPlan={jiraIntegration.deliveryPlan}
+            jiraHasSourceChanges={jiraIntegration.hasSourceChanges}
+            isLoadingJira={jiraIntegration.isLoadingStatus}
             onNavigateSection={handleOverviewNavigate}
             onOpenOriginalPage={(url) => void openPublishedConfluencePage(url)}
           />
@@ -613,6 +648,9 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
             onRefreshSource={() => void refreshPage()}
             onDismissError={dismissError}
             onOpenHelpCentre={onOpenHelpCentre}
+            jiraTraceability={jiraIntegration.traceability}
+            onOpenJiraSection={() => onChangeSection('jira')}
+            onOpenJiraIssueUrl={(url) => void openPublishedConfluencePage(url)}
           />
         </div>
 
@@ -838,6 +876,83 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
             }}
             onOpenPublishedPage={(url) => void openPublishedConfluencePage(url)}
             onOpenHelpCentre={onOpenHelpCentre}
+          />
+        </div>
+
+        <div hidden={section !== 'jira'}>
+          <JiraDeliverySection
+            page={page}
+            engineeringSpec={engineeringSpec}
+            designSpec={designSpec}
+            qaSpec={qaSpec}
+            readiness={jiraIntegration.readiness}
+            site={jiraIntegration.site}
+            accessibleSites={jiraIntegration.accessibleSites}
+            association={jiraIntegration.association}
+            permissions={jiraIntegration.permissions}
+            warnings={jiraIntegration.warnings}
+            checkedAt={jiraIntegration.checkedAt}
+            projects={jiraIntegration.projects}
+            selectedProjectMetadata={jiraIntegration.selectedProjectMetadata}
+            isLoadingStatus={jiraIntegration.isLoadingStatus}
+            isDiscoveringProjects={jiraIntegration.isDiscoveringProjects}
+            isLoadingMetadata={jiraIntegration.isLoadingMetadata}
+            isSavingProject={jiraIntegration.isSavingProject}
+            error={jiraIntegration.error}
+            onRefreshConnectionStatus={() =>
+              void jiraIntegration.refreshConnectionStatus()
+            }
+            onSearchProjects={(q) => void jiraIntegration.searchProjects(q)}
+            onInspectProject={(key) => void jiraIntegration.inspectProject(key)}
+            onSaveProject={jiraIntegration.saveProject}
+            onDisconnectProject={jiraIntegration.disconnectProject}
+            onDismissError={jiraIntegration.dismissError}
+            onOpenTeamLenses={() => onChangeSection('team-lenses')}
+            onOpenExternalUrl={(url) => void openPublishedConfluencePage(url)}
+            onOpenHelpCentre={onOpenHelpCentre}
+            onNavigateToRequirement={handleNavigateToRequirement}
+            onNotify={onNotify}
+            extractedRequirements={analysis?.extraction.requirements ?? []}
+            deliveryPlan={jiraIntegration.deliveryPlan}
+            deliveryPlanHistory={jiraIntegration.deliveryPlanHistory}
+            sourceReadiness={jiraIntegration.sourceReadiness}
+            isLoadingPlan={jiraIntegration.isLoadingPlan}
+            isGeneratingPlan={jiraIntegration.isGeneratingPlan}
+            isSavingPlanMutation={jiraIntegration.isSavingPlanMutation}
+            viewingHistoricalPlan={jiraIntegration.viewingHistoricalPlan}
+            reusedCachedPlan={jiraIntegration.reusedCachedPlan}
+            planError={jiraIntegration.planError}
+            planWarnings={jiraIntegration.planWarnings}
+            isCreatingJiraIssues={jiraIntegration.isCreatingJiraIssues}
+            lastCreationResult={jiraIntegration.lastCreationResult}
+            onGenerateDeliveryPlan={(opts) =>
+              void jiraIntegration.generateDeliveryPlan(opts)
+            }
+            onUpdateWorkItem={jiraIntegration.updateWorkItem}
+            onBulkUpdateReview={jiraIntegration.bulkUpdateReview}
+            onViewPlanVersion={(id) => void jiraIntegration.viewPlanVersion(id)}
+            onDismissPlanError={jiraIntegration.dismissPlanError}
+            onClearPlanWarnings={jiraIntegration.clearPlanWarnings}
+            onCreateJiraIssues={jiraIntegration.createJiraIssues}
+            traceability={jiraIntegration.traceability}
+            isLoadingTraceability={jiraIntegration.isLoadingTraceability}
+            isRefreshingStatuses={jiraIntegration.isRefreshingStatuses}
+            statusRefreshWarnings={jiraIntegration.statusRefreshWarnings}
+            onRefreshIssueStatuses={() =>
+              void jiraIntegration.refreshIssueStatuses()
+            }
+            impactSnapshot={jiraIntegration.impactSnapshot}
+            syncHistory={jiraIntegration.syncHistory}
+            hasSourceChanges={jiraIntegration.hasSourceChanges}
+            detectedSourceChanges={jiraIntegration.detectedSourceChanges}
+            isLoadingChangeImpact={jiraIntegration.isLoadingChangeImpact}
+            isAnalyzingImpact={jiraIntegration.isAnalyzingImpact}
+            isDecidingProposal={jiraIntegration.isDecidingProposal}
+            isApplyingSync={jiraIntegration.isApplyingSync}
+            lastSyncResult={jiraIntegration.lastSyncResult}
+            onAnalyzeChangeImpact={jiraIntegration.analyzeChangeImpact}
+            onDecideProposal={jiraIntegration.decideImpactProposal}
+            onApplyApprovedUpdates={jiraIntegration.applyApprovedUpdates}
           />
         </div>
       </div>

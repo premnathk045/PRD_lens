@@ -48,14 +48,16 @@ resources:
       launcher: launcher.html
 
 # Minimal permissions for Confluence page/space read/write (Phase 6 publishing),
-# Forge KVS storage, and Google Gemini Flash backend egress (Phase 3).
-# Future scopes (e.g., read:jira-work, write:jira-work, read:chat:rovo)
-# must only be added when those capabilities are implemented.
+# Forge KVS storage, Google Gemini Flash backend egress (Phase 3), and
+# Jira Cloud REST API v3 read/write integration (Phase 8).
+# Future scopes (e.g., read:chat:rovo) must only be added when implemented.
 permissions:
   scopes:
     - read:page:confluence
     - write:page:confluence
     - read:space:confluence
+    - read:jira-work
+    - write:jira-work
     - storage:app
   external:
     fetch:

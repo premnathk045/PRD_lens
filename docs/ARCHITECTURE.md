@@ -2,52 +2,61 @@
 
 > See [IMPLEMENTATION_PROGRESS.md](./IMPLEMENTATION_PROGRESS.md) for the milestone-by-milestone implementation status and current capability matrix.
 
-## 1. Current Architecture Overview (Phase 7 — Cross-Functional Team Lenses & Hybrid Workspace)
+## 1. Current Architecture Overview (Phase 8 — Cross-Functional Team Lenses & Jira Delivery Integration)
 
 PRD Lenses follows a hybrid Confluence Custom UI architecture backed by a single shared **Node.js Forge Resolver** backend:
 
 ```text
-                    CONFLUENCE CLOUD
-                           │
-         ┌─────────────────┴─────────────────┐
-         ▼                                   ▼
-Confluence Apps Navigation         PRD Page More actions (•••)
-(`confluence:globalPage`)          (`confluence:contentAction`)
-route: prd-lenses                  viewportSize: medium
-resource: prd-lenses-ui/global     resource: prd-lenses-ui/launcher
-         │                                   │
-         │                    Open Full Workspace (`router.navigate`)
-         │                                   │
-         └─────────────────┬─────────────────┘
-                           ▼
+                    CONFLUENCE CLOUD                               JIRA CLOUD
+                           │                                            ▲
+         ┌─────────────────┴─────────────────┐                          │
+         ▼                                   ▼                          │
+Confluence Apps Navigation         PRD Page More actions (•••)          │ `api.asUser().requestJira(...)`
+(`confluence:globalPage`)          (`confluence:contentAction`)         │ (`read:jira-work`, `write:jira-work`)
+route: prd-lenses                  viewportSize: medium                 │
+resource: prd-lenses-ui/global     resource: prd-lenses-ui/launcher     │
+         │                                   │                          │
+         │                    Open Full Workspace (`router.navigate`)   │
+         │                                   │                          │
+         └─────────────────┬─────────────────┘                          │
+                           ▼                                            │
         [ React + TypeScript + Vite Custom UI ]  (build/frontend -> resources.prd-lenses-ui)
                            │
                            │  @forge/bridge: invoke(), view.getContext(), view.createHistory(), router.navigate(), router.open()
                            ▼
-        [ Forge Function Resolver ]              (src/index.ts -> src/backend/resolvers/index.ts & teamLensResolvers.ts)
+        [ Forge Function Resolver ]              (src/index.ts -> src/backend/resolvers/{index,teamLensResolvers,jiraResolvers}.ts)
                            │
                            ├── confluenceService.ts + confluenceBodyParser.ts   (ACTIVE: @forge/api Confluence REST API v2)
-                           ├── prdWorkspaceService.ts                           (ACTIVE: Phase 6.5/7 directory & multi-lens launcher summary)
+                           ├── prdWorkspaceService.ts                           (ACTIVE: Phase 6.5/7/8 directory & launcher summary)
                            ├── ConfluencePublishingService.ts +                 (ACTIVE: Phase 6/7 multi-lens ADF child page create/update,
                            │   {Engineering,Design,Qa}SpecificationConfluenceRenderer.ts + adfShared.ts)
+                           ├── jiraService.ts + JiraProjectService.ts           (ACTIVE: Phase 8 @forge/api Jira REST v3, discovery, mappings)
+                           ├── WorkItemValidationService.ts + DeliveryPlanService.ts
+                           ├── JiraIssueService.ts + TraceabilityService.ts     (ACTIVE: Idempotent issue creation, many-to-many traceability, status)
+                           ├── ChangeImpactService.ts + JiraSyncService.ts      (ACTIVE: Drift detection, impact review, conflict-checked updates)
                            ├── ai/                                              (ACTIVE: Provider abstraction + Gemini Flash + Zod schemas)
                            │   ├── providers/ (AIProvider, GeminiProvider, MockAIProvider)
                            │   ├── services/  (AIProviderFactory, RequirementsExtractionService, RequirementsIntelligenceService,
-                           │   │               EngineeringSpecificationService, DesignSpecificationService, QaSpecificationService, lensGroundingUtils)
+                           │   │               EngineeringSpecificationService, DesignSpecificationService, QaSpecificationService,
+                           │   │               DeliveryPlanGenerator, lensGroundingUtils)
                            │   ├── prompts/   (requirementsExtractionPrompt, requirementsIntelligencePrompt,
-                           │   │               engineeringSpecificationPrompt, designSpecificationPrompt, qaSpecificationPrompt)
+                           │   │               engineeringSpecificationPrompt, designSpecificationPrompt, qaSpecificationPrompt,
+                           │   │               deliveryPlanPrompt, jiraChangeImpactPrompt)
                            │   └── schemas/   (requirementsSchema, intelligenceSchema, engineeringSpecificationSchema,
-                           │                   designSpecificationSchema, qaSpecificationSchema)
+                           │                   designSpecificationSchema, qaSpecificationSchema, deliveryPlanSchema)
                            ├── workers/analysisConsumer.ts                      (ACTIVE: Async @forge/events extraction, intelligence,
-                           │                                                     engineering_spec, design_spec & qa_spec worker)
-                           ├── repositories/
-                           │   ├── analysisRepository.ts                        (ACTIVE: Phase 3 extraction persistence)
-                           │   ├── RequirementsIntelligenceRepository.ts        (ACTIVE: Phase 4 versioned intelligence & decision persistence)
-                           │   ├── EngineeringSpecificationRepository.ts        (ACTIVE: Phase 5 versioned Engineering Spec & review persistence)
-                           │   ├── DesignSpecificationRepository.ts             (ACTIVE: Phase 7 versioned Design Spec & review persistence)
-                           │   ├── QaSpecificationRepository.ts                 (ACTIVE: Phase 7 versioned QA Spec & review persistence)
-                           │   └── ConfluencePublicationRepository.ts           (ACTIVE: Phase 6/7 multi-lens child page metadata & locks)
-                           └── jiraService.ts                                   (placeholder -> future @forge/api Jira v3)
+                           │                                                     engineering_spec, design_spec, qa_spec & delivery_plan worker)
+                           └── repositories/
+                               ├── analysisRepository.ts                        (ACTIVE: Phase 3 extraction persistence)
+                               ├── RequirementsIntelligenceRepository.ts        (ACTIVE: Phase 4 versioned intelligence & decision persistence)
+                               ├── EngineeringSpecificationRepository.ts        (ACTIVE: Phase 5 versioned Engineering Spec & review persistence)
+                               ├── DesignSpecificationRepository.ts             (ACTIVE: Phase 7 versioned Design Spec & review persistence)
+                               ├── QaSpecificationRepository.ts                 (ACTIVE: Phase 7 versioned QA Spec & review persistence)
+                               ├── ConfluencePublicationRepository.ts           (ACTIVE: Phase 6/7 multi-lens child page metadata & locks)
+                               ├── JiraProjectRepository.ts                     (ACTIVE: Phase 8 per-PRD Jira project association)
+                               ├── DeliveryPlanRepository.ts                    (ACTIVE: Phase 8 versioned delivery plans & async jobs)
+                               ├── JiraIssueMappingRepository.ts                (ACTIVE: Phase 8 work-item-to-Jira mapping & live status cache)
+                               └── JiraSyncRepository.ts                        (ACTIVE: Phase 8 change-impact snapshots & sync history)
 ```
 
 ## 2. Key Architectural Decisions
@@ -65,11 +74,13 @@ resource: prd-lenses-ui/global     resource: prd-lenses-ui/launcher
 - **Why structured this way:** Forge's `modules.function[].handler` uses `<file>.<export>` relative to `src/` and does not support arbitrary nested paths directly. `src/index.ts` exports `handler` (`index.handler`), while keeping resolver logic, services, repositories, and types cleanly organized inside `src/backend/`.
 
 ### Permissions & Security Posture
-- **Current scopes & egress (Phase 6):**
+- **Current scopes & egress (Phase 8):**
   - `read:page:confluence` — Read current page metadata and `storage` body via `GET /wiki/api/v2/pages/{id}?body-format=storage`, verify published child pages, and check existing child pages by space/title (`GET /wiki/api/v2/pages`).
-  - `write:page:confluence` — Create and update dedicated PRD Lenses Engineering Specification child pages via `POST /wiki/api/v2/pages` and `PUT /wiki/api/v2/pages/{id}` using `atlas_doc_format`.
+  - `write:page:confluence` — Create and update dedicated PRD Lenses Engineering/Design/QA Specification child pages via `POST /wiki/api/v2/pages` and `PUT /wiki/api/v2/pages/{id}` using `atlas_doc_format`.
   - `read:space:confluence` — Enrich space name, key, and type via `GET /wiki/api/v2/spaces/{spaceId}`.
-  - `storage:app` — Persist and retrieve validated extraction, intelligence, specification, and publication records in `@forge/kvs`.
+  - `read:jira-work` — Discover accessible Jira Cloud sites/projects, issue types, create metadata fields, permissions (`GET /rest/api/3/mypermissions`), and live issue statuses (`POST /rest/api/3/search/jql`, `GET /rest/api/3/issue/{key}`).
+  - `write:jira-work` — Create approved Epics/Stories/Tasks/Sub-tasks (`POST /rest/api/3/issue`), create dependency issue links (`POST /rest/api/3/issueLink`), and apply user-approved change-impact updates (`PUT /rest/api/3/issue/{key}`).
+  - `storage:app` — Persist and retrieve validated extraction, intelligence, specification, publication, Jira project, delivery plan, traceability mapping, and sync history records in `@forge/kvs`.
   - `permissions.external.fetch.backend: generativelanguage.googleapis.com` — Outbound Forge backend requests to Google Gemini API.
 - **Authoritative server-side context:** Browser-provided context is treated as untrusted for authorization. All resolvers (`getCurrentPage`, `getSavedAnalysis`, `analysePrd`) derive `contentId`, `contentType`, and user authorization exclusively from Forge's server-side `req.context` and call `api.asUser().requestConfluence(...)` with `route`.
 - **No secrets in frontend or repository:** `GEMINI_API_KEY` is stored solely in Forge encrypted environment variables (`forge variables set --encrypt GEMINI_API_KEY`) and read only by the backend `AIProviderFactory`.
@@ -84,5 +95,5 @@ When each planned capability is implemented in subsequent milestones, only the m
 | Confluence Child Page Publishing | **Active (Phase 6)** — `POST /wiki/api/v2/pages`, `PUT /wiki/api/v2/pages/{id}` (`atlas_doc_format`) | `write:page:confluence` |
 | Workspace Configuration & Traceability Store | `@forge/kvs` | `storage:app` |
 | Requirements Intelligence & Rovo Integration | `rovo:agent`, `action` modules in `manifest.yml` | `read:chat:rovo` (plus product read scopes needed by actions) |
-| Jira Work Item Creation & Linking | `@forge/api` (`requestJira` against Jira REST API v3 with ADF) | `read:jira-work`, `write:jira-work` |
+| Jira Work Item Creation & Linking | **Active (Phase 8)** — `@forge/api` (`requestJira` against Jira REST API v3 with ADF) | `read:jira-work`, `write:jira-work` |
 | Additional Confluence Entry Points | `confluence:contentBylineItem` or `confluence:contextMenu` | Inherit existing minimal scopes |

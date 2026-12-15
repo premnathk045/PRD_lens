@@ -15,9 +15,21 @@ import {
   type DesignSpecificationRepository,
 } from '../repositories/DesignSpecificationRepository';
 import {
+  deliveryPlanRepository,
+  type DeliveryPlanRepository,
+} from '../repositories/DeliveryPlanRepository';
+import {
   engineeringSpecificationRepository,
   type EngineeringSpecificationRepository,
 } from '../repositories/EngineeringSpecificationRepository';
+import {
+  jiraIssueMappingRepository,
+  type JiraIssueMappingRepository,
+} from '../repositories/JiraIssueMappingRepository';
+import {
+  jiraProjectRepository,
+  type JiraProjectRepository,
+} from '../repositories/JiraProjectRepository';
 import {
   qaSpecificationRepository,
   type QaSpecificationRepository,
@@ -95,6 +107,9 @@ export interface PrdWorkspaceServiceDependencies {
   qaSpecRepository?: QaSpecificationRepository;
   publicationRepository?: ConfluencePublicationRepository;
   publishingService?: ConfluencePublishingService;
+  jiraProjectRepository?: JiraProjectRepository;
+  deliveryPlanRepository?: DeliveryPlanRepository;
+  jiraIssueMappingRepository?: JiraIssueMappingRepository;
   kvsQueryClient?: KvsQueryClient;
 }
 
@@ -518,6 +533,10 @@ export async function getPrdWorkflowSummary(
   const qaSpecRepo = deps.qaSpecRepository ?? qaSpecificationRepository;
   const pubRepo = deps.publicationRepository ?? confluencePublicationRepository;
   const publishing = deps.publishingService ?? confluencePublishingService;
+  const jiraProjRepo = deps.jiraProjectRepository ?? jiraProjectRepository;
+  const planRepo = deps.deliveryPlanRepository ?? deliveryPlanRepository;
+  const mappingRepo =
+    deps.jiraIssueMappingRepository ?? jiraIssueMappingRepository;
 
   const pageResult = await confluence.getCurrentPage(resolverContext);
   if ('error' in pageResult) {
@@ -582,6 +601,15 @@ export async function getPrdWorkflowSummary(
     publishing.getPublicationStatus(resolverContext, 'qa').catch(() => null),
     pubRepo.getByPageId(page.id, 'qa').catch(() => null),
   ]);
+
+  const [jiraAssociation, jiraPlan, jiraMappings] = await Promise.all([
+    jiraProjRepo.getByPageId(page.id).catch(() => null),
+    planRepo.getLatestByPageId(page.id).catch(() => null),
+    mappingRepo.listByPageId(page.id).catch(() => []),
+  ]);
+  const createdJiraCount = jiraMappings.filter(
+    (m) => m.mappingStatus === 'created',
+  ).length;
 
   const currentExtractionId = savedExtraction
     ? deriveExtractionId(savedExtraction)
@@ -735,6 +763,24 @@ export async function getPrdWorkflowSummary(
     publication: engPub.summary,
     designPublication: designPub.summary,
     qaPublication: qaPub.summary,
+    jira: {
+      connected: Boolean(jiraAssociation),
+      ...(jiraAssociation
+        ? {
+            projectKey: jiraAssociation.projectKey,
+            projectName: jiraAssociation.projectName,
+          }
+        : {}),
+      ...(jiraPlan ? { deliveryPlanId: jiraPlan.deliveryPlanId } : {}),
+      totalWorkItems: jiraPlan?.validationSummary.totalItems ?? 0,
+      approvedWorkItems: jiraPlan?.validationSummary.approvedCount ?? 0,
+      createdIssueCount: createdJiraCount,
+      hasSourceChanges: Boolean(
+        jiraPlan &&
+          createdJiraCount > 0 &&
+          jiraPlan.pageVersion !== page.version.number,
+      ),
+    },
     recommendedNextAction: deriveNextAction({
       page,
       extractionStatus,

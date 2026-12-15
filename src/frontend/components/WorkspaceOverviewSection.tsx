@@ -3,9 +3,11 @@ import type {
   ConfluencePageData,
   ConfluencePublicationRecord,
   ConfluencePublicationStatus,
+  DeliveryPlanDocument,
   PublishingEligibilityResult,
   StoredDesignSpecification,
   StoredEngineeringSpecification,
+  StoredJiraProjectAssociation,
   StoredPrdAnalysis,
   StoredQaSpecification,
   StoredRequirementsIntelligence,
@@ -54,6 +56,10 @@ export interface WorkspaceOverviewSectionProps {
   isGeneratingQaSpec?: boolean;
   designPublicationStatus?: ConfluencePublicationStatus;
   qaPublicationStatus?: ConfluencePublicationStatus;
+  jiraAssociation?: StoredJiraProjectAssociation | null;
+  jiraDeliveryPlan?: DeliveryPlanDocument | null;
+  jiraHasSourceChanges?: boolean;
+  isLoadingJira?: boolean;
   onNavigateSection: (
     section: WorkspaceSectionId,
     options?: { teamLens?: 'engineering' | 'design' | 'qa' | 'team-hub' },
@@ -97,6 +103,10 @@ export const WorkspaceOverviewSection: React.FC<
   isGeneratingQaSpec = false,
   designPublicationStatus,
   qaPublicationStatus,
+  jiraAssociation = null,
+  jiraDeliveryPlan = null,
+  jiraHasSourceChanges = false,
+  isLoadingJira = false,
   onNavigateSection,
   onOpenOriginalPage,
 }) => {
@@ -506,6 +516,42 @@ export const WorkspaceOverviewSection: React.FC<
               : 'Requires an up-to-date, approved Engineering, Design, or QA Specification',
           actionLabel: 'Open Publications',
           onOpen: () => onNavigateSection('publications'),
+        },
+        {
+          step: 7,
+          title: 'Jira Delivery',
+          status: jiraHasSourceChanges
+            ? { label: 'Impact review', appearance: 'moved', icon: 'warning' }
+            : jiraDeliveryPlan &&
+                jiraDeliveryPlan.validationSummary.createdCount > 0
+              ? {
+                  label: `${jiraDeliveryPlan.validationSummary.createdCount} created`,
+                  appearance: 'success',
+                  icon: 'check-circle',
+                }
+              : jiraDeliveryPlan
+                ? {
+                    label: `${jiraDeliveryPlan.validationSummary.approvedCount}/${jiraDeliveryPlan.validationSummary.totalItems} approved`,
+                    appearance: 'inprogress',
+                    icon: 'info',
+                  }
+                : jiraAssociation
+                  ? {
+                      label: jiraAssociation.projectKey,
+                      appearance: 'inprogress',
+                      icon: 'check-circle',
+                    }
+                  : { label: 'Not connected', appearance: 'default' },
+          isLoading: isLoadingJira && !jiraAssociation && !jiraDeliveryPlan,
+          summary: jiraHasSourceChanges
+            ? `${jiraAssociation?.projectKey ?? 'Jira'} · Source PRD or team specification changes detected — review affected issues`
+            : jiraDeliveryPlan
+              ? `${jiraAssociation?.projectKey ?? jiraDeliveryPlan.projectAssociation.projectKey} · ${jiraDeliveryPlan.validationSummary.createdCount} created · ${jiraDeliveryPlan.validationSummary.approvedCount}/${jiraDeliveryPlan.validationSummary.totalItems} work items approved`
+              : jiraAssociation
+                ? `Connected to ${jiraAssociation.projectKey} (${jiraAssociation.projectName}) — generate delivery plan`
+                : 'Connect a primary Jira project and convert approved specs into traceable Epics, Stories, and Tasks',
+          actionLabel: 'Open Jira',
+          onOpen: () => onNavigateSection('jira'),
         },
       ];
 

@@ -18,6 +18,7 @@ export const VALID_WORKSPACE_SECTIONS: readonly WorkspaceSectionId[] = [
   'intelligence',
   'team-lenses',
   'publications',
+  'jira',
 ] as const;
 
 export interface WorkspaceRouteState {

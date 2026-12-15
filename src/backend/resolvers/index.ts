@@ -135,8 +135,46 @@ import {
   resolveUpsertDesignClarification,
   resolveUpsertQaClarification,
 } from './teamLensResolvers';
+import {
+  resolveAnalyzeJiraChangeImpact,
+  resolveApplyApprovedJiraUpdates,
+  resolveBulkUpdateWorkItemReview,
+  resolveCreateApprovedJiraIssues,
+  resolveDecideJiraImpactProposal,
+  resolveDisconnectJiraProject,
+  resolveDiscoverJiraProjects,
+  resolveGenerateDeliveryPlan,
+  resolveGetDeliveryPlanStatus,
+  resolveGetDeliveryPlanVersion,
+  resolveGetJiraChangeImpact,
+  resolveGetJiraConnectionStatus,
+  resolveGetJiraProjectMetadata,
+  resolveGetJiraTraceability,
+  resolveGetSavedDeliveryPlan,
+  resolveRefreshJiraIssueStatuses,
+  resolveSaveJiraProjectAssociation,
+  resolveUpdateDeliveryWorkItem,
+} from './jiraResolvers';
 
 export {
+  resolveAnalyzeJiraChangeImpact,
+  resolveApplyApprovedJiraUpdates,
+  resolveBulkUpdateWorkItemReview,
+  resolveCreateApprovedJiraIssues,
+  resolveDecideJiraImpactProposal,
+  resolveDisconnectJiraProject,
+  resolveDiscoverJiraProjects,
+  resolveGenerateDeliveryPlan,
+  resolveGetDeliveryPlanStatus,
+  resolveGetDeliveryPlanVersion,
+  resolveGetJiraChangeImpact,
+  resolveGetJiraConnectionStatus,
+  resolveGetJiraProjectMetadata,
+  resolveGetJiraTraceability,
+  resolveGetSavedDeliveryPlan,
+  resolveRefreshJiraIssueStatuses,
+  resolveSaveJiraProjectAssociation,
+  resolveUpdateDeliveryWorkItem,
   resolveDecideDesignRecommendation,
   resolveDecideQaRecommendation,
   resolveDesignSpecStatus,
@@ -209,10 +247,10 @@ const SCAFFOLD_SECTIONS: PlaceholderSection[] = [
   {
     id: 'dependencies',
     title: 'Dependencies',
-    subtitle: 'Jira work items & cross-team impact',
-    status: 'scaffolded',
+    subtitle: 'Jira delivery plan, traceability & change impact',
+    status: 'active',
     plannedCapability:
-      'Create and link Jira work items via Jira REST API v3 and track cross-team requirement changes.',
+      'Generate unified delivery plans from approved team lenses, create traceable Jira issues, and review PRD change impacts.',
   },
 ];
 
@@ -2709,5 +2747,78 @@ export const handler = makeResolver<PrdLensesResolverDefs>({
   updatePublishedQaSpec: async (req) => {
     const context = req.context as ForgeResolverContext | undefined;
     return resolveUpdatePublishedQaSpec(context, req.payload);
+  },
+  // Phase 8: Jira Delivery Integration
+  getJiraConnectionStatus: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveGetJiraConnectionStatus(context, req.payload);
+  },
+  discoverJiraProjects: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveDiscoverJiraProjects(context, req.payload);
+  },
+  getJiraProjectMetadata: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveGetJiraProjectMetadata(context, req.payload);
+  },
+  saveJiraProjectAssociation: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveSaveJiraProjectAssociation(context, req.payload);
+  },
+  disconnectJiraProject: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveDisconnectJiraProject(context, req.payload);
+  },
+  getSavedDeliveryPlan: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveGetSavedDeliveryPlan(context, req.payload);
+  },
+  generateDeliveryPlan: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveGenerateDeliveryPlan(context, req.payload);
+  },
+  getDeliveryPlanStatus: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveGetDeliveryPlanStatus(context, req.payload);
+  },
+  getDeliveryPlanVersion: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveGetDeliveryPlanVersion(context, req.payload);
+  },
+  updateDeliveryWorkItem: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveUpdateDeliveryWorkItem(context, req.payload);
+  },
+  bulkUpdateWorkItemReview: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveBulkUpdateWorkItemReview(context, req.payload);
+  },
+  createApprovedJiraIssues: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveCreateApprovedJiraIssues(context, req.payload);
+  },
+  getJiraTraceability: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveGetJiraTraceability(context, req.payload);
+  },
+  refreshJiraIssueStatuses: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveRefreshJiraIssueStatuses(context, req.payload);
+  },
+  getJiraChangeImpact: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveGetJiraChangeImpact(context, req.payload);
+  },
+  analyzeJiraChangeImpact: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveAnalyzeJiraChangeImpact(context, req.payload);
+  },
+  decideJiraImpactProposal: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveDecideJiraImpactProposal(context, req.payload);
+  },
+  applyApprovedJiraUpdates: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveApplyApprovedJiraUpdates(context, req.payload);
   },
 });

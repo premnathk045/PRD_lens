@@ -181,7 +181,7 @@ function isGlobalPageContext(resolverContext?: ForgeResolverContext): boolean {
   );
 }
 
-function authorizeRequest(
+export function authorizeRequestForPrd(
   resolverContext: ForgeResolverContext | undefined,
   payload: PrdTargetRequest | undefined,
   confluence: ConfluenceService,
@@ -287,7 +287,7 @@ async function resolveSavedLensSpec<TStored, THistory>(
       ? (deps.designSpecRepository ?? designSpecificationRepository)
       : (deps.qaSpecRepository ?? qaSpecificationRepository);
 
-  const auth = authorizeRequest(resolverContext, payload, confluence);
+  const auth = authorizeRequestForPrd(resolverContext, payload, confluence);
   if ('error' in auth) {
     return {
       ok: false as const,
@@ -387,7 +387,7 @@ async function resolveGenerateLensSpec<TStored, THistory>(
   const lensLabel =
     lens === 'design' ? 'Design Specification' : 'QA Specification';
 
-  const auth = authorizeRequest(resolverContext, payload, confluence);
+  const auth = authorizeRequestForPrd(resolverContext, payload, confluence);
   if ('error' in auth) {
     return {
       ok: false as const,
@@ -702,7 +702,7 @@ async function resolveLensStatus<TStored, THistory>(
   const lensLabel =
     lens === 'design' ? 'Design Specification' : 'QA Specification';
 
-  const auth = authorizeRequest(resolverContext, payload, confluence);
+  const auth = authorizeRequestForPrd(resolverContext, payload, confluence);
   if ('error' in auth) {
     return {
       ok: false as const,
@@ -780,7 +780,7 @@ async function authorizeAndFetchPageForMutation(
   payload: PrdTargetRequest | undefined,
   confluence: ConfluenceService,
 ) {
-  const auth = authorizeRequest(resolverContext, payload, confluence);
+  const auth = authorizeRequestForPrd(resolverContext, payload, confluence);
   if ('error' in auth) {
     return {
       ok: false as const,

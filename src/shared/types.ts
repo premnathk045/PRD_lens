@@ -13,7 +13,8 @@ export type WorkspaceSectionId =
   | 'requirements'
   | 'intelligence'
   | 'team-lenses'
-  | 'publications';
+  | 'publications'
+  | 'jira';
 
 export interface PrdTargetRequest {
   pageId?: string;
@@ -413,6 +414,16 @@ export interface PrdWorkflowStatusSummary {
   publication: PrdWorkflowPublicationSummary;
   designPublication?: PrdWorkflowPublicationSummary;
   qaPublication?: PrdWorkflowPublicationSummary;
+  jira?: {
+    connected: boolean;
+    projectKey?: string;
+    projectName?: string;
+    deliveryPlanId?: string;
+    totalWorkItems: number;
+    approvedWorkItems: number;
+    createdIssueCount: number;
+    hasSourceChanges: boolean;
+  };
   recommendedNextAction: {
     label: string;
     description: string;
@@ -594,6 +605,66 @@ export type PrdLensesResolverDefs = {
   updatePublishedQaSpec: (
     payload?: UpdatePublishedEngineeringSpecRequest,
   ) => PublishEngineeringSpecResult;
+  // Phase 8: Jira Delivery Integration (Stage 1: Connection & Project Setup)
+  getJiraConnectionStatus: (
+    payload?: PrdTargetRequest,
+  ) => GetJiraConnectionStatusResult;
+  discoverJiraProjects: (
+    payload?: DiscoverJiraProjectsRequest,
+  ) => DiscoverJiraProjectsResult;
+  getJiraProjectMetadata: (
+    payload: GetJiraProjectMetadataRequest,
+  ) => GetJiraProjectMetadataResult;
+  saveJiraProjectAssociation: (
+    payload: SaveJiraProjectAssociationRequest,
+  ) => SaveJiraProjectAssociationResult;
+  disconnectJiraProject: (
+    payload?: DisconnectJiraProjectRequest,
+  ) => DisconnectJiraProjectResult;
+  // Phase 8: Delivery Plan Generation (Stage 2)
+  getSavedDeliveryPlan: (
+    payload?: PrdTargetRequest,
+  ) => GetSavedDeliveryPlanResult;
+  generateDeliveryPlan: (
+    payload?: GenerateDeliveryPlanRequest,
+  ) => GenerateDeliveryPlanResult;
+  getDeliveryPlanStatus: (
+    payload?: PrdTargetRequest,
+  ) => DeliveryPlanStatusResult;
+  getDeliveryPlanVersion: (
+    payload: GetDeliveryPlanVersionRequest,
+  ) => GetDeliveryPlanVersionResult;
+  // Phase 8 Stage 3: Delivery Plan Review & Editing
+  updateDeliveryWorkItem: (
+    payload: UpdateDeliveryWorkItemRequest,
+  ) => UpdateDeliveryWorkItemResult;
+  bulkUpdateWorkItemReview: (
+    payload: BulkUpdateWorkItemReviewRequest,
+  ) => UpdateDeliveryWorkItemResult;
+  // Phase 8 Stage 4: Jira Issue Creation & Mapping
+  createApprovedJiraIssues: (
+    payload: CreateJiraIssuesRequest,
+  ) => CreateJiraIssuesResult;
+  // Phase 8 Stage 5: Traceability & Status Visibility
+  getJiraTraceability: (
+    payload?: PrdTargetRequest,
+  ) => GetJiraTraceabilityResult;
+  refreshJiraIssueStatuses: (
+    payload?: PrdTargetRequest,
+  ) => RefreshJiraIssueStatusesResult;
+  // Phase 8 Stage 6: Change Impact & Manual Synchronization
+  getJiraChangeImpact: (
+    payload?: PrdTargetRequest,
+  ) => GetJiraChangeImpactResult;
+  analyzeJiraChangeImpact: (
+    payload?: PrdTargetRequest,
+  ) => AnalyzeJiraChangeImpactResult;
+  decideJiraImpactProposal: (
+    payload: DecideJiraImpactProposalRequest,
+  ) => DecideJiraImpactProposalResult;
+  applyApprovedJiraUpdates: (
+    payload: ApplyApprovedJiraUpdatesRequest,
+  ) => ApplyApprovedJiraUpdatesResult;
 };
 
 // ============================================================================
@@ -2516,5 +2587,933 @@ export type GetQaSpecVersionResult =
   | {
       ok: false;
       error: EngineeringSpecError;
+      context: ConfluencePageContext | null;
+    };
+
+// ============================================================================
+// Phase 8: Jira Delivery Integration Types
+// ============================================================================
+
+export type JiraErrorCode =
+  | 'MISSING_PAGE_CONTEXT'
+  | 'INVALID_PAGE_ID'
+  | 'PERMISSION_DENIED'
+  | 'JIRA_NOT_INSTALLED'
+  | 'MISSING_JIRA_SCOPES'
+  | 'NO_JIRA_SITE'
+  | 'NO_JIRA_PROJECTS'
+  | 'PROJECT_NOT_FOUND'
+  | 'INVALID_PROJECT_CONFIG'
+  | 'UNSUPPORTED_ISSUE_TYPE'
+  | 'MISSING_REQUIRED_FIELD'
+  | 'JIRA_RATE_LIMIT'
+  | 'JIRA_API_ERROR'
+  | 'INVALID_RESPONSE'
+  | 'NETWORK_ERROR'
+  | 'STORAGE_ERROR'
+  | 'INVALID_INPUT'
+  | 'NOT_FOUND';
+
+export interface JiraError {
+  code: JiraErrorCode;
+  message: string;
+  retryable: boolean;
+  httpStatus?: number;
+  guidance?: string;
+}
+
+export interface JiraSiteInfo {
+  cloudId?: string;
+  siteUrl: string;
+  siteName?: string;
+  serverTitle?: string;
+  deploymentType?: string;
+  version?: string;
+}
+
+export interface JiraProjectSummary {
+  id: string;
+  key: string;
+  name: string;
+  projectTypeKey: string;
+  style?: 'classic' | 'next-gen' | string;
+  simplified?: boolean;
+  isPrivate?: boolean;
+  avatarUrl?: string;
+  webUrl?: string;
+}
+
+export interface JiraIssueTypeInfo {
+  id: string;
+  name: string;
+  description?: string;
+  subtask: boolean;
+  hierarchyLevel?: number;
+  iconUrl?: string;
+}
+
+export interface JiraFieldAllowedValue {
+  id?: string;
+  name?: string;
+  value?: string;
+}
+
+export interface JiraFieldMetadata {
+  key: string;
+  name: string;
+  required: boolean;
+  schemaType?: string;
+  schemaCustom?: string;
+  isCustomField: boolean;
+  hasDefaultValue?: boolean;
+  allowedValues?: JiraFieldAllowedValue[];
+}
+
+export interface JiraIssueTypeFieldSummary {
+  issueTypeId: string;
+  issueTypeName: string;
+  subtask: boolean;
+  hierarchyLevel?: number;
+  requiredFields: JiraFieldMetadata[];
+  supportedFields: JiraFieldMetadata[];
+  unsupportedRequiredFields: JiraFieldMetadata[];
+  candidateAcceptanceCriteriaField?: JiraFieldMetadata;
+}
+
+export interface JiraPriorityInfo {
+  id: string;
+  name: string;
+  description?: string;
+  iconUrl?: string;
+}
+
+export interface JiraIssueLinkTypeInfo {
+  id: string;
+  name: string;
+  inward: string;
+  outward: string;
+}
+
+export interface JiraProjectPermissions {
+  browseProjects: boolean;
+  createIssues: boolean;
+  editIssues: boolean;
+  linkIssues: boolean;
+  checkedAt: string;
+}
+
+export type JiraWorkItemKind = 'epic' | 'story' | 'task' | 'subtask';
+
+export interface JiraIssueTypeMappingEntry {
+  kind: JiraWorkItemKind;
+  issueTypeId: string | null;
+  issueTypeName: string | null;
+  subtask: boolean;
+  hierarchyLevel?: number;
+  supported: boolean;
+  suggestionSource: 'exact_default' | 'hierarchy_fallback' | 'manual' | 'unsupported';
+  limitationReason?: string;
+  alternativeKind?: JiraWorkItemKind;
+}
+
+export interface JiraIssueTypeMappingConfig {
+  epic: JiraIssueTypeMappingEntry;
+  story: JiraIssueTypeMappingEntry;
+  task: JiraIssueTypeMappingEntry;
+  subtask: JiraIssueTypeMappingEntry;
+}
+
+export interface JiraProjectMetadataBundle {
+  project: JiraProjectSummary;
+  issueTypes: JiraIssueTypeInfo[];
+  suggestedMappings: JiraIssueTypeMappingConfig;
+  issueTypeFields: JiraIssueTypeFieldSummary[];
+  priorities: JiraPriorityInfo[];
+  issueLinkTypes: JiraIssueLinkTypeInfo[];
+  permissions: JiraProjectPermissions;
+  warnings: string[];
+  retrievedAt: string;
+}
+
+export interface StoredJiraProjectAssociation {
+  schemaVersion: '1.0';
+  pageId: string;
+  pageTitle: string;
+  spaceId: string;
+  cloudId?: string;
+  siteUrl: string;
+  siteName?: string;
+  projectId: string;
+  projectKey: string;
+  projectName: string;
+  projectTypeKey: string;
+  projectStyle?: string;
+  projectWebUrl?: string;
+  issueTypeMappings: JiraIssueTypeMappingConfig;
+  availableIssueTypes: JiraIssueTypeInfo[];
+  acceptanceCriteriaFieldKey?: string;
+  acceptanceCriteriaFieldName?: string;
+  defaultLabels?: string[];
+  permissionsSnapshot: JiraProjectPermissions;
+  warnings: string[];
+  createdAt: string;
+  updatedAt: string;
+  lastVerifiedAt: string;
+}
+
+export type JiraConnectionReadiness =
+  | 'connected'
+  | 'not_configured'
+  | 'permission_limited'
+  | 'unavailable';
+
+export type GetJiraConnectionStatusResult =
+  | {
+      ok: true;
+      readiness: JiraConnectionReadiness;
+      site: JiraSiteInfo | null;
+      accessibleSites: JiraSiteInfo[];
+      association: StoredJiraProjectAssociation | null;
+      permissions: JiraProjectPermissions | null;
+      warnings: string[];
+      checkedAt: string;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: JiraError;
+      association: StoredJiraProjectAssociation | null;
+      context: ConfluencePageContext | null;
+    };
+
+export interface DiscoverJiraProjectsRequest extends PrdTargetRequest {
+  query?: string;
+  maxResults?: number;
+}
+
+export type DiscoverJiraProjectsResult =
+  | {
+      ok: true;
+      site: JiraSiteInfo;
+      accessibleSites: JiraSiteInfo[];
+      projects: JiraProjectSummary[];
+      total: number;
+      retrievedAt: string;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: JiraError;
+      site: JiraSiteInfo | null;
+      context: ConfluencePageContext | null;
+    };
+
+export interface GetJiraProjectMetadataRequest extends PrdTargetRequest {
+  projectIdOrKey: string;
+}
+
+export type GetJiraProjectMetadataResult =
+  | {
+      ok: true;
+      site: JiraSiteInfo;
+      metadata: JiraProjectMetadataBundle;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: JiraError;
+      context: ConfluencePageContext | null;
+    };
+
+export interface SaveJiraProjectAssociationRequest extends PrdTargetRequest {
+  projectIdOrKey: string;
+  issueTypeMappings?: Partial<
+    Record<JiraWorkItemKind, { issueTypeId: string | null }>
+  >;
+  acceptanceCriteriaFieldKey?: string | null;
+  defaultLabels?: string[];
+}
+
+export type SaveJiraProjectAssociationResult =
+  | {
+      ok: true;
+      association: StoredJiraProjectAssociation;
+      metadata: JiraProjectMetadataBundle;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: JiraError;
+      context: ConfluencePageContext | null;
+    };
+
+export interface DisconnectJiraProjectRequest extends PrdTargetRequest {}
+
+export type DisconnectJiraProjectResult =
+  | {
+      ok: true;
+      disconnected: boolean;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: JiraError;
+      context: ConfluencePageContext | null;
+    };
+
+// ============================================================================
+// Phase 8 Stage 2: Unified AI Delivery Plan Types
+// ============================================================================
+
+export type DeliveryTeam = 'engineering' | 'design' | 'qa';
+
+export type WorkItemReviewStatus = 'draft' | 'approved' | 'excluded';
+
+export type WorkItemJiraCreationStatus = 'not_created' | 'created' | 'failed';
+
+export type DeliveryPriorityRecommendation =
+  | 'critical'
+  | 'high'
+  | 'medium'
+  | 'low';
+
+export interface DeliverySourceSpecRef {
+  lens: TeamLensId;
+  specificationId: string;
+  specificationVersion?: number;
+  itemIds: string[];
+  sectionKeys: string[];
+}
+
+export interface DeliveryWorkItem {
+  workItemId: string;
+  summary: string;
+  description: string;
+  workItemKind: JiraWorkItemKind;
+  proposedIssueTypeId: string | null;
+  proposedIssueTypeName: string;
+  responsibleTeam: DeliveryTeam;
+  priority: DeliveryPriorityRecommendation;
+  parentWorkItemId: string | null;
+  dependencyWorkItemIds: string[];
+  acceptanceCriteria: string[];
+  sourceRequirementIds: string[];
+  sourceFindingIds: string[];
+  sourceSpecRefs: DeliverySourceSpecRef[];
+  evidenceClassification: EngineeringEvidenceClassification;
+  aiRationale: string;
+  reviewStatus: WorkItemReviewStatus;
+  jiraCreationStatus: WorkItemJiraCreationStatus;
+  jiraIssueId?: string;
+  jiraIssueKey?: string;
+  jiraIssueUrl?: string;
+  jiraCreatedAt?: string;
+  jiraLastError?: string;
+  validationErrors: string[];
+  editedByUser?: boolean;
+  lastEditedAt?: string;
+}
+
+export interface DeliveryPlanSourceSpecMetadata {
+  lens: TeamLensId;
+  included: boolean;
+  specificationId?: string;
+  specificationVersion?: number;
+  reviewStatus?: EngineeringReviewStatus | 'missing';
+  isStale: boolean;
+  approvedAt?: string;
+  lastUpdatedAt?: string;
+  unavailableReason?: string;
+}
+
+export interface DeliveryPlanRequirementCoverageEntry {
+  requirementId: string;
+  requirementTitle: string;
+  workItemIds: string[];
+  teams: DeliveryTeam[];
+  coverageNote?: string;
+}
+
+export interface DeliveryPlanValidationSummary {
+  totalItems: number;
+  draftCount: number;
+  approvedCount: number;
+  excludedCount: number;
+  createdCount: number;
+  failedCount: number;
+  invalidCount: number;
+  duplicatesMergedCount: number;
+  removedUnknownRequirementIdsCount: number;
+}
+
+export type DeliveryPlanStatus =
+  | 'draft'
+  | 'partially_approved'
+  | 'approved'
+  | 'partially_created'
+  | 'created';
+
+export interface DeliveryPlanDocument {
+  schemaVersion: '1.0';
+  deliveryPlanId: string;
+  version: number;
+  pageId: string;
+  pageTitle: string;
+  spaceId: string;
+  pageVersion: number;
+  extractionId: string;
+  intelligenceAnalysisId: string;
+  projectAssociation: {
+    projectId: string;
+    projectKey: string;
+    projectName: string;
+    siteUrl: string;
+  };
+  sourceSpecs: {
+    engineering: DeliveryPlanSourceSpecMetadata;
+    design: DeliveryPlanSourceSpecMetadata;
+    qa: DeliveryPlanSourceSpecMetadata;
+  };
+  includedLenses: TeamLensId[];
+  subsetDisclosure?: string;
+  relevantFindingIds: string[];
+  approvedClarificationIds: string[];
+  executiveSummary: string;
+  deduplicationNotes: string[];
+  unresolvedQuestions: string[];
+  workItems: DeliveryWorkItem[];
+  requirementCoverage: DeliveryPlanRequirementCoverageEntry[];
+  provider: AIProviderId;
+  model: string;
+  isMock: boolean;
+  usage?: ExtractionUsageMetadata;
+  generatedAt: string;
+  lastUpdatedAt: string;
+  previousDeliveryPlanId?: string;
+  planStatus: DeliveryPlanStatus;
+  validationSummary: DeliveryPlanValidationSummary;
+}
+
+export interface DeliveryPlanHistoryEntry {
+  deliveryPlanId: string;
+  version: number;
+  pageId: string;
+  pageVersion: number;
+  projectKey: string;
+  includedLenses: TeamLensId[];
+  totalItems: number;
+  approvedCount: number;
+  createdCount: number;
+  planStatus: DeliveryPlanStatus;
+  generatedAt: string;
+  lastUpdatedAt: string;
+  provider: AIProviderId;
+  model: string;
+  isMock: boolean;
+}
+
+export type DeliveryPlanErrorCode =
+  | JiraErrorCode
+  | ExtractionErrorCode
+  | 'JIRA_PROJECT_REQUIRED'
+  | 'EXTRACTION_REQUIRED'
+  | 'STALE_EXTRACTION'
+  | 'INTELLIGENCE_REQUIRED'
+  | 'STALE_INTELLIGENCE'
+  | 'APPROVED_SPECS_REQUIRED'
+  | 'SPEC_STALE_OR_UNAPPROVED'
+  | 'PLAN_NOT_FOUND'
+  | 'WORK_ITEM_NOT_FOUND'
+  | 'VALIDATION_ERROR';
+
+export interface DeliveryPlanError {
+  code: DeliveryPlanErrorCode;
+  message: string;
+  retryable: boolean;
+  httpStatus?: number;
+  unavailableLenses?: Array<{
+    lens: TeamLensId;
+    reason: string;
+    reviewStatus?: EngineeringReviewStatus | 'missing';
+    isStale: boolean;
+  }>;
+}
+
+export interface DeliveryPlanJobRecord {
+  jobRunId: string;
+  pageId: string;
+  pageVersion: number;
+  extractionId: string;
+  intelligenceAnalysisId: string;
+  includedLenses: TeamLensId[];
+  status: AnalysisJobStatus;
+  startedAt: string;
+  updatedAt: string;
+  error?: DeliveryPlanError;
+}
+
+export type GetSavedDeliveryPlanResult =
+  | {
+      ok: true;
+      plan: DeliveryPlanDocument | null;
+      history: DeliveryPlanHistoryEntry[];
+      sourceReadiness: {
+        hasProjectAssociation: boolean;
+        engineering: DeliveryPlanSourceSpecMetadata;
+        design: DeliveryPlanSourceSpecMetadata;
+        qa: DeliveryPlanSourceSpecMetadata;
+        allApprovedAndCurrent: boolean;
+        anyApprovedAndCurrent: boolean;
+      };
+      activeJob?: DeliveryPlanJobRecord | null;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: DeliveryPlanError;
+      context: ConfluencePageContext | null;
+    };
+
+export interface GenerateDeliveryPlanRequest extends PrdTargetRequest {
+  forceRegenerate?: boolean;
+  selectedLenses?: TeamLensId[];
+  allowPartialSpecs?: boolean;
+  expectedPageVersion?: number;
+}
+
+export type GenerateDeliveryPlanResult =
+  | {
+      ok: true;
+      status: 'completed';
+      plan: DeliveryPlanDocument;
+      history: DeliveryPlanHistoryEntry[];
+      reusedCached: boolean;
+      context: ConfluencePageContext;
+    }
+  | {
+      ok: true;
+      status: 'pending';
+      job: DeliveryPlanJobRecord;
+      savedPlan: DeliveryPlanDocument | null;
+      history: DeliveryPlanHistoryEntry[];
+      context: ConfluencePageContext;
+    }
+  | {
+      ok: false;
+      error: DeliveryPlanError;
+      savedPlan: DeliveryPlanDocument | null;
+      history: DeliveryPlanHistoryEntry[];
+      context: ConfluencePageContext | null;
+    };
+
+export type DeliveryPlanStatusResult =
+  | {
+      ok: true;
+      job: DeliveryPlanJobRecord | null;
+      savedPlan: DeliveryPlanDocument | null;
+      history: DeliveryPlanHistoryEntry[];
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: DeliveryPlanError;
+      savedPlan: DeliveryPlanDocument | null;
+      history: DeliveryPlanHistoryEntry[];
+      context: ConfluencePageContext | null;
+    };
+
+export interface GetDeliveryPlanVersionRequest extends PrdTargetRequest {
+  deliveryPlanId: string;
+}
+
+export type GetDeliveryPlanVersionResult =
+  | {
+      ok: true;
+      plan: DeliveryPlanDocument | null;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: DeliveryPlanError;
+      context: ConfluencePageContext | null;
+    };
+
+// ============================================================================
+// Phase 8 Stage 3: Delivery Plan Review & Editing Types
+// ============================================================================
+
+export interface UpdateDeliveryWorkItemRequest extends PrdTargetRequest {
+  deliveryPlanId: string;
+  workItemId: string;
+  summary?: string;
+  description?: string;
+  workItemKind?: JiraWorkItemKind;
+  responsibleTeam?: DeliveryTeam;
+  priority?: DeliveryPriorityRecommendation;
+  parentWorkItemId?: string | null;
+  dependencyWorkItemIds?: string[];
+  acceptanceCriteria?: string[];
+  sourceRequirementIds?: string[];
+  reviewStatus?: WorkItemReviewStatus;
+}
+
+export interface BulkUpdateWorkItemReviewRequest extends PrdTargetRequest {
+  deliveryPlanId: string;
+  workItemIds: string[];
+  reviewStatus: WorkItemReviewStatus;
+}
+
+export type UpdateDeliveryWorkItemResult =
+  | {
+      ok: true;
+      plan: DeliveryPlanDocument;
+      history: DeliveryPlanHistoryEntry[];
+      warnings: string[];
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: DeliveryPlanError;
+      context: ConfluencePageContext | null;
+    };
+
+// ============================================================================
+// Phase 8 Stage 4: Jira Issue Creation & Mapping Types
+// ============================================================================
+
+export interface StoredJiraIssueMappingRecord {
+  workItemId: string;
+  deliveryPlanId: string;
+  pageId: string;
+  jiraIssueId: string;
+  jiraIssueKey: string;
+  jiraProjectId: string;
+  jiraProjectKey: string;
+  jiraIssueUrl: string;
+  summary: string;
+  issueTypeName: string;
+  responsibleTeam: DeliveryTeam;
+  priority: DeliveryPriorityRecommendation;
+  sourceRequirementIds: string[];
+  sourceSpecRefs: DeliverySourceSpecRef[];
+  createdAt: string;
+  lastRetrievedAt?: string;
+  mappingStatus: 'created' | 'failed';
+  lastError?: string;
+  // Stage 5 status snapshot
+  jiraStatus?: string;
+  jiraStatusCategory?: 'new' | 'indeterminate' | 'done' | string;
+  jiraAssignee?: string;
+  jiraPriority?: string;
+  jiraUpdatedAt?: string;
+}
+
+export interface JiraIssueCreationItemResult {
+  workItemId: string;
+  summary: string;
+  status: 'created' | 'skipped_already_created' | 'failed' | 'blocked';
+  jiraIssueId?: string;
+  jiraIssueKey?: string;
+  jiraIssueUrl?: string;
+  createdAt?: string;
+  error?: string;
+}
+
+export interface CreateJiraIssuesRequest extends PrdTargetRequest {
+  deliveryPlanId: string;
+  workItemIds?: string[];
+  retryFailedOnly?: boolean;
+}
+
+export type CreateJiraIssuesResult =
+  | {
+      ok: true;
+      plan: DeliveryPlanDocument;
+      history: DeliveryPlanHistoryEntry[];
+      mappings: StoredJiraIssueMappingRecord[];
+      summary: {
+        totalApproved: number;
+        createdNowCount: number;
+        alreadyCreatedCount: number;
+        failedCount: number;
+        blockedCount: number;
+        linksCreatedCount: number;
+        linkWarnings: string[];
+      };
+      itemResults: JiraIssueCreationItemResult[];
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: DeliveryPlanError;
+      plan?: DeliveryPlanDocument | null;
+      context: ConfluencePageContext | null;
+    };
+
+// ============================================================================
+// Phase 8 Stage 5: Traceability & Jira Status Visibility Types
+// ============================================================================
+
+export type RequirementJiraCoverageState =
+  | 'not_mapped'
+  | 'partially_mapped'
+  | 'mapped'
+  | 'needs_review';
+
+export interface RequirementLinkedJiraWorkItem {
+  workItemId: string;
+  summary: string;
+  workItemKind: JiraWorkItemKind;
+  issueTypeName: string;
+  responsibleTeam: DeliveryTeam;
+  reviewStatus: WorkItemReviewStatus;
+  jiraCreationStatus: WorkItemJiraCreationStatus;
+  jiraIssueId?: string;
+  jiraIssueKey?: string;
+  jiraIssueUrl?: string;
+  jiraStatus?: string;
+  jiraStatusCategory?: string;
+  jiraAssignee?: string;
+  jiraPriority?: string;
+  lastRetrievedAt?: string;
+}
+
+export interface RequirementJiraCoverageEntry {
+  requirementId: string;
+  requirementTitle: string;
+  requirementCategory: RequirementCategory;
+  requirementPriority: RequirementPriority;
+  coverageState: RequirementJiraCoverageState;
+  coverageReason: string;
+  linkedWorkItems: RequirementLinkedJiraWorkItem[];
+  linkedJiraIssuesCount: number;
+  linkedFindingIds: string[];
+  linkedSpecRefs: DeliverySourceSpecRef[];
+}
+
+export interface JiraIssueTraceabilityView {
+  workItemId: string;
+  deliveryPlanId: string;
+  jiraIssueId: string;
+  jiraIssueKey: string;
+  jiraIssueUrl: string;
+  summary: string;
+  issueTypeName: string;
+  responsibleTeam: DeliveryTeam;
+  priority: DeliveryPriorityRecommendation;
+  jiraStatus?: string;
+  jiraStatusCategory?: string;
+  jiraAssignee?: string;
+  jiraPriority?: string;
+  createdAt: string;
+  lastRetrievedAt?: string;
+  sourcePrdTitle: string;
+  sourcePageId: string;
+  sourceRequirementIds: string[];
+  sourceFindingIds: string[];
+  sourceSpecRefs: DeliverySourceSpecRef[];
+  relatedWorkItemIds: string[];
+  aiRationale: string;
+}
+
+export interface JiraTraceabilitySnapshot {
+  pageId: string;
+  pageTitle: string;
+  pageVersion: number;
+  isPlanStale: boolean;
+  lastStatusRefreshAt?: string;
+  summary: {
+    totalRequirements: number;
+    mappedCount: number;
+    partiallyMappedCount: number;
+    notMappedCount: number;
+    needsReviewCount: number;
+    createdIssuesCount: number;
+  };
+  requirementCoverage: RequirementJiraCoverageEntry[];
+  jiraIssues: JiraIssueTraceabilityView[];
+}
+
+export type GetJiraTraceabilityResult =
+  | {
+      ok: true;
+      traceability: JiraTraceabilitySnapshot;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: JiraError;
+      context: ConfluencePageContext | null;
+    };
+
+export type RefreshJiraIssueStatusesResult =
+  | {
+      ok: true;
+      traceability: JiraTraceabilitySnapshot;
+      refreshedCount: number;
+      warnings: string[];
+      refreshedAt: string;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: JiraError;
+      context: ConfluencePageContext | null;
+    };
+
+// ============================================================================
+// Phase 8 Stage 6: Change Impact & Manual Synchronization Types
+// ============================================================================
+
+export type JiraImpactProposalStatus =
+  | 'pending_review'
+  | 'approved'
+  | 'rejected'
+  | 'applied'
+  | 'conflict'
+  | 'failed';
+
+export interface JiraSourceChangeDetail {
+  sourceType: 'prd' | 'extraction' | 'intelligence' | 'engineering' | 'design' | 'qa';
+  description: string;
+  previousRef?: string;
+  currentRef?: string;
+}
+
+export interface JiraChangeImpactProposal {
+  proposalId: string;
+  jiraIssueId: string;
+  jiraIssueKey: string;
+  jiraIssueUrl: string;
+  workItemId: string;
+  currentJiraSummary: string;
+  currentJiraStatus?: string;
+  currentJiraStatusCategory?: string;
+  currentJiraDescriptionPreview?: string;
+  currentJiraUpdatedAt?: string;
+  isActiveOrTerminalState: boolean;
+  activeStateWarning?: string;
+  linkedRequirementIds: string[];
+  whatChanged: string;
+  whyAffected: string;
+  proposedSummary: string;
+  proposedDescription: string;
+  proposedAcceptanceCriteria: string[];
+  aiRationale: string;
+  confidence: RequirementConfidence;
+  reviewStatus: JiraImpactProposalStatus;
+  decidedAt?: string;
+  appliedAt?: string;
+  failureDetails?: string;
+  lastRetrievedAt: string;
+}
+
+export interface JiraSyncRecord {
+  syncRecordId: string;
+  proposalId: string;
+  jiraIssueId: string;
+  jiraIssueKey: string;
+  jiraIssueUrl?: string;
+  sourceRequirementIds: string[];
+  previousSnapshot: {
+    summary: string;
+    status?: string;
+    updatedAt?: string;
+  };
+  proposedChanges: {
+    summary: string;
+    description: string;
+    acceptanceCriteria: string[];
+  };
+  userApprovalStatus: 'approved' | 'rejected';
+  appliedResult: 'applied' | 'rejected' | 'conflict' | 'failed';
+  timestamp: string;
+  failureDetails?: string;
+}
+
+export interface StoredJiraChangeImpactSnapshot {
+  schemaVersion: '1.0';
+  snapshotId: string;
+  pageId: string;
+  pageTitle: string;
+  deliveryPlanId: string;
+  baselinePageVersion: number;
+  currentPageVersion: number;
+  hasSourceChanges: boolean;
+  sourceChanges: JiraSourceChangeDetail[];
+  affectedRequirementIds: string[];
+  proposals: JiraChangeImpactProposal[];
+  analyzedAt: string;
+  provider?: AIProviderId;
+  model?: string;
+  isMock?: boolean;
+}
+
+export type GetJiraChangeImpactResult =
+  | {
+      ok: true;
+      snapshot: StoredJiraChangeImpactSnapshot | null;
+      syncHistory: JiraSyncRecord[];
+      hasSourceChanges: boolean;
+      detectedChanges: JiraSourceChangeDetail[];
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: JiraError;
+      context: ConfluencePageContext | null;
+    };
+
+export type AnalyzeJiraChangeImpactResult =
+  | {
+      ok: true;
+      snapshot: StoredJiraChangeImpactSnapshot;
+      syncHistory: JiraSyncRecord[];
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: JiraError;
+      context: ConfluencePageContext | null;
+    };
+
+export interface DecideJiraImpactProposalRequest extends PrdTargetRequest {
+  snapshotId: string;
+  proposalId: string;
+  decision: 'approved' | 'rejected';
+}
+
+export type DecideJiraImpactProposalResult =
+  | {
+      ok: true;
+      snapshot: StoredJiraChangeImpactSnapshot;
+      syncHistory: JiraSyncRecord[];
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: JiraError;
+      context: ConfluencePageContext | null;
+    };
+
+export interface ApplyApprovedJiraUpdatesRequest extends PrdTargetRequest {
+  snapshotId: string;
+  proposalIds?: string[];
+  forceOverwriteOnConflict?: boolean;
+}
+
+export type ApplyApprovedJiraUpdatesResult =
+  | {
+      ok: true;
+      snapshot: StoredJiraChangeImpactSnapshot;
+      syncHistory: JiraSyncRecord[];
+      appliedCount: number;
+      conflictCount: number;
+      failedCount: number;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: JiraError;
       context: ConfluencePageContext | null;
     };

@@ -15,7 +15,7 @@ test('buildHealthStatus returns ok status and active confluence capability', () 
   assert.equal(status.appKey, 'prd-lenses');
   assert.equal(status.status, 'ok');
   assert.equal(status.capabilities.confluence, 'active');
-  assert.equal(status.capabilities.jira, 'placeholder');
+  assert.equal(status.capabilities.jira, 'active');
   assert.equal(status.capabilities.ai, 'active');
   assert.equal(status.capabilities.storage, 'active');
 });

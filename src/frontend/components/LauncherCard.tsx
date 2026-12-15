@@ -344,6 +344,38 @@ export const LauncherCard: React.FC<LauncherCardProps> = ({
                   </AdsLozenge>
                 )}
               </div>
+
+              {summary.jira && (
+                <div className="ads-pipeline-row">
+                  <div className="ads-pipeline-row__info">
+                    <div className="ads-pipeline-row__name">Jira Delivery</div>
+                    <div className="ads-pipeline-row__detail">
+                      {summary.jira.connected
+                        ? `${summary.jira.projectKey ?? 'Project'} · ${summary.jira.createdIssueCount} issue${summary.jira.createdIssueCount === 1 ? '' : 's'} created${summary.jira.totalWorkItems > 0 ? ` (${summary.jira.approvedWorkItems}/${summary.jira.totalWorkItems} approved)` : ''}`
+                        : 'Not connected to Jira project'}
+                    </div>
+                  </div>
+                  <AdsLozenge
+                    appearance={
+                      summary.jira.hasSourceChanges
+                        ? 'moved'
+                        : summary.jira.createdIssueCount > 0
+                          ? 'success'
+                          : summary.jira.connected
+                            ? 'inprogress'
+                            : 'default'
+                    }
+                  >
+                    {summary.jira.hasSourceChanges
+                      ? 'Changes Detected'
+                      : summary.jira.createdIssueCount > 0
+                        ? `${summary.jira.createdIssueCount} Created`
+                        : summary.jira.connected
+                          ? summary.jira.projectKey ?? 'Connected'
+                          : 'Not Connected'}
+                  </AdsLozenge>
+                </div>
+              )}
             </div>
           </section>
 

@@ -260,6 +260,39 @@ This document tracks what has been implemented in **PRD Lenses** phase by phase 
 
 ---
 
+### Phase 8: Jira Delivery Integration (Implemented — 2026-12-15)
+
+**Objective:** Connect individual PRD workspaces to Jira Cloud, synthesize approved Engineering, Design, and QA specifications into a coordinated, review-first delivery plan, safely create approved Jira Epics/Stories/Tasks/Sub-tasks, maintain many-to-many traceability, and support manual user-approved change-impact synchronization.
+
+#### What Was Implemented
+
+1. **Jira Cloud Discovery & Project Association (`jiraService.ts`, `JiraProjectService.ts`, `JiraProjectRepository.ts`):**
+   - Added `read:jira-work` and `write:jira-work` to `manifest.yml` (`scripts/validate-manifest.mjs` updated).
+   - Implemented `@forge/api` `api.asUser().requestJira(...)` integration for site discovery (`serverInfo`), project search (`/rest/api/3/project/search`), project & issue type create metadata (`/rest/api/3/issue/createmeta/{key}/issuetypes` and `.../issuetypes/{id}`), live permissions (`/rest/api/3/mypermissions`), priorities, and issue link types.
+   - Added per-PRD single-project association persistence (`prd:jira:project:<pageId>`) with dynamic issue-type mapping recommendations and explicit fallback/limitation disclosure.
+
+2. **Unified AI Delivery Plan Generation & Validation (`DeliveryPlanGenerator.ts`, `deliveryPlanPrompt.ts`, `deliveryPlanSchema.ts`, `WorkItemValidationService.ts`, `DeliveryPlanService.ts`, `analysisConsumer.ts`):**
+   - Synthesizes approved Engineering, Design, and QA specifications through `AIProviderFactory` / `GeminiProvider` + `MockAIProvider` via `@forge/events` (`jobType: 'delivery_plan'`).
+   - Enforces approved & current source checks (with explicit partial-subset disclosure when enabled), cross-lens deduplication, cycle & hierarchy validation, evidence classification grounding, and requirement ID validation.
+
+3. **Review-First UI & Idempotent Jira Issue Creation (`DeliveryPlanReviewPanel.tsx`, `JiraIssueService.ts`, `JiraIssueMappingRepository.ts`):**
+   - Hierarchical Epic → Story/Task → Sub-task review tree with inline editing, approve/exclude controls, bulk review, parent-impact warnings, validation errors, and explicit creation confirmation.
+   - Dependency-ordered Jira issue creation (`POST /rest/api/3/issue` + ADF descriptions + dynamic custom Acceptance Criteria field support + `POST /rest/api/3/issueLink`), persisting mappings idempotently (`prd:jira:mappings:<pageId>`) and supporting partial failure recovery without duplicating already-created issues.
+
+4. **Many-to-Many Traceability & Live Status Refresh (`TraceabilityService.ts`, `JiraTraceabilityPanel.tsx`, `RequirementsExtractionSection.tsx`):**
+   - Computes per-requirement coverage (`not_mapped`, `partially_mapped`, `mapped`, `needs_review`) and per-Jira-issue origin/requirement/spec traceability; displays coverage inline in the Requirements tab and in Jira Traceability.
+   - Supports manual live status refresh (`POST /rest/api/3/search/jql` with `GET /rest/api/3/issue/{key}` fallback) and displays `lastStatusRefreshAt`.
+
+5. **Manual Change Impact & Conflict-Safe Synchronization (`ChangeImpactService.ts`, `JiraSyncService.ts`, `JiraSyncRepository.ts`, `jiraChangeImpactPrompt.ts`, `JiraChangeImpactPanel.tsx`):**
+   - Compares current Confluence PRD, extraction, intelligence, and Engineering/Design/QA specification versions against delivery plan baselines to surface affected requirements and candidate Jira issues.
+   - Runs on-demand AI impact recommendations, flags active/terminal Jira issues (`In Progress`, `In Review`, `Done`, `Cancelled`), enforces explicit approval/rejection, checks concurrent remote edits before applying `PUT /rest/api/3/issue/{key}`, and persists audit records (`prd:jira:sync-history:<pageId>`).
+
+6. **Workspace Navigation & Entry Points (`JiraDeliverySection.tsx`, `WorkspaceOverviewSection.tsx`, `LauncherCard.tsx`, `GlobalWorkspaceView.tsx`):**
+   - Added active `Jira` navigation item under **OUTPUT** alongside **Publications**, plus Step 7 in Overview and Jira row in the `confluence:contentAction` launcher.
+   - **Manifest Impact:** **Major version upgrade required (`MAJOR_VERSION_RULE`)** — requires `forge deploy --approve MAJOR_VERSION_RULE`, `forge install --upgrade --product confluence --confirm-scopes`, and installing the app onto **Jira** on the same Atlassian site (`forge install --product jira --confirm-scopes`) so `api.asUser().requestJira(...)` can access Jira Cloud APIs.
+
+---
+
 ## Planned Future Milestones (Not Yet Implemented)
 
-- **Phase 8+ — Jira Integration & Additional Capabilities:** Marketing lens, Jira work item linking (`read:jira-work`, `write:jira-work`), Rovo integration, and Jira delivery tracking.
+- **Future Extensions:** Rovo Agent & Action integration (`read:chat:rovo`), Marketing Lens, and optional multi-project delivery portfolios.

@@ -14,6 +14,10 @@ import {
   type QaSpecificationService,
 } from '../ai/services/QaSpecificationService';
 import {
+  deliveryPlanGenerator,
+  type DeliveryPlanGenerator,
+} from '../ai/services/DeliveryPlanGenerator';
+import {
   ExtractionServiceError,
   requirementsExtractionService,
   type RequirementsExtractionService,
@@ -44,12 +48,23 @@ import {
   type QaSpecificationRepository,
 } from '../repositories/QaSpecificationRepository';
 import {
+  deliveryPlanRepository,
+  type DeliveryPlanRepository,
+} from '../repositories/DeliveryPlanRepository';
+import {
+  jiraProjectRepository,
+  type JiraProjectRepository,
+} from '../repositories/JiraProjectRepository';
+import { toDeliveryPlanError } from '../services/DeliveryPlanService';
+import {
   IntelligenceStorageError,
   requirementsIntelligenceRepository,
   type RequirementsIntelligenceRepository,
 } from '../repositories/RequirementsIntelligenceRepository';
 import type {
   AnalysisJobRecord,
+  DeliveryPlanError,
+  DeliveryPlanJobRecord,
   EngineeringClarification,
   EngineeringSpecError,
   EngineeringSpecJobRecord,
@@ -68,7 +83,8 @@ export type AnalysisJobType =
   | 'intelligence'
   | 'engineering_spec'
   | 'design_spec'
-  | 'qa_spec';
+  | 'qa_spec'
+  | 'delivery_plan';
 
 export interface AnalysisQueuePayload extends Record<string, unknown> {
   jobType?: AnalysisJobType;
@@ -90,6 +106,9 @@ export interface AnalysisConsumerDependencies {
   designSpecRepository?: DesignSpecificationRepository;
   qaSpecService?: QaSpecificationService;
   qaSpecRepository?: QaSpecificationRepository;
+  deliveryPlanGenerator?: DeliveryPlanGenerator;
+  deliveryPlanRepository?: DeliveryPlanRepository;
+  jiraProjectRepository?: JiraProjectRepository;
 }
 
 function toExtractionError(error: unknown): ExtractionError {
@@ -850,6 +869,149 @@ async function processTeamLensSpecJob(
   }
 }
 
+export async function processDeliveryPlanJob(
+  payload: AnalysisQueuePayload,
+  deps: AnalysisConsumerDependencies = {},
+): Promise<void> {
+  const extractionRepo = deps.repository ?? analysisRepository;
+  const intelligenceRepo =
+    deps.intelligenceRepository ?? requirementsIntelligenceRepository;
+  const engSpecRepo =
+    deps.engineeringSpecRepository ?? engineeringSpecificationRepository;
+  const designRepo = deps.designSpecRepository ?? designSpecificationRepository;
+  const qaRepo = deps.qaSpecRepository ?? qaSpecificationRepository;
+  const projectRepo = deps.jiraProjectRepository ?? jiraProjectRepository;
+  const planRepo = deps.deliveryPlanRepository ?? deliveryPlanRepository;
+  const generator = deps.deliveryPlanGenerator ?? deliveryPlanGenerator;
+
+  const { jobRunId, pageId, pageVersion } = payload;
+  const extractionIdFromPayload = payload.extractionId ?? '';
+  const intelligenceIdFromPayload = payload.intelligenceAnalysisId ?? '';
+  const now = () => new Date().toISOString();
+
+  async function saveJobIfCurrent(
+    nextStatus: DeliveryPlanJobRecord['status'],
+    error?: DeliveryPlanError,
+  ): Promise<void> {
+    try {
+      const existingJob = await planRepo.getJobByPageId(pageId);
+      if (existingJob && existingJob.jobRunId !== jobRunId) {
+        return;
+      }
+      await planRepo.saveJob({
+        jobRunId,
+        pageId,
+        pageVersion,
+        extractionId: existingJob?.extractionId ?? extractionIdFromPayload,
+        intelligenceAnalysisId:
+          existingJob?.intelligenceAnalysisId ?? intelligenceIdFromPayload,
+        includedLenses: existingJob?.includedLenses ?? [
+          'engineering',
+          'design',
+          'qa',
+        ],
+        status: nextStatus,
+        startedAt: existingJob?.startedAt ?? now(),
+        updatedAt: now(),
+        ...(error ? { error } : {}),
+      });
+    } catch (storageErr) {
+      console.error(
+        '[AnalysisConsumer] Failed to update delivery plan job status',
+        {
+          jobRunId,
+          pageId,
+          errorName:
+            storageErr instanceof Error ? storageErr.name : 'UnknownError',
+        },
+      );
+    }
+  }
+
+  try {
+    await saveJobIfCurrent('running');
+
+    const jobInput = await planRepo.getJobInput(jobRunId);
+    if (!jobInput) {
+      await saveJobIfCurrent('failed', {
+        code: 'STORAGE_ERROR',
+        message:
+          'Queued delivery plan input snapshot could not be found in Forge storage. Please regenerate.',
+        retryable: true,
+      });
+      return;
+    }
+
+    const [
+      association,
+      savedExtraction,
+      savedIntelligence,
+      engineeringSpec,
+      designSpec,
+      qaSpec,
+      previousPlan,
+    ] = await Promise.all([
+      projectRepo.getByPageId(pageId),
+      extractionRepo.getByPageId(pageId),
+      intelligenceRepo.getLatestByPageId(pageId),
+      engSpecRepo.getLatestByPageId(pageId).catch(() => null),
+      designRepo.getLatestByPageId(pageId).catch(() => null),
+      qaRepo.getLatestByPageId(pageId).catch(() => null),
+      planRepo.getLatestByPageId(pageId).catch(() => null),
+    ]);
+
+    if (!association) {
+      await saveJobIfCurrent('failed', {
+        code: 'JIRA_PROJECT_REQUIRED',
+        message:
+          'Jira project association was removed before generation ran. Reconnect a Jira project first.',
+        retryable: false,
+      });
+      return;
+    }
+
+    if (!savedExtraction || !savedIntelligence) {
+      await saveJobIfCurrent('failed', {
+        code: !savedExtraction ? 'EXTRACTION_REQUIRED' : 'INTELLIGENCE_REQUIRED',
+        message: !savedExtraction
+          ? 'Requirements Extraction is required before generating a delivery plan.'
+          : 'Requirements Intelligence is required before generating a delivery plan.',
+        retryable: false,
+      });
+      return;
+    }
+
+    const plan = await generator.generateDeliveryPlan({
+      page: jobInput.page,
+      association,
+      savedExtraction,
+      savedIntelligence,
+      engineeringSpec,
+      designSpec,
+      qaSpec,
+      selectedLenses: jobInput.selectedLenses,
+      allowPartialSpecs: jobInput.allowPartialSpecs,
+      previousPlan,
+    });
+
+    await planRepo.save(plan);
+    await saveJobIfCurrent('completed');
+  } catch (error) {
+    const planError = toDeliveryPlanError(
+      error,
+      'Unexpected error during background Jira delivery plan generation. Any previously saved delivery plan remains preserved.',
+    );
+    console.error('[AnalysisConsumer] Background delivery plan generation failed', {
+      jobRunId,
+      pageId,
+      code: planError.code,
+    });
+    await saveJobIfCurrent('failed', planError);
+  } finally {
+    await planRepo.deleteJobInput(jobRunId);
+  }
+}
+
 export async function processAnalysisJob(
   payload: AnalysisQueuePayload,
   deps: AnalysisConsumerDependencies = {},
@@ -868,6 +1030,10 @@ export async function processAnalysisJob(
   }
   if (payload.jobType === 'qa_spec') {
     await processQaSpecJob(payload, deps);
+    return;
+  }
+  if (payload.jobType === 'delivery_plan') {
+    await processDeliveryPlanJob(payload, deps);
     return;
   }
 

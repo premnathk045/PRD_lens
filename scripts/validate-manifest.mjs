@@ -52,6 +52,14 @@ const requiredPatterns = [
     pattern: /-\s+write:page:confluence\b/m,
   },
   {
+    label: 'read:jira-work scope',
+    pattern: /-\s+read:jira-work\b/m,
+  },
+  {
+    label: 'write:jira-work scope',
+    pattern: /-\s+write:jira-work\b/m,
+  },
+  {
     label: 'Gemini API backend egress',
     pattern: /generativelanguage\.googleapis\.com/m,
   },

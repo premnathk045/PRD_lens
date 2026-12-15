@@ -6,11 +6,14 @@ import type {
   ExtractedRequirement,
   ExtractionError,
   ExtractionErrorCode,
+  JiraTraceabilitySnapshot,
   RequirementCategory,
   RequirementConfidence,
+  RequirementJiraCoverageEntry,
   RequirementPriority,
   StoredPrdAnalysis,
 } from '../types';
+import { COVERAGE_BADGE } from './JiraTraceabilityPanel';
 import { formatTimestamp, formatTokenUsage } from '../utils/statusPresentation';
 import {
   AdsButton,
@@ -41,6 +44,9 @@ interface RequirementsExtractionSectionProps {
   onRefreshSource: () => void;
   onDismissError: () => void;
   onOpenHelpCentre?: () => void;
+  jiraTraceability?: JiraTraceabilitySnapshot | null;
+  onOpenJiraSection?: () => void;
+  onOpenJiraIssueUrl?: (url: string) => void;
 }
 
 const ERROR_TITLES: Record<ExtractionErrorCode, string> = {
@@ -95,14 +101,20 @@ const RequirementRowCard: React.FC<{
   requirement: ExtractedRequirement;
   isExpanded: boolean;
   isHighlighted?: boolean;
+  jiraCoverage?: RequirementJiraCoverageEntry;
   onToggleExpand: () => void;
   onClearHighlight?: () => void;
+  onOpenJiraSection?: () => void;
+  onOpenJiraIssueUrl?: (url: string) => void;
 }> = ({
   requirement,
   isExpanded,
   isHighlighted = false,
+  jiraCoverage,
   onToggleExpand,
   onClearHighlight,
+  onOpenJiraSection,
+  onOpenJiraIssueUrl,
 }) => {
     const isInferred = requirement.evidenceClassification === 'inferred';
     const isHighPriority =
@@ -142,6 +154,11 @@ const RequirementRowCard: React.FC<{
             >
               {EVIDENCE_LABELS[requirement.evidenceClassification]}
             </AdsLozenge>
+            {jiraCoverage && (
+              <AdsLozenge appearance={COVERAGE_BADGE[jiraCoverage.coverageState].appearance}>
+                {`Jira: ${COVERAGE_BADGE[jiraCoverage.coverageState].label}`}
+              </AdsLozenge>
+            )}
           </div>
         </div>
 
@@ -162,6 +179,47 @@ const RequirementRowCard: React.FC<{
         </div>
 
         <p className="ads-item-row__description">{requirement.description}</p>
+
+        {jiraCoverage && jiraCoverage.linkedWorkItems.length > 0 && (
+          <div className="ads-jira-req-coverage">
+            <span className="ads-text-subtle">
+              <strong>Jira Delivery:</strong>
+            </span>
+            {jiraCoverage.linkedWorkItems.map((wi) => (
+              <span key={wi.workItemId} className="ads-inline-meta">
+                {wi.jiraIssueKey && wi.jiraIssueUrl && onOpenJiraIssueUrl ? (
+                  <AdsButton
+                    appearance="link"
+                    spacing="compact"
+                    iconAfter="external-link"
+                    onClick={() => onOpenJiraIssueUrl(wi.jiraIssueUrl!)}
+                  >
+                    {wi.jiraIssueKey}
+                  </AdsButton>
+                ) : (
+                  <code>{wi.jiraIssueKey ?? wi.workItemId}</code>
+                )}
+                <span>{wi.summary}</span>
+                <AdsLozenge appearance="default">{wi.issueTypeName}</AdsLozenge>
+                <AdsLozenge appearance="inprogress">
+                  {wi.responsibleTeam}
+                </AdsLozenge>
+                {wi.jiraStatus && (
+                  <AdsLozenge appearance="new">{wi.jiraStatus}</AdsLozenge>
+                )}
+              </span>
+            ))}
+            {onOpenJiraSection && (
+              <AdsButton
+                appearance="link"
+                spacing="compact"
+                onClick={onOpenJiraSection}
+              >
+                Inspect in Jira tab
+              </AdsButton>
+            )}
+          </div>
+        )}
 
         <div className="ads-item-row__footer-toggle">
           <AdsButton
@@ -215,15 +273,21 @@ const RequirementListBlock: React.FC<{
   emptyMessage: string;
   expandedIds: Record<string, boolean>;
   focusedRequirementId?: string | null;
+  coverageByReqId?: Map<string, RequirementJiraCoverageEntry>;
   onToggleExpand: (id: string) => void;
   onClearFocusedRequirement?: () => void;
+  onOpenJiraSection?: () => void;
+  onOpenJiraIssueUrl?: (url: string) => void;
 }> = ({
   items,
   emptyMessage,
   expandedIds,
   focusedRequirementId,
+  coverageByReqId,
   onToggleExpand,
   onClearFocusedRequirement,
+  onOpenJiraSection,
+  onOpenJiraIssueUrl,
 }) => {
     if (items.length === 0) {
       return <p className="ads-muted-empty">{emptyMessage}</p>;
@@ -236,8 +300,11 @@ const RequirementListBlock: React.FC<{
             requirement={req}
             isExpanded={Boolean(expandedIds[req.id]) || focusedRequirementId === req.id}
             isHighlighted={focusedRequirementId === req.id}
+            jiraCoverage={coverageByReqId?.get(req.id)}
             onToggleExpand={() => onToggleExpand(req.id)}
             onClearHighlight={onClearFocusedRequirement}
+            onOpenJiraSection={onOpenJiraSection}
+            onOpenJiraIssueUrl={onOpenJiraIssueUrl}
           />
         ))}
       </div>
@@ -261,7 +328,16 @@ export const RequirementsExtractionSection: React.FC<
   onRefreshSource,
   onDismissError,
   onOpenHelpCentre,
+  jiraTraceability = null,
+  onOpenJiraSection,
+  onOpenJiraIssueUrl,
 }) => {
+    const coverageByReqId = useMemo(() => {
+      if (!jiraTraceability) return undefined;
+      return new Map(
+        jiraTraceability.requirementCoverage.map((e) => [e.requirementId, e]),
+      );
+    }, [jiraTraceability]);
     const [showRawJson, setShowRawJson] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [categoryFilter, setCategoryFilter] = useState<'all' | RequirementCategory>(
@@ -875,14 +951,17 @@ export const RequirementsExtractionSection: React.FC<
                       )
                     }
                   >
-                    <RequirementListBlock
-                      items={groupedRequirements.functional}
-                      emptyMessage="No functional requirements extracted."
-                      expandedIds={expandedIds}
-                      focusedRequirementId={focusedRequirementId}
-                      onToggleExpand={toggleExpand}
-                      onClearFocusedRequirement={onClearFocusedRequirement}
-                    />
+                      <RequirementListBlock
+                        items={groupedRequirements.functional}
+                        emptyMessage="No functional requirements extracted."
+                        expandedIds={expandedIds}
+                        focusedRequirementId={focusedRequirementId}
+                        coverageByReqId={coverageByReqId}
+                        onToggleExpand={toggleExpand}
+                        onClearFocusedRequirement={onClearFocusedRequirement}
+                        onOpenJiraSection={onOpenJiraSection}
+                        onOpenJiraIssueUrl={onOpenJiraIssueUrl}
+                      />
                   </AdsDisclosure>
                 )}
 
@@ -905,8 +984,11 @@ export const RequirementsExtractionSection: React.FC<
                         emptyMessage="No non-functional requirements extracted."
                         expandedIds={expandedIds}
                         focusedRequirementId={focusedRequirementId}
+                        coverageByReqId={coverageByReqId}
                         onToggleExpand={toggleExpand}
                         onClearFocusedRequirement={onClearFocusedRequirement}
+                        onOpenJiraSection={onOpenJiraSection}
+                        onOpenJiraIssueUrl={onOpenJiraIssueUrl}
                       />
                     </AdsDisclosure>
                   )}
@@ -930,8 +1012,11 @@ export const RequirementsExtractionSection: React.FC<
                         emptyMessage="No business rules extracted."
                         expandedIds={expandedIds}
                         focusedRequirementId={focusedRequirementId}
+                        coverageByReqId={coverageByReqId}
                         onToggleExpand={toggleExpand}
                         onClearFocusedRequirement={onClearFocusedRequirement}
+                        onOpenJiraSection={onOpenJiraSection}
+                        onOpenJiraIssueUrl={onOpenJiraIssueUrl}
                       />
                     </AdsDisclosure>
                   )}
@@ -962,8 +1047,11 @@ export const RequirementsExtractionSection: React.FC<
                           emptyMessage=""
                           expandedIds={expandedIds}
                           focusedRequirementId={focusedRequirementId}
+                          coverageByReqId={coverageByReqId}
                           onToggleExpand={toggleExpand}
                           onClearFocusedRequirement={onClearFocusedRequirement}
+                          onOpenJiraSection={onOpenJiraSection}
+                          onOpenJiraIssueUrl={onOpenJiraIssueUrl}
                         />
                       )}
                       {!hasActiveFilters &&
@@ -1002,8 +1090,11 @@ export const RequirementsExtractionSection: React.FC<
                         emptyMessage="No data requirements extracted."
                         expandedIds={expandedIds}
                         focusedRequirementId={focusedRequirementId}
+                        coverageByReqId={coverageByReqId}
                         onToggleExpand={toggleExpand}
                         onClearFocusedRequirement={onClearFocusedRequirement}
+                        onOpenJiraSection={onOpenJiraSection}
+                        onOpenJiraIssueUrl={onOpenJiraIssueUrl}
                       />
                     </AdsDisclosure>
                   )}
@@ -1036,8 +1127,11 @@ export const RequirementsExtractionSection: React.FC<
                           emptyMessage=""
                           expandedIds={expandedIds}
                           focusedRequirementId={focusedRequirementId}
+                          coverageByReqId={coverageByReqId}
                           onToggleExpand={toggleExpand}
                           onClearFocusedRequirement={onClearFocusedRequirement}
+                          onOpenJiraSection={onOpenJiraSection}
+                          onOpenJiraIssueUrl={onOpenJiraIssueUrl}
                         />
                       )}
                       {!hasActiveFilters &&

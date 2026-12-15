@@ -7,16 +7,29 @@ import {
   type AnalysePrdRequest,
   type AnalysePrdResult,
   type AnalysisStatusResult,
+  type AnalyzeJiraChangeImpactResult,
   type AppHealthStatus,
+  type ApplyApprovedJiraUpdatesRequest,
+  type ApplyApprovedJiraUpdatesResult,
+  type BulkUpdateWorkItemReviewRequest,
   type ConfluencePageContext,
+  type CreateJiraIssuesRequest,
+  type CreateJiraIssuesResult,
   type CurrentPageResult,
   type DecideDesignRecommendationRequest,
   type DecideDesignRecommendationResult,
   type DecideEngineeringRecommendationRequest,
   type DecideEngineeringRecommendationResult,
+  type DecideJiraImpactProposalRequest,
+  type DecideJiraImpactProposalResult,
   type DecideQaRecommendationRequest,
   type DecideQaRecommendationResult,
+  type DeliveryPlanStatusResult,
   type DesignSpecStatusResult,
+  type DisconnectJiraProjectRequest,
+  type DisconnectJiraProjectResult,
+  type DiscoverJiraProjectsRequest,
+  type DiscoverJiraProjectsResult,
   type EditDesignSpecItemRequest,
   type EditDesignSpecItemResult,
   type EditEngineeringSpecItemRequest,
@@ -26,18 +39,28 @@ import {
   type EngineeringSpecStatusResult,
   type GenerateDesignSpecRequest,
   type GenerateDesignSpecResult,
+  type GenerateDeliveryPlanRequest,
+  type GenerateDeliveryPlanResult,
   type GenerateEngineeringSpecRequest,
   type GenerateEngineeringSpecResult,
   type GenerateQaSpecRequest,
   type GenerateQaSpecResult,
+  type GetDeliveryPlanVersionRequest,
+  type GetDeliveryPlanVersionResult,
   type GetDesignSpecVersionResult,
   type GetEngineeringPublicationStatusResult,
   type GetEngineeringSpecVersionRequest,
   type GetEngineeringSpecVersionResult,
   type GetIntelligenceVersionRequest,
   type GetIntelligenceVersionResult,
+  type GetJiraChangeImpactResult,
+  type GetJiraConnectionStatusResult,
+  type GetJiraProjectMetadataRequest,
+  type GetJiraProjectMetadataResult,
+  type GetJiraTraceabilityResult,
   type GetLauncherSummaryResult,
   type GetQaSpecVersionResult,
+  type GetSavedDeliveryPlanResult,
   type IntelligenceStatusResult,
   type ListSelectablePrdsRequest,
   type ListSelectablePrdsResult,
@@ -47,11 +70,16 @@ import {
   type PublishEngineeringSpecRequest,
   type PublishEngineeringSpecResult,
   type QaSpecStatusResult,
+  type RefreshJiraIssueStatusesResult,
   type ResolveDesignOpenQuestionRequest,
   type ResolveDesignOpenQuestionResult,
   type ResolveQaOpenQuestionRequest,
   type ResolveQaOpenQuestionResult,
+  type SaveJiraProjectAssociationRequest,
+  type SaveJiraProjectAssociationResult,
   type SavedAnalysisResult,
+  type UpdateDeliveryWorkItemRequest,
+  type UpdateDeliveryWorkItemResult,
   type SavedDesignSpecResult,
   type SavedEngineeringSpecResult,
   type SavedIntelligenceResult,
@@ -133,10 +161,10 @@ const FALLBACK_SECTIONS: PlaceholderSection[] = [
   {
     id: 'dependencies',
     title: 'Dependencies',
-    subtitle: 'Jira work items & cross-team impact',
-    status: 'scaffolded',
+    subtitle: 'Jira delivery plan, traceability & change impact',
+    status: 'active',
     plannedCapability:
-      'Create and link Jira work items via Jira REST API v3 and track cross-team requirement changes.',
+      'Generate unified delivery plans from approved team lenses, create traceable Jira issues, and review PRD change impacts.',
   },
 ];
 
@@ -151,7 +179,7 @@ function createStandaloneFallbackOverview(): WorkspaceOverview {
       runtime: 'local-preview',
       capabilities: {
         confluence: 'active',
-        jira: 'placeholder',
+        jira: 'active',
         ai: 'active',
         storage: 'active',
       },
@@ -1561,6 +1589,426 @@ export async function updatePublishedQaSpecInConfluence(
           error instanceof Error
             ? error.message
             : 'Failed to update published QA Specification in Confluence.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function fetchJiraConnectionStatus(
+  request?: PrdTargetRequest,
+): Promise<GetJiraConnectionStatusResult> {
+  try {
+    return await invoke('getJiraConnectionStatus', request);
+  } catch (error) {
+    return {
+      ok: false,
+      association: null,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to verify Jira connection status.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function discoverJiraProjects(
+  request?: DiscoverJiraProjectsRequest,
+): Promise<DiscoverJiraProjectsResult> {
+  try {
+    return await invoke('discoverJiraProjects', request);
+  } catch (error) {
+    return {
+      ok: false,
+      site: null,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to discover accessible Jira projects.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function fetchJiraProjectMetadata(
+  request: GetJiraProjectMetadataRequest,
+): Promise<GetJiraProjectMetadataResult> {
+  try {
+    return await invoke('getJiraProjectMetadata', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to load Jira project issue types and permissions.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function saveJiraProjectAssociation(
+  request: SaveJiraProjectAssociationRequest,
+): Promise<SaveJiraProjectAssociationResult> {
+  try {
+    return await invoke('saveJiraProjectAssociation', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to save Jira project connection.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function disconnectJiraProject(
+  request?: DisconnectJiraProjectRequest,
+): Promise<DisconnectJiraProjectResult> {
+  try {
+    return await invoke('disconnectJiraProject', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to disconnect Jira project.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function fetchSavedDeliveryPlan(
+  request?: PrdTargetRequest,
+): Promise<GetSavedDeliveryPlanResult> {
+  try {
+    return await invoke('getSavedDeliveryPlan', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'STORAGE_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to retrieve saved Jira delivery plan.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function triggerGenerateDeliveryPlan(
+  request?: GenerateDeliveryPlanRequest,
+): Promise<GenerateDeliveryPlanResult> {
+  try {
+    return await invoke('generateDeliveryPlan', request);
+  } catch (error) {
+    return {
+      ok: false,
+      savedPlan: null,
+      history: [],
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to start Jira delivery plan generation.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function fetchDeliveryPlanStatus(
+  request?: PrdTargetRequest,
+): Promise<DeliveryPlanStatusResult> {
+  try {
+    return await invoke('getDeliveryPlanStatus', request);
+  } catch (error) {
+    return {
+      ok: false,
+      savedPlan: null,
+      history: [],
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'STORAGE_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to check delivery plan generation status.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function fetchDeliveryPlanVersion(
+  request: GetDeliveryPlanVersionRequest,
+): Promise<GetDeliveryPlanVersionResult> {
+  try {
+    return await invoke('getDeliveryPlanVersion', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'STORAGE_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to load requested delivery plan version.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function updateDeliveryWorkItem(
+  request: UpdateDeliveryWorkItemRequest,
+): Promise<UpdateDeliveryWorkItemResult> {
+  try {
+    return await invoke('updateDeliveryWorkItem', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to save work item updates.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function bulkUpdateWorkItemReview(
+  request: BulkUpdateWorkItemReviewRequest,
+): Promise<UpdateDeliveryWorkItemResult> {
+  try {
+    return await invoke('bulkUpdateWorkItemReview', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to update work item review status.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function createApprovedJiraIssues(
+  request: CreateJiraIssuesRequest,
+): Promise<CreateJiraIssuesResult> {
+  try {
+    return await invoke('createApprovedJiraIssues', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to create approved work items in Jira.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function fetchJiraTraceability(
+  request?: PrdTargetRequest,
+): Promise<GetJiraTraceabilityResult> {
+  try {
+    return await invoke('getJiraTraceability', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'STORAGE_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to retrieve Jira traceability.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function refreshJiraIssueStatuses(
+  request?: PrdTargetRequest,
+): Promise<RefreshJiraIssueStatusesResult> {
+  try {
+    return await invoke('refreshJiraIssueStatuses', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to refresh live Jira issue statuses.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function fetchJiraChangeImpact(
+  request?: PrdTargetRequest,
+): Promise<GetJiraChangeImpactResult> {
+  try {
+    return await invoke('getJiraChangeImpact', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'STORAGE_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to check source change impact for Jira issues.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function analyzeJiraChangeImpact(
+  request?: PrdTargetRequest,
+): Promise<AnalyzeJiraChangeImpactResult> {
+  try {
+    return await invoke('analyzeJiraChangeImpact', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to analyze change impact on Jira issues.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function decideJiraImpactProposal(
+  request: DecideJiraImpactProposalRequest,
+): Promise<DecideJiraImpactProposalResult> {
+  try {
+    return await invoke('decideJiraImpactProposal', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to save review decision for impact proposal.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function applyApprovedJiraUpdates(
+  request: ApplyApprovedJiraUpdatesRequest,
+): Promise<ApplyApprovedJiraUpdatesResult> {
+  try {
+    return await invoke('applyApprovedJiraUpdates', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to apply approved updates to Jira.',
         retryable: !isOutsideForgeHostError(error),
       },
     };

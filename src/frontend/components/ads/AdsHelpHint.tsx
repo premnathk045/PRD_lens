@@ -7,7 +7,8 @@ export type ContextualHelpTopic =
   | 'severity'
   | 'unresolved-questions'
   | 'stale-specifications'
-  | 'classifications';
+  | 'classifications'
+  | 'jira-delivery';
 
 const HELP_TOPICS: Record<
   ContextualHelpTopic,
@@ -42,6 +43,11 @@ const HELP_TOPICS: Record<
     title: 'Evidence classifications',
     summary:
       'Every item is classified as Confirmed Requirement, Derived Requirement, Recommended Approach, Assumption, or Unresolved Question based on verified PRD evidence.',
+  },
+  'jira-delivery': {
+    title: 'Jira delivery workflow',
+    summary:
+      'Connect one primary Jira project per PRD, generate a unified AI delivery plan from approved team lenses, review and edit proposed items, and explicitly approve before creating or updating Jira issues.',
   },
 };
 

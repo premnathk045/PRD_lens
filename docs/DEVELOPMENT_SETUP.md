@@ -191,11 +191,13 @@ Whenever a milestone adds or modifies `permissions.scopes` (for example, adding 
    ```bash
    forge deploy
    ```
-4. **Upgrade the existing app installation on your Confluence development site** (required so the site grants the newly added scopes):
+4. **Upgrade existing Confluence installation and install on Jira** (required when scopes change, e.g. Phase 8 adding `read:jira-work` and `write:jira-work`):
    ```bash
-   forge install --upgrade --product confluence
+   forge install --upgrade --product confluence --confirm-scopes
+   # Also install on Jira on the same site so api.asUser().requestJira(...) can access Jira REST API v3:
+   forge install --product jira --confirm-scopes
    ```
-   Follow the interactive prompts to select your target environment (`development`) and Confluence Cloud site, and accept the updated permissions.
+   Follow the interactive prompts (or pass `-s <site>.atlassian.net -e development --non-interactive`) to select your target environment (`development`) and Atlassian Cloud site, and accept the updated permissions.
 
    > **Tip:** To inspect current installations or verify deployment versions, run:
    > ```bash
