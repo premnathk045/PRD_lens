@@ -10902,11 +10902,17 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
     for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.analysisConsumerHandler = exports.handler = void 0;
+exports.rovoPrepareJiraDeliveryPlan = exports.rovoGetTraceabilityGaps = exports.rovoGetPrdWorkspaceContext = exports.rovoAssessPrdReadiness = exports.rovoAssessPrdChangeImpact = exports.analysisConsumerHandler = exports.handler = void 0;
 var index_1 = __webpack_require__(2215);
 Object.defineProperty(exports, "handler", ({ enumerable: true, get: function () { return index_1.handler; } }));
 var analysisConsumer_1 = __webpack_require__(1153);
 Object.defineProperty(exports, "analysisConsumerHandler", ({ enumerable: true, get: function () { return analysisConsumer_1.analysisConsumerHandler; } }));
+var rovoActionHandlers_1 = __webpack_require__(3625);
+Object.defineProperty(exports, "rovoAssessPrdChangeImpact", ({ enumerable: true, get: function () { return rovoActionHandlers_1.rovoAssessPrdChangeImpact; } }));
+Object.defineProperty(exports, "rovoAssessPrdReadiness", ({ enumerable: true, get: function () { return rovoActionHandlers_1.rovoAssessPrdReadiness; } }));
+Object.defineProperty(exports, "rovoGetPrdWorkspaceContext", ({ enumerable: true, get: function () { return rovoActionHandlers_1.rovoGetPrdWorkspaceContext; } }));
+Object.defineProperty(exports, "rovoGetTraceabilityGaps", ({ enumerable: true, get: function () { return rovoActionHandlers_1.rovoGetTraceabilityGaps; } }));
+Object.defineProperty(exports, "rovoPrepareJiraDeliveryPlan", ({ enumerable: true, get: function () { return rovoActionHandlers_1.rovoPrepareJiraDeliveryPlan; } }));
 __exportStar(__webpack_require__(1321), exports);
 
 
@@ -22117,6 +22123,2006 @@ function resolveGetQaSpecVersion(resolverContext_1, payload_1) {
             }
         });
     });
+}
+
+
+/***/ },
+
+/***/ 3625
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
+    if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+        if (ar || !(i in from)) {
+            if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+            ar[i] = from[i];
+        }
+    }
+    return to.concat(ar || Array.prototype.slice.call(from));
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.handleGetPrdWorkspaceContext = handleGetPrdWorkspaceContext;
+exports.handleAssessPrdReadiness = handleAssessPrdReadiness;
+exports.handleGetTraceabilityGaps = handleGetTraceabilityGaps;
+exports.handleAssessPrdChangeImpact = handleAssessPrdChangeImpact;
+exports.handlePrepareJiraDeliveryPlan = handlePrepareJiraDeliveryPlan;
+exports.rovoGetPrdWorkspaceContext = rovoGetPrdWorkspaceContext;
+exports.rovoAssessPrdReadiness = rovoAssessPrdReadiness;
+exports.rovoGetTraceabilityGaps = rovoGetTraceabilityGaps;
+exports.rovoAssessPrdChangeImpact = rovoAssessPrdChangeImpact;
+exports.rovoPrepareJiraDeliveryPlan = rovoPrepareJiraDeliveryPlan;
+var DeliveryPlanGenerator_1 = __webpack_require__(8235);
+var EngineeringSpecificationService_1 = __webpack_require__(904);
+var RequirementsIntelligenceService_1 = __webpack_require__(7149);
+var JiraProjectRepository_1 = __webpack_require__(2117);
+var ChangeImpactService_1 = __webpack_require__(3605);
+var DeliveryPlanService_1 = __webpack_require__(1542);
+var jiraService_1 = __webpack_require__(6379);
+var PrdExecutionGraphService_1 = __webpack_require__(3469);
+var TraceabilityService_1 = __webpack_require__(5748);
+var rovoAuth_1 = __webpack_require__(456);
+var rovoDataLoader_1 = __webpack_require__(6445);
+var rovoTypes_1 = __webpack_require__(7269);
+var ALL_LENSES = ['engineering', 'design', 'qa'];
+function truncateText(value, max) {
+    if (max === void 0) { max = rovoTypes_1.ROVO_MAX_TEXT_PREVIEW; }
+    if (!value) {
+        return '';
+    }
+    var normalized = value.replace(/\s+/g, ' ').trim();
+    if (normalized.length <= max) {
+        return normalized;
+    }
+    return "".concat(normalized.slice(0, Math.max(1, max - 1)).trimEnd(), "\u2026");
+}
+function toGapList(items, limit) {
+    if (limit === void 0) { limit = rovoTypes_1.ROVO_MAX_EXAMPLE_ITEMS; }
+    return {
+        totalCount: items.length,
+        truncated: items.length > limit,
+        items: items.slice(0, limit),
+    };
+}
+function getSpecForLens(snapshot, lens) {
+    switch (lens) {
+        case 'engineering':
+            return snapshot.savedEngSpec;
+        case 'design':
+            return snapshot.savedDesignSpec;
+        case 'qa':
+            return snapshot.savedQaSpec;
+    }
+}
+function getPubForLens(snapshot, lens) {
+    switch (lens) {
+        case 'engineering':
+            return snapshot.engPublication;
+        case 'design':
+            return snapshot.designPublication;
+        case 'qa':
+            return snapshot.qaPublication;
+    }
+}
+function computeEffectivePublicationStatus(pub, spec, isSpecStale) {
+    if (!pub) {
+        return 'not_published';
+    }
+    if (pub.publicationStatus === 'publishing') {
+        return 'publishing';
+    }
+    if (pub.publishedPageId) {
+        var hasApprovedFreshSpec = Boolean(spec) && spec.review.status === 'approved' && !isSpecStale;
+        var isSpecNewer = hasApprovedFreshSpec &&
+            (spec.specificationId !== pub.specificationId ||
+                spec.lastUpdatedAt !== pub.approvedSpecificationUpdatedAt);
+        return isSpecNewer ? 'update_available' : 'published';
+    }
+    if (pub.publicationStatus === 'failed') {
+        return 'failed';
+    }
+    return 'not_published';
+}
+function getSpecVersion(spec) {
+    return 'specificationVersion' in spec && typeof spec.specificationVersion === 'number'
+        ? spec.specificationVersion
+        : undefined;
+}
+function computePlanStaleness(page, plan, extractionId, intelligenceAnalysisId) {
+    if (!plan) {
+        return false;
+    }
+    return (plan.pageVersion !== page.version.number ||
+        (Boolean(extractionId) && plan.extractionId !== extractionId) ||
+        (Boolean(intelligenceAnalysisId) &&
+            plan.intelligenceAnalysisId !== intelligenceAnalysisId));
+}
+function assembleGraphFromSnapshot(page, snapshot) {
+    return (0, PrdExecutionGraphService_1.assemblePrdExecutionGraph)({
+        page: page,
+        savedExtraction: snapshot.savedExtraction,
+        savedIntelligence: snapshot.savedIntelligence,
+        savedEngSpec: snapshot.savedEngSpec,
+        savedDesignSpec: snapshot.savedDesignSpec,
+        savedQaSpec: snapshot.savedQaSpec,
+        engPublication: snapshot.engPublication,
+        designPublication: snapshot.designPublication,
+        qaPublication: snapshot.qaPublication,
+        jiraAssociation: snapshot.jiraAssociation,
+        deliveryPlan: snapshot.deliveryPlan,
+        jiraMappings: snapshot.jiraMappings,
+        impactSnapshot: snapshot.impactSnapshot,
+        unavailableStages: snapshot.unavailableStages,
+    });
+}
+function computeLensStaleness(page, spec, extractionId, intelligenceAnalysisId) {
+    if (!spec) {
+        return false;
+    }
+    return (!extractionId ||
+        !intelligenceAnalysisId ||
+        spec.pageVersion !== page.version.number ||
+        spec.extractionId !== extractionId ||
+        spec.intelligenceAnalysisId !== intelligenceAnalysisId);
+}
+function logRovoEvent(action, outcome, meta) {
+    // Never log document contents, prompts, or secrets.
+    console.info(JSON.stringify(__assign({ component: 'rovo-action', action: action, outcome: outcome }, (meta !== null && meta !== void 0 ? meta : {}))));
+}
+/**
+ * Action A — Get PRD Workspace Context (read-only, 12 KVS reads).
+ */
+function handleGetPrdWorkspaceContext(payload_1, context_1) {
+    return __awaiter(this, arguments, void 0, function (payload, context, deps) {
+        var parsed, auth, page, snapshot, extractionId, intelligenceAnalysisId, isExtractionStale, isIntelligenceStale, staleStages, teamSpecs, _i, ALL_LENSES_1, lens, spec, pub, specUnavailable, pubUnavailable, isStale, publicationStatus, specVersion, isPlanStale, graph, openFindings, criticalOpenFindings, highOpenFindings, createdIssueCount, hasSourceChanges;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+        if (deps === void 0) { deps = {}; }
+        return __generator(this, function (_l) {
+            switch (_l.label) {
+                case 0:
+                    parsed = rovoTypes_1.rovoBaseInputSchema.safeParse(payload !== null && payload !== void 0 ? payload : {});
+                    if (!parsed.success) {
+                        return [2 /*return*/, (0, rovoAuth_1.buildRovoError)(rovoTypes_1.ROVO_ACTION_KEYS.getWorkspaceContext, 'INVALID_INPUT', 'Invalid input. Expected an optional Confluence pageId string.', false)];
+                    }
+                    return [4 /*yield*/, (0, rovoAuth_1.authorizeRovoPrdAccess)({
+                            action: rovoTypes_1.ROVO_ACTION_KEYS.getWorkspaceContext,
+                            rawPageId: parsed.data.pageId,
+                            payload: payload,
+                            context: context,
+                            confluence: deps.confluence,
+                        })];
+                case 1:
+                    auth = _l.sent();
+                    if ('result' in auth) {
+                        logRovoEvent(rovoTypes_1.ROVO_ACTION_KEYS.getWorkspaceContext, auth.result.error.code);
+                        return [2 /*return*/, auth.result];
+                    }
+                    page = auth.page;
+                    return [4 /*yield*/, (0, rovoDataLoader_1.loadRovoPrdSnapshot)(page.id, {
+                            includeJobs: false,
+                            repos: deps.repos,
+                        })];
+                case 2:
+                    snapshot = _l.sent();
+                    extractionId = snapshot.savedExtraction
+                        ? (0, RequirementsIntelligenceService_1.deriveExtractionId)(snapshot.savedExtraction)
+                        : null;
+                    intelligenceAnalysisId = (_b = (_a = snapshot.savedIntelligence) === null || _a === void 0 ? void 0 : _a.analysisId) !== null && _b !== void 0 ? _b : null;
+                    isExtractionStale = Boolean(snapshot.savedExtraction &&
+                        snapshot.savedExtraction.pageVersion !== page.version.number);
+                    isIntelligenceStale = Boolean(snapshot.savedIntelligence &&
+                        (!extractionId ||
+                            snapshot.savedIntelligence.source.pageVersion !== page.version.number ||
+                            snapshot.savedIntelligence.source.extractionId !== extractionId));
+                    staleStages = [];
+                    if (isExtractionStale)
+                        staleStages.push('extraction');
+                    if (isIntelligenceStale)
+                        staleStages.push('intelligence');
+                    teamSpecs = {};
+                    for (_i = 0, ALL_LENSES_1 = ALL_LENSES; _i < ALL_LENSES_1.length; _i++) {
+                        lens = ALL_LENSES_1[_i];
+                        spec = getSpecForLens(snapshot, lens);
+                        pub = getPubForLens(snapshot, lens);
+                        specUnavailable = snapshot.unavailableKeys.has("spec:".concat(lens));
+                        pubUnavailable = snapshot.unavailableKeys.has("pub:".concat(lens));
+                        isStale = computeLensStaleness(page, spec, extractionId, intelligenceAnalysisId);
+                        if (isStale)
+                            staleStages.push("".concat(lens, "_spec"));
+                        publicationStatus = pubUnavailable
+                            ? 'unavailable'
+                            : computeEffectivePublicationStatus(pub, spec, isStale);
+                        if (publicationStatus === 'update_available') {
+                            staleStages.push("".concat(lens, "_publication"));
+                        }
+                        specVersion = spec ? getSpecVersion(spec) : undefined;
+                        teamSpecs[lens] = __assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign({ lens: lens, exists: Boolean(spec), unavailable: specUnavailable }, (spec ? { reviewStatus: spec.review.status } : {})), (spec ? { specificationId: spec.specificationId } : {})), (typeof specVersion === 'number' ? { specificationVersion: specVersion } : {})), (spec ? { pageVersion: spec.pageVersion } : {})), { isStale: isStale, publicationStatus: publicationStatus }), ((pub === null || pub === void 0 ? void 0 : pub.publishedPageId) ? { publishedPageId: pub.publishedPageId } : {})), ((pub === null || pub === void 0 ? void 0 : pub.publishedPageUrl) ? { publishedPageUrl: pub.publishedPageUrl } : {})), (typeof (pub === null || pub === void 0 ? void 0 : pub.publishedPageVersion) === 'number'
+                            ? { publishedPageVersion: pub.publishedPageVersion }
+                            : {})), ((spec === null || spec === void 0 ? void 0 : spec.lastUpdatedAt) ? { lastUpdatedAt: spec.lastUpdatedAt } : {}));
+                    }
+                    isPlanStale = computePlanStaleness(page, snapshot.deliveryPlan, extractionId, intelligenceAnalysisId);
+                    if (isPlanStale)
+                        staleStages.push('jira_delivery_plan');
+                    graph = assembleGraphFromSnapshot(page, snapshot);
+                    openFindings = snapshot.savedIntelligence
+                        ? snapshot.savedIntelligence.findings.filter(function (f) { return f.status === 'open'; })
+                        : [];
+                    criticalOpenFindings = openFindings.filter(function (f) { return f.severity === 'critical'; }).length;
+                    highOpenFindings = openFindings.filter(function (f) { return f.severity === 'high'; }).length;
+                    createdIssueCount = snapshot.jiraMappings.filter(function (m) { return m.mappingStatus === 'created' && Boolean(m.jiraIssueKey); }).length;
+                    hasSourceChanges = Boolean(snapshot.deliveryPlan &&
+                        (0, ChangeImpactService_1.detectSourceChangesAgainstPlan)({
+                            page: page,
+                            plan: snapshot.deliveryPlan,
+                            extraction: snapshot.savedExtraction,
+                            intelligence: snapshot.savedIntelligence,
+                            engineeringSpec: snapshot.savedEngSpec,
+                            designSpec: snapshot.savedDesignSpec,
+                            qaSpec: snapshot.savedQaSpec,
+                        }).sourceChanges.length > 0);
+                    logRovoEvent(rovoTypes_1.ROVO_ACTION_KEYS.getWorkspaceContext, 'ok', {
+                        isPartial: graph.isPartial,
+                        staleCount: staleStages.length,
+                    });
+                    return [2 /*return*/, {
+                            ok: true,
+                            action: rovoTypes_1.ROVO_ACTION_KEYS.getWorkspaceContext,
+                            prd: (0, rovoAuth_1.buildRovoPrdRef)(page),
+                            isPartial: snapshot.unavailableStages.length > 0,
+                            unavailableStages: (0, rovoTypes_1.formatUnavailableStages)(snapshot.unavailableStages),
+                            freshness: {
+                                hasStaleArtifacts: staleStages.length > 0,
+                                staleStages: staleStages,
+                            },
+                            extraction: __assign(__assign({ exists: Boolean(snapshot.savedExtraction), unavailable: snapshot.unavailableKeys.has('extraction') }, (snapshot.savedExtraction
+                                ? {
+                                    sourcePageVersion: snapshot.savedExtraction.pageVersion,
+                                    extractionId: extractionId !== null && extractionId !== void 0 ? extractionId : undefined,
+                                    analyzedAt: snapshot.savedExtraction.analyzedAt,
+                                }
+                                : {})), { requirementCount: (_d = (_c = snapshot.savedExtraction) === null || _c === void 0 ? void 0 : _c.extraction.requirements.length) !== null && _d !== void 0 ? _d : 0, isStale: isExtractionStale }),
+                            intelligence: __assign(__assign({ exists: Boolean(snapshot.savedIntelligence), unavailable: snapshot.unavailableKeys.has('intelligence') }, (snapshot.savedIntelligence
+                                ? {
+                                    sourcePageVersion: snapshot.savedIntelligence.source.pageVersion,
+                                    analysisId: snapshot.savedIntelligence.analysisId,
+                                    generatedAt: snapshot.savedIntelligence.generatedAt,
+                                }
+                                : {})), { totalFindings: (_f = (_e = snapshot.savedIntelligence) === null || _e === void 0 ? void 0 : _e.findings.length) !== null && _f !== void 0 ? _f : 0, openFindings: openFindings.length, criticalOpenFindings: criticalOpenFindings, highOpenFindings: highOpenFindings, isStale: isIntelligenceStale }),
+                            teamSpecs: teamSpecs,
+                            jira: __assign(__assign(__assign(__assign({ connected: Boolean(snapshot.jiraAssociation), unavailable: snapshot.unavailableKeys.has('jira:project') ||
+                                    snapshot.unavailableKeys.has('jira:plan') }, (snapshot.jiraAssociation
+                                ? {
+                                    projectKey: snapshot.jiraAssociation.projectKey,
+                                    projectName: snapshot.jiraAssociation.projectName,
+                                }
+                                : {})), { hasDeliveryPlan: Boolean(snapshot.deliveryPlan) }), (snapshot.deliveryPlan
+                                ? {
+                                    deliveryPlanId: snapshot.deliveryPlan.deliveryPlanId,
+                                    planStatus: snapshot.deliveryPlan.planStatus,
+                                    planPageVersion: snapshot.deliveryPlan.pageVersion,
+                                }
+                                : {})), { isPlanStale: isPlanStale, totalWorkItems: (_h = (_g = snapshot.deliveryPlan) === null || _g === void 0 ? void 0 : _g.validationSummary.totalItems) !== null && _h !== void 0 ? _h : 0, approvedWorkItems: (_k = (_j = snapshot.deliveryPlan) === null || _j === void 0 ? void 0 : _j.validationSummary.approvedCount) !== null && _k !== void 0 ? _k : 0, createdIssueCount: createdIssueCount, hasSourceChanges: hasSourceChanges }),
+                            traceabilitySummary: {
+                                totalRequirements: graph.summary.totalRequirements,
+                                mapped: graph.summary.requirementsMappedToJira,
+                                partially_mapped: graph.summary.requirementsPartiallyMappedToJira,
+                                not_mapped: graph.summary.requirementsNotMappedToJira,
+                                needs_review: graph.summary.requirementsNeedsReviewJira,
+                                requirementsMissingSpecCoverage: graph.summary.requirementsMissingSpecCoverage,
+                                requirementsMissingQaCoverage: graph.summary.requirementsMissingQaCoverage,
+                                unpublishedSpecsCount: graph.summary.unpublishedSpecsCount,
+                                approvedSpecsWithoutJiraCount: graph.summary.approvedSpecsWithoutJiraCount,
+                                unmappedJiraIssuesCount: graph.summary.unmappedJiraIssuesCount,
+                                staleSpecsCount: graph.summary.staleSpecsCount,
+                            },
+                            dataNote: 'Summary built from persisted PRD Lenses records (compact view; full spec bodies omitted). Jira fields reflect persisted associations and synced mappings rather than a live Jira issue query.',
+                        }];
+            }
+        });
+    });
+}
+/**
+ * Action B — Assess PRD Readiness (read-only, 18 KVS reads incl. 6 lightweight job keys).
+ * Returns categorical readiness only — never invents a numerical score.
+ */
+function handleAssessPrdReadiness(payload_1, context_1) {
+    return __awaiter(this, arguments, void 0, function (payload, context, deps) {
+        var parsed, auth, page, snapshot, extractionId, intelligenceAnalysisId, isExtractionStale, isIntelligenceStale, lensReadiness, findings, openFindings, openBySeverity, _i, openFindings_1, f, openConflicts, openAmbiguities, openMissingRequirements, openQuestions, openRisks, highSeverityUnresolved, allClarifications, clarificationsSummary, requirements, inferredRequirementCount, isPlanStale, graph, extractionJobStatus, intelligenceJobStatus, teamSpecsFacts, teamReadiness, blockers, risks, missingInformation, recommendedNextActions, _a, _b, s, _c, _d, f, target, _e, ALL_LENSES_2, lens, spec, pub, evaluated, specUnavailable, pubUnavailable, jobStatus, isStale, publicationStatus, reasons, teamClass, hasCriticalDataUnavailable, classification, createdIssueCount;
+        var _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x;
+        if (deps === void 0) { deps = {}; }
+        return __generator(this, function (_y) {
+            switch (_y.label) {
+                case 0:
+                    parsed = rovoTypes_1.rovoBaseInputSchema.safeParse(payload !== null && payload !== void 0 ? payload : {});
+                    if (!parsed.success) {
+                        return [2 /*return*/, (0, rovoAuth_1.buildRovoError)(rovoTypes_1.ROVO_ACTION_KEYS.assessReadiness, 'INVALID_INPUT', 'Invalid input. Expected an optional Confluence pageId string.', false)];
+                    }
+                    return [4 /*yield*/, (0, rovoAuth_1.authorizeRovoPrdAccess)({
+                            action: rovoTypes_1.ROVO_ACTION_KEYS.assessReadiness,
+                            rawPageId: parsed.data.pageId,
+                            payload: payload,
+                            context: context,
+                            confluence: deps.confluence,
+                        })];
+                case 1:
+                    auth = _y.sent();
+                    if ('result' in auth) {
+                        logRovoEvent(rovoTypes_1.ROVO_ACTION_KEYS.assessReadiness, auth.result.error.code);
+                        return [2 /*return*/, auth.result];
+                    }
+                    page = auth.page;
+                    return [4 /*yield*/, (0, rovoDataLoader_1.loadRovoPrdSnapshot)(page.id, {
+                            includeJobs: true,
+                            repos: deps.repos,
+                        })];
+                case 2:
+                    snapshot = _y.sent();
+                    extractionId = snapshot.savedExtraction
+                        ? (0, RequirementsIntelligenceService_1.deriveExtractionId)(snapshot.savedExtraction)
+                        : null;
+                    intelligenceAnalysisId = (_g = (_f = snapshot.savedIntelligence) === null || _f === void 0 ? void 0 : _f.analysisId) !== null && _g !== void 0 ? _g : null;
+                    isExtractionStale = Boolean(snapshot.savedExtraction &&
+                        snapshot.savedExtraction.pageVersion !== page.version.number);
+                    isIntelligenceStale = Boolean(snapshot.savedIntelligence &&
+                        (!extractionId ||
+                            snapshot.savedIntelligence.source.pageVersion !== page.version.number ||
+                            snapshot.savedIntelligence.source.extractionId !== extractionId));
+                    lensReadiness = (0, DeliveryPlanGenerator_1.evaluateLensSourceReadiness)({
+                        pageVersion: page.version.number,
+                        extractionId: extractionId,
+                        intelligenceAnalysisId: intelligenceAnalysisId,
+                        engineeringSpec: snapshot.savedEngSpec,
+                        designSpec: snapshot.savedDesignSpec,
+                        qaSpec: snapshot.savedQaSpec,
+                    });
+                    findings = (_j = (_h = snapshot.savedIntelligence) === null || _h === void 0 ? void 0 : _h.findings) !== null && _j !== void 0 ? _j : [];
+                    openFindings = findings.filter(function (f) { return f.status === 'open'; });
+                    openBySeverity = {
+                        critical: 0,
+                        high: 0,
+                        medium: 0,
+                        low: 0,
+                    };
+                    for (_i = 0, openFindings_1 = openFindings; _i < openFindings_1.length; _i++) {
+                        f = openFindings_1[_i];
+                        openBySeverity[f.severity] += 1;
+                    }
+                    openConflicts = openFindings.filter(function (f) { return f.category === 'conflict'; });
+                    openAmbiguities = openFindings.filter(function (f) { return f.category === 'ambiguity'; });
+                    openMissingRequirements = openFindings.filter(function (f) { return f.category === 'missing_requirement'; });
+                    openQuestions = openFindings.filter(function (f) { return f.category === 'unanswered_question'; });
+                    openRisks = openFindings.filter(function (f) { return f.category === 'risk'; });
+                    highSeverityUnresolved = snapshot.savedIntelligence
+                        ? (0, EngineeringSpecificationService_1.getUnresolvedHighSeverityFindings)(snapshot.savedIntelligence)
+                        : [];
+                    allClarifications = __spreadArray(__spreadArray(__spreadArray([], ((_l = (_k = snapshot.savedEngSpec) === null || _k === void 0 ? void 0 : _k.clarifications) !== null && _l !== void 0 ? _l : []), true), ((_o = (_m = snapshot.savedDesignSpec) === null || _m === void 0 ? void 0 : _m.clarifications) !== null && _o !== void 0 ? _o : []), true), ((_q = (_p = snapshot.savedQaSpec) === null || _p === void 0 ? void 0 : _p.clarifications) !== null && _q !== void 0 ? _q : []), true);
+                    clarificationsSummary = {
+                        total: allClarifications.length,
+                        approved: allClarifications.filter(function (c) { return c.approvalStatus === 'approved'; })
+                            .length,
+                        pendingApproval: allClarifications.filter(function (c) { return c.approvalStatus === 'pending_approval'; }).length,
+                        rejected: allClarifications.filter(function (c) { return c.approvalStatus === 'rejected'; })
+                            .length,
+                    };
+                    requirements = (_s = (_r = snapshot.savedExtraction) === null || _r === void 0 ? void 0 : _r.extraction.requirements) !== null && _s !== void 0 ? _s : [];
+                    inferredRequirementCount = requirements.filter(function (r) { return r.evidenceClassification === 'inferred'; }).length;
+                    isPlanStale = computePlanStaleness(page, snapshot.deliveryPlan, extractionId, intelligenceAnalysisId);
+                    graph = assembleGraphFromSnapshot(page, snapshot);
+                    extractionJobStatus = (0, rovoDataLoader_1.deriveJobStatusLabel)((_t = snapshot.jobs) === null || _t === void 0 ? void 0 : _t.extraction);
+                    intelligenceJobStatus = (0, rovoDataLoader_1.deriveJobStatusLabel)((_u = snapshot.jobs) === null || _u === void 0 ? void 0 : _u.intelligence);
+                    teamSpecsFacts = {};
+                    teamReadiness = {};
+                    blockers = [];
+                    risks = [];
+                    missingInformation = [];
+                    recommendedNextActions = [];
+                    if (snapshot.unavailableStages.length > 0) {
+                        for (_a = 0, _b = snapshot.unavailableStages; _a < _b.length; _a++) {
+                            s = _b[_a];
+                            missingInformation.push({
+                                category: 'data_availability',
+                                severity: 'high',
+                                summary: "Stage \"".concat(s.key, "\" could not be retrieved from storage; readiness for this stage is unknown."),
+                                sourceRef: s.key,
+                                targetSection: s.stage === 'requirements'
+                                    ? 'requirements'
+                                    : s.stage === 'intelligence'
+                                        ? 'intelligence'
+                                        : s.stage === 'specifications'
+                                            ? 'team-lenses'
+                                            : s.stage === 'publications'
+                                                ? 'publications'
+                                                : 'jira-delivery',
+                            });
+                        }
+                    }
+                    if (page.body.isEmpty) {
+                        blockers.push({
+                            category: 'extraction',
+                            severity: 'blocker',
+                            summary: 'Source Confluence PRD page body is empty.',
+                            sourceRef: page.id,
+                            sourceVersion: page.version.number,
+                            targetSection: 'requirements',
+                        });
+                        recommendedNextActions.push('Add product requirements content to the Confluence PRD page and refresh.');
+                    }
+                    if (!snapshot.savedExtraction && !snapshot.unavailableKeys.has('extraction')) {
+                        blockers.push({
+                            category: 'extraction',
+                            severity: 'blocker',
+                            summary: extractionJobStatus === 'running'
+                                ? 'Requirements extraction is currently running in the background.'
+                                : extractionJobStatus === 'failed'
+                                    ? 'The latest requirements extraction job failed; no saved extraction exists.'
+                                    : 'Requirements extraction has not been run yet.',
+                            sourceRef: page.id,
+                            sourceVersion: page.version.number,
+                            targetSection: 'requirements',
+                        });
+                        recommendedNextActions.push(extractionJobStatus === 'running'
+                            ? 'Wait for requirements extraction to finish in PRD Lenses → Requirements.'
+                            : 'Run requirements extraction in PRD Lenses → Requirements.');
+                    }
+                    else if (isExtractionStale && snapshot.savedExtraction) {
+                        blockers.push({
+                            category: 'extraction',
+                            severity: 'blocker',
+                            summary: "Requirements extraction is stale (captured from v".concat(snapshot.savedExtraction.pageVersion, "; current PRD is v").concat(page.version.number, ")."),
+                            sourceRef: extractionId !== null && extractionId !== void 0 ? extractionId : undefined,
+                            sourceVersion: snapshot.savedExtraction.pageVersion,
+                            targetSection: 'requirements',
+                        });
+                        recommendedNextActions.push("Re-extract requirements for PRD v".concat(page.version.number, " in PRD Lenses \u2192 Requirements."));
+                    }
+                    if (!snapshot.savedIntelligence &&
+                        !snapshot.unavailableKeys.has('intelligence')) {
+                        blockers.push({
+                            category: 'intelligence',
+                            severity: 'blocker',
+                            summary: intelligenceJobStatus === 'running'
+                                ? 'Requirements Intelligence analysis is currently running.'
+                                : intelligenceJobStatus === 'failed'
+                                    ? 'The latest Requirements Intelligence job failed; no saved analysis exists.'
+                                    : 'Requirements Intelligence has not been run yet.',
+                            targetSection: 'intelligence',
+                        });
+                        recommendedNextActions.push('Run Requirements Intelligence in PRD Lenses → Intelligence.');
+                    }
+                    else if (isIntelligenceStale && snapshot.savedIntelligence) {
+                        blockers.push({
+                            category: 'intelligence',
+                            severity: 'blocker',
+                            summary: "Requirements Intelligence is stale (source v".concat(snapshot.savedIntelligence.source.pageVersion, "; current PRD is v").concat(page.version.number, ")."),
+                            sourceRef: snapshot.savedIntelligence.analysisId,
+                            sourceVersion: snapshot.savedIntelligence.source.pageVersion,
+                            targetSection: 'intelligence',
+                        });
+                        recommendedNextActions.push('Refresh Requirements Intelligence in PRD Lenses → Intelligence.');
+                    }
+                    if (highSeverityUnresolved.length > 0) {
+                        for (_c = 0, _d = highSeverityUnresolved.slice(0, 8); _c < _d.length; _c++) {
+                            f = _d[_c];
+                            target = f.severity === 'critical' || f.category === 'conflict'
+                                ? blockers
+                                : risks;
+                            target.push({
+                                category: f.category === 'conflict' ? 'conflict' : 'intelligence',
+                                severity: f.severity === 'critical' ? 'blocker' : 'high',
+                                summary: "[".concat(f.id, "] (").concat(f.severity, " ").concat(f.category, ") ").concat(truncateText(f.title, 140)),
+                                sourceRef: f.id,
+                                sourceVersion: (_v = snapshot.savedIntelligence) === null || _v === void 0 ? void 0 : _v.source.pageVersion,
+                                targetSection: 'intelligence',
+                            });
+                        }
+                        recommendedNextActions.push("Resolve or triage ".concat(highSeverityUnresolved.length, " unresolved critical/high-severity finding(s) in PRD Lenses \u2192 Intelligence."));
+                    }
+                    if (openMissingRequirements.length > 0 || openAmbiguities.length > 0) {
+                        missingInformation.push({
+                            category: 'intelligence',
+                            severity: 'high',
+                            summary: "".concat(openMissingRequirements.length, " open missing-requirement and ").concat(openAmbiguities.length, " open ambiguity finding(s) remain unresolved."),
+                            sourceRef: intelligenceAnalysisId !== null && intelligenceAnalysisId !== void 0 ? intelligenceAnalysisId : undefined,
+                            targetSection: 'intelligence',
+                        });
+                    }
+                    if (openQuestions.length > 0) {
+                        missingInformation.push({
+                            category: 'clarification',
+                            severity: 'medium',
+                            summary: "".concat(openQuestions.length, " unanswered question finding(s) remain open in Requirements Intelligence."),
+                            sourceRef: intelligenceAnalysisId !== null && intelligenceAnalysisId !== void 0 ? intelligenceAnalysisId : undefined,
+                            targetSection: 'intelligence',
+                        });
+                    }
+                    if (clarificationsSummary.pendingApproval > 0) {
+                        risks.push({
+                            category: 'clarification',
+                            severity: 'medium',
+                            summary: "".concat(clarificationsSummary.pendingApproval, " clarification(s) across team specifications are pending approval."),
+                            targetSection: 'team-lenses',
+                        });
+                        recommendedNextActions.push('Review and approve pending clarifications in PRD Lenses → Team Lenses.');
+                    }
+                    if (inferredRequirementCount > 0) {
+                        risks.push({
+                            category: 'extraction',
+                            severity: 'medium',
+                            summary: "".concat(inferredRequirementCount, " of ").concat(requirements.length, " extracted requirement(s) are classified as inferred rather than explicit PRD statements."),
+                            sourceRef: extractionId !== null && extractionId !== void 0 ? extractionId : undefined,
+                            targetSection: 'requirements',
+                        });
+                    }
+                    for (_e = 0, ALL_LENSES_2 = ALL_LENSES; _e < ALL_LENSES_2.length; _e++) {
+                        lens = ALL_LENSES_2[_e];
+                        spec = getSpecForLens(snapshot, lens);
+                        pub = getPubForLens(snapshot, lens);
+                        evaluated = lensReadiness[lens];
+                        specUnavailable = snapshot.unavailableKeys.has("spec:".concat(lens));
+                        pubUnavailable = snapshot.unavailableKeys.has("pub:".concat(lens));
+                        jobStatus = (0, rovoDataLoader_1.deriveJobStatusLabel)((_w = snapshot.jobs) === null || _w === void 0 ? void 0 : _w[lens]);
+                        isStale = evaluated.isStale;
+                        publicationStatus = pubUnavailable
+                            ? 'unavailable'
+                            : computeEffectivePublicationStatus(pub, spec, isStale);
+                        teamSpecsFacts[lens] = __assign(__assign(__assign(__assign(__assign(__assign({ reviewStatus: specUnavailable
+                                ? 'unavailable'
+                                : ((_x = evaluated.reviewStatus) !== null && _x !== void 0 ? _x : 'missing'), isStale: isStale, includedForDeliveryPlan: evaluated.included }, (evaluated.unavailableReason
+                            ? { unavailableReason: evaluated.unavailableReason }
+                            : {})), (spec ? { specificationId: spec.specificationId } : {})), (spec && typeof getSpecVersion(spec) === 'number'
+                            ? { specificationVersion: getSpecVersion(spec) }
+                            : {})), (spec ? { pageVersion: spec.pageVersion } : {})), { jobStatus: jobStatus, publicationStatus: publicationStatus }), ((pub === null || pub === void 0 ? void 0 : pub.publishedPageUrl) ? { publishedPageUrl: pub.publishedPageUrl } : {}));
+                        reasons = [];
+                        teamClass = 'ready';
+                        if (specUnavailable) {
+                            teamClass = 'insufficient_data';
+                            reasons.push("Persisted ".concat(lens, " specification could not be loaded."));
+                        }
+                        else if (!spec) {
+                            teamClass = 'blocked';
+                            reasons.push(jobStatus === 'running'
+                                ? "".concat(lens, " specification generation is currently running.")
+                                : jobStatus === 'failed'
+                                    ? "".concat(lens, " specification generation failed.")
+                                    : "".concat(lens, " specification has not been generated yet."));
+                            blockers.push({
+                                category: 'team_spec',
+                                severity: 'blocker',
+                                summary: "".concat(lens.toUpperCase(), " specification is missing."),
+                                targetSection: 'team-lenses',
+                            });
+                        }
+                        else if (isStale) {
+                            teamClass = 'blocked';
+                            reasons.push("".concat(lens, " specification (v").concat(spec.pageVersion, ") is stale relative to PRD v").concat(page.version.number, " or upstream analysis."));
+                            blockers.push({
+                                category: 'team_spec',
+                                severity: 'blocker',
+                                summary: "".concat(lens.toUpperCase(), " specification (").concat(spec.specificationId, ") is stale."),
+                                sourceRef: spec.specificationId,
+                                sourceVersion: spec.pageVersion,
+                                targetSection: 'team-lenses',
+                            });
+                        }
+                        else if (spec.review.status !== 'approved') {
+                            teamClass = 'conditionally_ready';
+                            reasons.push("".concat(lens, " specification review status is \"").concat(spec.review.status, "\" (approval required before publishing and delivery planning)."));
+                            risks.push({
+                                category: 'team_spec',
+                                severity: 'high',
+                                summary: "".concat(lens.toUpperCase(), " specification (").concat(spec.specificationId, ") is \"").concat(spec.review.status, "\" and not yet approved."),
+                                sourceRef: spec.specificationId,
+                                sourceVersion: spec.pageVersion,
+                                targetSection: 'team-lenses',
+                            });
+                        }
+                        else {
+                            reasons.push("".concat(lens, " specification is current and approved."));
+                            if (publicationStatus === 'not_published') {
+                                teamClass = 'conditionally_ready';
+                                reasons.push("Approved ".concat(lens, " specification has not been published to Confluence yet."));
+                                risks.push({
+                                    category: 'publication',
+                                    severity: 'medium',
+                                    summary: "Approved ".concat(lens.toUpperCase(), " specification is not yet published as a Confluence child page."),
+                                    sourceRef: spec.specificationId,
+                                    targetSection: 'publications',
+                                });
+                            }
+                            else if (publicationStatus === 'update_available') {
+                                teamClass = 'conditionally_ready';
+                                reasons.push("Published ".concat(lens, " child page has a newer approved specification update available."));
+                            }
+                            else if (publicationStatus === 'failed') {
+                                teamClass = 'conditionally_ready';
+                                reasons.push("Last Confluence publication attempt for ".concat(lens, " failed."));
+                            }
+                        }
+                        // Surface dependency/conflict signals from graph summary without duplicating full spec body.
+                        if (lens === 'qa' &&
+                            spec &&
+                            !snapshot.unavailableKeys.has('spec:qa') &&
+                            graph.summary.requirementsMissingQaCoverage > 0) {
+                            risks.push({
+                                category: 'dependency',
+                                severity: 'high',
+                                summary: "".concat(graph.summary.requirementsMissingQaCoverage, " requirement(s) have no linked QA specification items."),
+                                sourceRef: spec.specificationId,
+                                targetSection: 'execution-map',
+                            });
+                            if (teamClass === 'ready') {
+                                teamClass = 'conditionally_ready';
+                            }
+                            reasons.push("".concat(graph.summary.requirementsMissingQaCoverage, " requirement(s) lack linked QA spec items."));
+                        }
+                        teamReadiness[lens] = {
+                            classification: teamClass,
+                            reasons: reasons,
+                        };
+                    }
+                    if (!snapshot.jiraAssociation &&
+                        !snapshot.unavailableKeys.has('jira:project')) {
+                        risks.push({
+                            category: 'jira',
+                            severity: 'medium',
+                            summary: 'No Jira project is connected to this PRD yet.',
+                            targetSection: 'jira-delivery',
+                        });
+                    }
+                    else if (isPlanStale && snapshot.deliveryPlan) {
+                        risks.push({
+                            category: 'jira',
+                            severity: 'high',
+                            summary: "Existing Jira delivery plan (".concat(snapshot.deliveryPlan.deliveryPlanId, ") is stale (v").concat(snapshot.deliveryPlan.pageVersion, " vs PRD v").concat(page.version.number, ")."),
+                            sourceRef: snapshot.deliveryPlan.deliveryPlanId,
+                            sourceVersion: snapshot.deliveryPlan.pageVersion,
+                            targetSection: 'jira-delivery',
+                        });
+                    }
+                    if (blockers.some(function (b) { return b.category === 'team_spec'; }) &&
+                        !recommendedNextActions.some(function (a) { return a.includes('Team Lenses'); })) {
+                        recommendedNextActions.push('Generate or refresh missing/stale team specifications in PRD Lenses → Team Lenses.');
+                    }
+                    if (ALL_LENSES.some(function (l) {
+                        return teamSpecsFacts[l].reviewStatus === 'draft' ||
+                            teamSpecsFacts[l].reviewStatus === 'in_review';
+                    })) {
+                        recommendedNextActions.push('Complete review and approval for unapproved team specifications in PRD Lenses → Team Lenses.');
+                    }
+                    if (graph.summary.unpublishedSpecsCount > 0) {
+                        recommendedNextActions.push("Publish ".concat(graph.summary.unpublishedSpecsCount, " unpublished specification(s) in PRD Lenses \u2192 Publications."));
+                    }
+                    if (!snapshot.jiraAssociation && !snapshot.unavailableKeys.has('jira:project')) {
+                        recommendedNextActions.push('Connect a primary Jira project in PRD Lenses → Jira Delivery.');
+                    }
+                    else if (snapshot.jiraAssociation &&
+                        lensReadiness.allApprovedAndCurrent &&
+                        (!snapshot.deliveryPlan || isPlanStale)) {
+                        recommendedNextActions.push('Prepare a draft Jira delivery plan from the approved specifications.');
+                    }
+                    hasCriticalDataUnavailable = snapshot.unavailableKeys.has('extraction') ||
+                        snapshot.unavailableKeys.has('intelligence') ||
+                        ALL_LENSES.some(function (l) { return snapshot.unavailableKeys.has("spec:".concat(l)); });
+                    if (hasCriticalDataUnavailable &&
+                        !blockers.some(function (b) { return b.category !== 'team_spec'; })) {
+                        classification = 'insufficient_data';
+                    }
+                    else if (blockers.length > 0) {
+                        classification = 'blocked';
+                    }
+                    else if (risks.length > 0 ||
+                        missingInformation.length > 0 ||
+                        !lensReadiness.allApprovedAndCurrent) {
+                        classification = 'conditionally_ready';
+                    }
+                    else {
+                        classification = 'ready';
+                    }
+                    createdIssueCount = snapshot.jiraMappings.filter(function (m) { return m.mappingStatus === 'created' && Boolean(m.jiraIssueKey); }).length;
+                    logRovoEvent(rovoTypes_1.ROVO_ACTION_KEYS.assessReadiness, 'ok', {
+                        classification: classification,
+                        blockerCount: blockers.length,
+                        isPartial: snapshot.unavailableStages.length > 0,
+                    });
+                    return [2 /*return*/, {
+                            ok: true,
+                            action: rovoTypes_1.ROVO_ACTION_KEYS.assessReadiness,
+                            prd: (0, rovoAuth_1.buildRovoPrdRef)(page),
+                            isPartial: snapshot.unavailableStages.length > 0,
+                            unavailableStages: (0, rovoTypes_1.formatUnavailableStages)(snapshot.unavailableStages),
+                            persistedFacts: {
+                                extraction: __assign(__assign({ exists: Boolean(snapshot.savedExtraction), unavailable: snapshot.unavailableKeys.has('extraction'), isStale: isExtractionStale }, (snapshot.savedExtraction
+                                    ? { sourcePageVersion: snapshot.savedExtraction.pageVersion }
+                                    : {})), { requirementCount: requirements.length, inferredRequirementCount: inferredRequirementCount, jobStatus: extractionJobStatus }),
+                                intelligence: __assign(__assign({ exists: Boolean(snapshot.savedIntelligence), unavailable: snapshot.unavailableKeys.has('intelligence'), isStale: isIntelligenceStale }, (snapshot.savedIntelligence
+                                    ? { sourcePageVersion: snapshot.savedIntelligence.source.pageVersion }
+                                    : {})), { totalFindings: findings.length, openFindings: openFindings.length, openBySeverity: openBySeverity, openConflicts: openConflicts.length, openAmbiguities: openAmbiguities.length, openMissingRequirements: openMissingRequirements.length, openQuestions: openQuestions.length, openRisks: openRisks.length, jobStatus: intelligenceJobStatus }),
+                                clarifications: clarificationsSummary,
+                                teamSpecs: teamSpecsFacts,
+                                jira: __assign(__assign(__assign(__assign({ projectConnected: Boolean(snapshot.jiraAssociation) }, (snapshot.jiraAssociation
+                                    ? { projectKey: snapshot.jiraAssociation.projectKey }
+                                    : {})), { hasDeliveryPlan: Boolean(snapshot.deliveryPlan) }), (snapshot.deliveryPlan
+                                    ? {
+                                        deliveryPlanId: snapshot.deliveryPlan.deliveryPlanId,
+                                        planStatus: snapshot.deliveryPlan.planStatus,
+                                    }
+                                    : {})), { isPlanStale: isPlanStale, createdIssueCount: createdIssueCount }),
+                                traceabilityCounts: {
+                                    mapped: graph.summary.requirementsMappedToJira,
+                                    partially_mapped: graph.summary.requirementsPartiallyMappedToJira,
+                                    not_mapped: graph.summary.requirementsNotMappedToJira,
+                                    needs_review: graph.summary.requirementsNeedsReviewJira,
+                                    requirementsMissingSpecCoverage: graph.summary.requirementsMissingSpecCoverage,
+                                    requirementsMissingQaCoverage: graph.summary.requirementsMissingQaCoverage,
+                                },
+                            },
+                            assessment: {
+                                note: 'Categorical readiness derived deterministically from persisted PRD Lenses records (no numerical score is defined by the product). Clearly distinguish persistedFacts from this assessment.',
+                                classification: classification,
+                                blockers: blockers,
+                                risks: risks,
+                                missingInformation: missingInformation,
+                                teamReadiness: teamReadiness,
+                                recommendedNextActions: Array.from(new Set(recommendedNextActions)),
+                            },
+                        }];
+            }
+        });
+    });
+}
+/**
+ * Action C — Get Traceability Gaps (read-only, 12 KVS reads).
+ * Preserves exact Jira coverage states: not_mapped, partially_mapped, mapped, needs_review.
+ */
+function handleGetTraceabilityGaps(payload_1, context_1) {
+    return __awaiter(this, arguments, void 0, function (payload, context, deps) {
+        var parsed, auth, page, snapshot, extractionId, intelligenceAnalysisId, graph, traceability, coverageStateCounts, anySpecUnavailable, qaUnavailable, anySpecGenerated, missingSpecItems, missingQaItems, approvedUnpublishedSpecs, _i, ALL_LENSES_3, lens, spec, pub, isStale, pubStatus, jiraPlanUnavailable, specNodesWithJiraEdge, _a, _b, edge, specItemsWithoutJira, jiraIssuesWithoutRequirements, staleDownstreamArtifacts, relationshipsRequiringReview, interpretationNotes;
+        var _c, _d, _e, _f, _g, _h;
+        if (deps === void 0) { deps = {}; }
+        return __generator(this, function (_j) {
+            switch (_j.label) {
+                case 0:
+                    parsed = rovoTypes_1.rovoBaseInputSchema.safeParse(payload !== null && payload !== void 0 ? payload : {});
+                    if (!parsed.success) {
+                        return [2 /*return*/, (0, rovoAuth_1.buildRovoError)(rovoTypes_1.ROVO_ACTION_KEYS.getTraceabilityGaps, 'INVALID_INPUT', 'Invalid input. Expected an optional Confluence pageId string.', false)];
+                    }
+                    return [4 /*yield*/, (0, rovoAuth_1.authorizeRovoPrdAccess)({
+                            action: rovoTypes_1.ROVO_ACTION_KEYS.getTraceabilityGaps,
+                            rawPageId: parsed.data.pageId,
+                            payload: payload,
+                            context: context,
+                            confluence: deps.confluence,
+                        })];
+                case 1:
+                    auth = _j.sent();
+                    if ('result' in auth) {
+                        logRovoEvent(rovoTypes_1.ROVO_ACTION_KEYS.getTraceabilityGaps, auth.result.error.code);
+                        return [2 /*return*/, auth.result];
+                    }
+                    page = auth.page;
+                    return [4 /*yield*/, (0, rovoDataLoader_1.loadRovoPrdSnapshot)(page.id, {
+                            includeJobs: false,
+                            repos: deps.repos,
+                        })];
+                case 2:
+                    snapshot = _j.sent();
+                    extractionId = snapshot.savedExtraction
+                        ? (0, RequirementsIntelligenceService_1.deriveExtractionId)(snapshot.savedExtraction)
+                        : null;
+                    intelligenceAnalysisId = (_d = (_c = snapshot.savedIntelligence) === null || _c === void 0 ? void 0 : _c.analysisId) !== null && _d !== void 0 ? _d : null;
+                    graph = assembleGraphFromSnapshot(page, snapshot);
+                    traceability = (0, TraceabilityService_1.computeTraceabilitySnapshot)({
+                        page: page,
+                        plan: snapshot.deliveryPlan,
+                        mappings: snapshot.jiraMappings,
+                        requirements: (_f = (_e = snapshot.savedExtraction) === null || _e === void 0 ? void 0 : _e.extraction.requirements) !== null && _f !== void 0 ? _f : [],
+                        findings: (_h = (_g = snapshot.savedIntelligence) === null || _g === void 0 ? void 0 : _g.findings) !== null && _h !== void 0 ? _h : [],
+                        currentExtractionId: extractionId,
+                        currentIntelligenceAnalysisId: intelligenceAnalysisId,
+                    });
+                    coverageStateCounts = {
+                        mapped: traceability.summary.mappedCount,
+                        partially_mapped: traceability.summary.partiallyMappedCount,
+                        not_mapped: traceability.summary.notMappedCount,
+                        needs_review: traceability.summary.needsReviewCount,
+                    };
+                    anySpecUnavailable = snapshot.unavailableKeys.has('spec:engineering') ||
+                        snapshot.unavailableKeys.has('spec:design') ||
+                        snapshot.unavailableKeys.has('spec:qa');
+                    qaUnavailable = snapshot.unavailableKeys.has('spec:qa');
+                    anySpecGenerated = Boolean(snapshot.savedEngSpec || snapshot.savedDesignSpec || snapshot.savedQaSpec);
+                    missingSpecItems = anySpecUnavailable || !anySpecGenerated
+                        ? []
+                        : graph.nodes
+                            .filter(function (n) {
+                            var _a;
+                            return n.nodeType === 'requirement' &&
+                                ((_a = n.counts.specs) !== null && _a !== void 0 ? _a : 0) === 0;
+                        })
+                            .map(function (n) {
+                            var _a, _b, _c;
+                            return ({
+                                requirementId: (_a = n.code) !== null && _a !== void 0 ? _a : n.id.replace(/^req:/, ''),
+                                title: truncateText(n.title, 120),
+                                priority: (_b = n.requirementPriority) !== null && _b !== void 0 ? _b : 'unspecified',
+                                coverageState: (_c = n.jiraCoverageState) !== null && _c !== void 0 ? _c : 'not_mapped',
+                                warnings: n.coverageWarnings.slice(0, 4),
+                            });
+                        });
+                    missingQaItems = qaUnavailable || !snapshot.savedQaSpec
+                        ? []
+                        : graph.nodes
+                            .filter(function (n) {
+                            var _a;
+                            return n.nodeType === 'requirement' &&
+                                ((_a = n.counts.qaSpecs) !== null && _a !== void 0 ? _a : 0) === 0;
+                        })
+                            .map(function (n) {
+                            var _a, _b, _c;
+                            return ({
+                                requirementId: (_a = n.code) !== null && _a !== void 0 ? _a : n.id.replace(/^req:/, ''),
+                                title: truncateText(n.title, 120),
+                                priority: (_b = n.requirementPriority) !== null && _b !== void 0 ? _b : 'unspecified',
+                                coverageState: (_c = n.jiraCoverageState) !== null && _c !== void 0 ? _c : 'not_mapped',
+                                warnings: n.coverageWarnings.slice(0, 4),
+                            });
+                        });
+                    approvedUnpublishedSpecs = [];
+                    for (_i = 0, ALL_LENSES_3 = ALL_LENSES; _i < ALL_LENSES_3.length; _i++) {
+                        lens = ALL_LENSES_3[_i];
+                        if (snapshot.unavailableKeys.has("spec:".concat(lens)) ||
+                            snapshot.unavailableKeys.has("pub:".concat(lens))) {
+                            continue;
+                        }
+                        spec = getSpecForLens(snapshot, lens);
+                        pub = getPubForLens(snapshot, lens);
+                        if (!spec || spec.review.status !== 'approved') {
+                            continue;
+                        }
+                        isStale = computeLensStaleness(page, spec, extractionId, intelligenceAnalysisId);
+                        pubStatus = computeEffectivePublicationStatus(pub, spec, isStale);
+                        if (pubStatus !== 'published') {
+                            approvedUnpublishedSpecs.push({
+                                lens: lens,
+                                specificationId: spec.specificationId,
+                                reviewStatus: spec.review.status,
+                                publicationStatus: pubStatus,
+                                isStale: isStale,
+                            });
+                        }
+                    }
+                    jiraPlanUnavailable = snapshot.unavailableKeys.has('jira:plan');
+                    specNodesWithJiraEdge = new Set();
+                    for (_a = 0, _b = graph.edges; _a < _b.length; _a++) {
+                        edge = _b[_a];
+                        if (edge.relation === 'implemented_by' && edge.source.startsWith('spec:')) {
+                            specNodesWithJiraEdge.add(edge.source);
+                        }
+                    }
+                    specItemsWithoutJira = jiraPlanUnavailable
+                        ? []
+                        : graph.nodes
+                            .filter(function (n) { return n.stage === 'specifications' && !specNodesWithJiraEdge.has(n.id); })
+                            .map(function (n) {
+                            var _a;
+                            return (__assign(__assign(__assign(__assign({ nodeId: n.id, lens: (_a = n.lens) !== null && _a !== void 0 ? _a : 'engineering' }, (n.code ? { code: n.code } : {})), { title: truncateText(n.title, 120) }), (n.specSectionKey ? { sectionKey: n.specSectionKey } : {})), { isStale: n.isStale }));
+                        });
+                    jiraIssuesWithoutRequirements = snapshot.unavailableKeys.has('jira:mappings')
+                        ? []
+                        : graph.nodes
+                            .filter(function (n) {
+                            var _a;
+                            return n.nodeType === 'jira_item' &&
+                                Boolean(n.jiraIssueKey) &&
+                                !n.isPlannedOnly &&
+                                ((_a = n.counts.upstream) !== null && _a !== void 0 ? _a : 0) === 0;
+                        })
+                            .map(function (n) { return (__assign(__assign(__assign({ jiraIssueKey: n.jiraIssueKey, summary: truncateText(n.title, 120) }, (n.jiraStatus ? { jiraStatus: n.jiraStatus } : {})), (n.externalUrl ? { externalUrl: n.externalUrl } : {})), (n.deliveryPlanId ? { deliveryPlanId: n.deliveryPlanId } : {}))); });
+                    staleDownstreamArtifacts = graph.nodes
+                        .filter(function (n) { return n.isStale && n.stage !== 'source-prd'; })
+                        .map(function (n) { return (__assign(__assign({ stage: n.stage, nodeId: n.id, title: truncateText(n.title, 120) }, (n.lens ? { lens: n.lens } : {})), { statusLabel: n.statusLabel, warnings: n.coverageWarnings.slice(0, 4) })); });
+                    relationshipsRequiringReview = graph.nodes
+                        .filter(function (n) { return n.needsReview || n.jiraCoverageState === 'needs_review'; })
+                        .map(function (n) { return (__assign(__assign({ id: n.id, nodeType: n.nodeType, title: truncateText(n.title, 120), statusLabel: n.statusLabel }, (n.jiraCoverageState ? { coverageState: n.jiraCoverageState } : {})), { warnings: n.coverageWarnings.slice(0, 4) })); });
+                    interpretationNotes = [
+                        'Gap counts distinguish unavailableStages (failed storage reads) from confirmed lack of coverage.',
+                    ];
+                    if (!snapshot.savedExtraction && !snapshot.unavailableKeys.has('extraction')) {
+                        interpretationNotes.push('No requirements extraction exists yet, so requirement-level coverage counts are zero because extraction has not run.');
+                    }
+                    if (!snapshot.savedQaSpec && !qaUnavailable) {
+                        interpretationNotes.push('No QA specification exists yet; missingQaCoverage list is empty to distinguish missing spec generation from unlinked requirements inside an existing QA spec.');
+                    }
+                    if (!snapshot.deliveryPlan && !jiraPlanUnavailable) {
+                        interpretationNotes.push('No Jira delivery plan exists yet; all extracted requirements remain not_mapped until a delivery plan is generated and Jira issues are created.');
+                    }
+                    logRovoEvent(rovoTypes_1.ROVO_ACTION_KEYS.getTraceabilityGaps, 'ok', {
+                        isPartial: graph.isPartial,
+                        notMapped: coverageStateCounts.not_mapped,
+                        needsReview: coverageStateCounts.needs_review,
+                    });
+                    return [2 /*return*/, {
+                            ok: true,
+                            action: rovoTypes_1.ROVO_ACTION_KEYS.getTraceabilityGaps,
+                            prd: (0, rovoAuth_1.buildRovoPrdRef)(page),
+                            isPartial: snapshot.unavailableStages.length > 0,
+                            unavailableStages: (0, rovoTypes_1.formatUnavailableStages)(snapshot.unavailableStages),
+                            dataInterpretationNote: interpretationNotes.join(' '),
+                            coverageStateCounts: coverageStateCounts,
+                            missingSpecCoverage: toGapList(missingSpecItems),
+                            missingQaCoverage: toGapList(missingQaItems),
+                            approvedUnpublishedSpecs: toGapList(approvedUnpublishedSpecs),
+                            specItemsWithoutJira: toGapList(specItemsWithoutJira),
+                            jiraIssuesWithoutRequirements: toGapList(jiraIssuesWithoutRequirements),
+                            staleDownstreamArtifacts: toGapList(staleDownstreamArtifacts),
+                            relationshipsRequiringReview: toGapList(relationshipsRequiringReview),
+                            unrepresentableRelationships: graph.unrepresentableRelationships,
+                        }];
+            }
+        });
+    });
+}
+/**
+ * Action D — Assess PRD Change Impact (strictly read-only, 12 KVS reads).
+ * Reuses detectSourceChangesAgainstPlan + persisted StoredJiraChangeImpactSnapshot.
+ */
+function handleAssessPrdChangeImpact(payload_1, context_1) {
+    return __awaiter(this, arguments, void 0, function (payload, context, deps) {
+        var parsed, auth, page, requestedSourceVersion, snapshot, extractionId, intelligenceAnalysisId, limitations, detected, confirmedSourceChanges, currentReqs, currentReqById, planReqById, createdMappings, graph, reqNodeByCode, affectedReqIds, _i, currentReqs_1, r, affectedRequirements, potentiallyAffectedSpecs, _loop_1, _a, ALL_LENSES_4, lens, candidateMappings, potentiallyAffectedJiraIssues, recordedProposals, traceabilityPaths, _loop_2, _b, _c, reqId, recommendedReviewActions;
+        var _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v;
+        if (deps === void 0) { deps = {}; }
+        return __generator(this, function (_w) {
+            switch (_w.label) {
+                case 0:
+                    parsed = rovoTypes_1.rovoChangeImpactInputSchema.safeParse(payload !== null && payload !== void 0 ? payload : {});
+                    if (!parsed.success) {
+                        return [2 /*return*/, (0, rovoAuth_1.buildRovoError)(rovoTypes_1.ROVO_ACTION_KEYS.assessChangeImpact, 'INVALID_INPUT', 'Invalid input. Expected optional pageId (string) and optional sourceVersion (positive integer).', false)];
+                    }
+                    return [4 /*yield*/, (0, rovoAuth_1.authorizeRovoPrdAccess)({
+                            action: rovoTypes_1.ROVO_ACTION_KEYS.assessChangeImpact,
+                            rawPageId: parsed.data.pageId,
+                            payload: payload,
+                            context: context,
+                            confluence: deps.confluence,
+                        })];
+                case 1:
+                    auth = _w.sent();
+                    if ('result' in auth) {
+                        logRovoEvent(rovoTypes_1.ROVO_ACTION_KEYS.assessChangeImpact, auth.result.error.code);
+                        return [2 /*return*/, auth.result];
+                    }
+                    page = auth.page;
+                    requestedSourceVersion = parsed.data.sourceVersion;
+                    return [4 /*yield*/, (0, rovoDataLoader_1.loadRovoPrdSnapshot)(page.id, {
+                            includeJobs: false,
+                            repos: deps.repos,
+                        })];
+                case 2:
+                    snapshot = _w.sent();
+                    extractionId = snapshot.savedExtraction
+                        ? (0, RequirementsIntelligenceService_1.deriveExtractionId)(snapshot.savedExtraction)
+                        : null;
+                    intelligenceAnalysisId = (_e = (_d = snapshot.savedIntelligence) === null || _d === void 0 ? void 0 : _d.analysisId) !== null && _e !== void 0 ? _e : null;
+                    limitations = [
+                        'PRD Lenses persists the current extraction snapshot and latest delivery-plan baseline rather than full historical Confluence page diffs.',
+                    ];
+                    if (typeof requestedSourceVersion === 'number' &&
+                        requestedSourceVersion !== page.version.number &&
+                        requestedSourceVersion !== ((_f = snapshot.deliveryPlan) === null || _f === void 0 ? void 0 : _f.pageVersion) &&
+                        requestedSourceVersion !== ((_g = snapshot.savedExtraction) === null || _g === void 0 ? void 0 : _g.pageVersion)) {
+                        limitations.push("Requested sourceVersion v".concat(requestedSourceVersion, " does not match the current PRD (v").concat(page.version.number, "), saved extraction (v").concat((_j = (_h = snapshot.savedExtraction) === null || _h === void 0 ? void 0 : _h.pageVersion) !== null && _j !== void 0 ? _j : 'none', "), or delivery plan baseline (v").concat((_l = (_k = snapshot.deliveryPlan) === null || _k === void 0 ? void 0 : _k.pageVersion) !== null && _l !== void 0 ? _l : 'none', "). Exact text diff for v").concat(requestedSourceVersion, " is not available."));
+                    }
+                    detected = snapshot.deliveryPlan
+                        ? (0, ChangeImpactService_1.detectSourceChangesAgainstPlan)({
+                            page: page,
+                            plan: snapshot.deliveryPlan,
+                            extraction: snapshot.savedExtraction,
+                            intelligence: snapshot.savedIntelligence,
+                            engineeringSpec: snapshot.savedEngSpec,
+                            designSpec: snapshot.savedDesignSpec,
+                            qaSpec: snapshot.savedQaSpec,
+                        })
+                        : { sourceChanges: [], affectedRequirementIds: [] };
+                    confirmedSourceChanges = __spreadArray([], detected.sourceChanges, true);
+                    if (!snapshot.deliveryPlan && !snapshot.unavailableKeys.has('jira:plan')) {
+                        limitations.push('No Jira delivery plan baseline exists yet. Comparing extraction/spec versions directly against the current Confluence PRD version instead.');
+                        if (snapshot.savedExtraction &&
+                            snapshot.savedExtraction.pageVersion !== page.version.number) {
+                            confirmedSourceChanges.push({
+                                sourceType: 'prd',
+                                description: "Confluence PRD updated from extraction baseline v".concat(snapshot.savedExtraction.pageVersion, " to v").concat(page.version.number, "."),
+                                previousRef: "v".concat(snapshot.savedExtraction.pageVersion),
+                                currentRef: "v".concat(page.version.number),
+                            });
+                        }
+                    }
+                    currentReqs = (_o = (_m = snapshot.savedExtraction) === null || _m === void 0 ? void 0 : _m.extraction.requirements) !== null && _o !== void 0 ? _o : [];
+                    currentReqById = new Map(currentReqs.map(function (r) { return [r.id, r]; }));
+                    planReqById = new Map(((_q = (_p = snapshot.deliveryPlan) === null || _p === void 0 ? void 0 : _p.requirementCoverage) !== null && _q !== void 0 ? _q : []).map(function (rc) { return [
+                        rc.requirementId,
+                        rc,
+                    ]; }));
+                    createdMappings = snapshot.jiraMappings.filter(function (m) { return m.mappingStatus === 'created' && Boolean(m.jiraIssueKey); });
+                    graph = assembleGraphFromSnapshot(page, snapshot);
+                    reqNodeByCode = new Map(graph.nodes
+                        .filter(function (n) { return n.nodeType === 'requirement' && n.code; })
+                        .map(function (n) { return [n.code, n]; }));
+                    affectedReqIds = new Set(detected.affectedRequirementIds);
+                    if (!snapshot.deliveryPlan &&
+                        confirmedSourceChanges.length > 0 &&
+                        currentReqs.length > 0) {
+                        // When PRD changed relative to extraction without a delivery plan, flag extracted requirements as potentially impacted.
+                        for (_i = 0, currentReqs_1 = currentReqs; _i < currentReqs_1.length; _i++) {
+                            r = currentReqs_1[_i];
+                            affectedReqIds.add(r.id);
+                        }
+                    }
+                    affectedRequirements = Array.from(affectedReqIds).map(function (reqId) {
+                        var _a, _b, _c, _d;
+                        var curr = currentReqById.get(reqId);
+                        var prev = planReqById.get(reqId);
+                        var node = reqNodeByCode.get(reqId);
+                        var status = !curr
+                            ? 'removed'
+                            : !prev || prev.requirementTitle !== curr.title
+                                ? 'added_or_modified_title'
+                                : 'potentially_impacted';
+                        return {
+                            requirementId: reqId,
+                            title: truncateText((_b = (_a = curr === null || curr === void 0 ? void 0 : curr.title) !== null && _a !== void 0 ? _a : prev === null || prev === void 0 ? void 0 : prev.requirementTitle) !== null && _b !== void 0 ? _b : reqId, 120),
+                            status: status,
+                            linkedSpecsCount: (_c = node === null || node === void 0 ? void 0 : node.counts.specs) !== null && _c !== void 0 ? _c : 0,
+                            linkedJiraCount: (_d = node === null || node === void 0 ? void 0 : node.counts.jiraItems) !== null && _d !== void 0 ? _d : 0,
+                        };
+                    });
+                    potentiallyAffectedSpecs = [];
+                    _loop_1 = function (lens) {
+                        var spec = getSpecForLens(snapshot, lens);
+                        if (!spec) {
+                            return "continue";
+                        }
+                        var isStale = computeLensStaleness(page, spec, extractionId, intelligenceAnalysisId);
+                        var planSpecChanged = confirmedSourceChanges.some(function (c) { return c.sourceType === lens; });
+                        if (isStale || planSpecChanged || confirmedSourceChanges.length > 0) {
+                            potentiallyAffectedSpecs.push({
+                                lens: lens,
+                                specificationId: spec.specificationId,
+                                pageVersion: spec.pageVersion,
+                                reviewStatus: spec.review.status,
+                                isStale: isStale,
+                                impactReason: isStale
+                                    ? "Specification was generated from PRD v".concat(spec.pageVersion, " (current PRD is v").concat(page.version.number, ") or outdated upstream analysis.")
+                                    : planSpecChanged
+                                        ? 'Specification changed after the current Jira delivery plan was generated.'
+                                        : 'Potentially affected by upstream PRD/baseline changes; manual review recommended.',
+                            });
+                        }
+                    };
+                    for (_a = 0, ALL_LENSES_4 = ALL_LENSES; _a < ALL_LENSES_4.length; _a++) {
+                        lens = ALL_LENSES_4[_a];
+                        _loop_1(lens);
+                    }
+                    candidateMappings = affectedReqIds.size > 0
+                        ? createdMappings.filter(function (m) {
+                            return m.sourceRequirementIds.some(function (reqId) { return affectedReqIds.has(reqId); });
+                        })
+                        : confirmedSourceChanges.length > 0
+                            ? createdMappings
+                            : [];
+                    potentiallyAffectedJiraIssues = candidateMappings.map(function (m) {
+                        var activeCheck = (0, ChangeImpactService_1.isJiraIssueActiveOrTerminal)(m.jiraStatus, m.jiraStatusCategory);
+                        return __assign(__assign(__assign(__assign(__assign({ jiraIssueKey: m.jiraIssueKey, summary: truncateText(m.summary, 120) }, (m.jiraStatus ? { jiraStatus: m.jiraStatus } : {})), (m.jiraStatusCategory ? { jiraStatusCategory: m.jiraStatusCategory } : {})), (activeCheck.flagged && activeCheck.warning
+                            ? { activeOrTerminalWarning: activeCheck.warning }
+                            : {})), { sourceRequirementIds: m.sourceRequirementIds.slice(0, 10) }), (m.jiraIssueUrl ? { externalUrl: m.jiraIssueUrl } : {}));
+                    });
+                    recordedProposals = ((_s = (_r = snapshot.impactSnapshot) === null || _r === void 0 ? void 0 : _r.proposals) !== null && _s !== void 0 ? _s : []).map(function (p) { return ({
+                        proposalId: p.proposalId,
+                        jiraIssueKey: p.jiraIssueKey,
+                        proposedSummary: truncateText(p.proposedSummary, 140),
+                        reviewStatus: p.reviewStatus,
+                        whatChanged: truncateText(p.whatChanged, 160),
+                        whyAffected: truncateText(p.whyAffected, 160),
+                        linkedRequirementIds: p.linkedRequirementIds.slice(0, 10),
+                    }); });
+                    traceabilityPaths = [];
+                    _loop_2 = function (reqId) {
+                        var node = reqNodeByCode.get(reqId);
+                        var specLenses = [];
+                        if (((_t = node === null || node === void 0 ? void 0 : node.counts.engineeringSpecs) !== null && _t !== void 0 ? _t : 0) > 0)
+                            specLenses.push('engineering');
+                        if (((_u = node === null || node === void 0 ? void 0 : node.counts.designSpecs) !== null && _u !== void 0 ? _u : 0) > 0)
+                            specLenses.push('design');
+                        if (((_v = node === null || node === void 0 ? void 0 : node.counts.qaSpecs) !== null && _v !== void 0 ? _v : 0) > 0)
+                            specLenses.push('qa');
+                        var jiraIssueKeys = createdMappings
+                            .filter(function (m) { return m.sourceRequirementIds.includes(reqId); })
+                            .map(function (m) { return m.jiraIssueKey; })
+                            .slice(0, 10);
+                        traceabilityPaths.push({
+                            requirementId: reqId,
+                            specLenses: specLenses,
+                            jiraIssueKeys: jiraIssueKeys,
+                        });
+                    };
+                    for (_b = 0, _c = Array.from(affectedReqIds).slice(0, rovoTypes_1.ROVO_MAX_EXAMPLE_ITEMS); _b < _c.length; _b++) {
+                        reqId = _c[_b];
+                        _loop_2(reqId);
+                    }
+                    recommendedReviewActions = [];
+                    if (confirmedSourceChanges.length === 0) {
+                        recommendedReviewActions.push('No confirmed version or ID changes were detected against the persisted baseline. If you just edited the PRD, confirm Confluence saved a new version.');
+                    }
+                    else {
+                        if (snapshot.savedExtraction &&
+                            snapshot.savedExtraction.pageVersion !== page.version.number) {
+                            recommendedReviewActions.push("Re-extract requirements for PRD v".concat(page.version.number, " in PRD Lenses \u2192 Requirements, then refresh Requirements Intelligence."));
+                        }
+                        if (potentiallyAffectedSpecs.some(function (s) { return s.isStale; })) {
+                            recommendedReviewActions.push('Review and regenerate stale team specifications in PRD Lenses → Team Lenses, then re-approve and update published Confluence child pages.');
+                        }
+                        if (potentiallyAffectedJiraIssues.length > 0) {
+                            recommendedReviewActions.push('Run the manual change-impact analysis and review proposals in PRD Lenses → Jira Delivery → Change Impact before updating any Jira issue.');
+                        }
+                        recommendedReviewActions.push('No automatic updates were made to specifications, Confluence pages, or Jira issues.');
+                    }
+                    logRovoEvent(rovoTypes_1.ROVO_ACTION_KEYS.assessChangeImpact, 'ok', {
+                        confirmedChanges: confirmedSourceChanges.length,
+                        impactedReqs: affectedRequirements.length,
+                        impactedJira: potentiallyAffectedJiraIssues.length,
+                    });
+                    return [2 /*return*/, __assign(__assign({ ok: true, action: rovoTypes_1.ROVO_ACTION_KEYS.assessChangeImpact, readOnly: true, prd: (0, rovoAuth_1.buildRovoPrdRef)(page) }, (typeof requestedSourceVersion === 'number'
+                            ? { requestedSourceVersion: requestedSourceVersion }
+                            : {})), { baselineInfo: __assign(__assign(__assign(__assign(__assign({}, (snapshot.savedExtraction
+                                ? { extractionPageVersion: snapshot.savedExtraction.pageVersion }
+                                : {})), (snapshot.savedIntelligence
+                                ? { intelligencePageVersion: snapshot.savedIntelligence.source.pageVersion }
+                                : {})), (snapshot.deliveryPlan
+                                ? {
+                                    deliveryPlanId: snapshot.deliveryPlan.deliveryPlanId,
+                                    deliveryPlanPageVersion: snapshot.deliveryPlan.pageVersion,
+                                }
+                                : {})), (snapshot.impactSnapshot
+                                ? {
+                                    lastImpactSnapshotAt: snapshot.impactSnapshot.analyzedAt,
+                                    lastImpactBaselineVersion: snapshot.impactSnapshot.baselinePageVersion,
+                                }
+                                : {})), { historicalDiffAvailable: false, limitations: limitations }), isPartial: snapshot.unavailableStages.length > 0, unavailableStages: (0, rovoTypes_1.formatUnavailableStages)(snapshot.unavailableStages), confirmedSourceChanges: confirmedSourceChanges, potentialDownstreamImpact: {
+                                affectedRequirements: toGapList(affectedRequirements),
+                                potentiallyAffectedSpecs: potentiallyAffectedSpecs,
+                                potentiallyAffectedJiraIssues: toGapList(potentiallyAffectedJiraIssues),
+                                recordedProposals: toGapList(recordedProposals),
+                                traceabilityPaths: toGapList(traceabilityPaths),
+                            }, recommendedReviewActions: recommendedReviewActions })];
+            }
+        });
+    });
+}
+/**
+ * Action E — Prepare Jira Delivery Plan (queues or reuses a DRAFT delivery plan).
+ * Strictly enforces:
+ *  - Live Confluence access (`api.asUser()`)
+ *  - Live Jira project access (`jiraService.getProject` via `api.asUser()`)
+ *  - All 3 approved, current team specs (`allowPartialSpecs: false`)
+ *  - NEVER creates Jira issues automatically.
+ */
+function handlePrepareJiraDeliveryPlan(payload_1, context_1) {
+    return __awaiter(this, arguments, void 0, function (payload, context, deps) {
+        var parsed, auth, page, resolverContext, projectRepo, jira, planService, association, _a, projectCheck, isAuthError, pageContext, genResult, blockers, plan, sampleDependencies, limitations;
+        var _b, _c, _d, _e, _f;
+        if (deps === void 0) { deps = {}; }
+        return __generator(this, function (_g) {
+            switch (_g.label) {
+                case 0:
+                    parsed = rovoTypes_1.rovoBaseInputSchema.safeParse(payload !== null && payload !== void 0 ? payload : {});
+                    if (!parsed.success) {
+                        return [2 /*return*/, (0, rovoAuth_1.buildRovoError)(rovoTypes_1.ROVO_ACTION_KEYS.prepareDeliveryPlan, 'INVALID_INPUT', 'Invalid input. Expected an optional Confluence pageId string.', false)];
+                    }
+                    return [4 /*yield*/, (0, rovoAuth_1.authorizeRovoPrdAccess)({
+                            action: rovoTypes_1.ROVO_ACTION_KEYS.prepareDeliveryPlan,
+                            rawPageId: parsed.data.pageId,
+                            payload: payload,
+                            context: context,
+                            confluence: deps.confluence,
+                        })];
+                case 1:
+                    auth = _g.sent();
+                    if ('result' in auth) {
+                        logRovoEvent(rovoTypes_1.ROVO_ACTION_KEYS.prepareDeliveryPlan, auth.result.error.code);
+                        return [2 /*return*/, auth.result];
+                    }
+                    page = auth.page, resolverContext = auth.resolverContext;
+                    projectRepo = (_b = deps.projectRepo) !== null && _b !== void 0 ? _b : JiraProjectRepository_1.jiraProjectRepository;
+                    jira = (_c = deps.jira) !== null && _c !== void 0 ? _c : jiraService_1.jiraService;
+                    planService = (_d = deps.planService) !== null && _d !== void 0 ? _d : DeliveryPlanService_1.deliveryPlanService;
+                    association = null;
+                    _g.label = 2;
+                case 2:
+                    _g.trys.push([2, 4, , 5]);
+                    return [4 /*yield*/, projectRepo.getByPageId(page.id)];
+                case 3:
+                    association = _g.sent();
+                    return [3 /*break*/, 5];
+                case 4:
+                    _a = _g.sent();
+                    return [2 /*return*/, (0, rovoAuth_1.buildRovoError)(rovoTypes_1.ROVO_ACTION_KEYS.prepareDeliveryPlan, 'STORAGE_ERROR', 'Unable to read the configured Jira project association for this PRD.', true)];
+                case 5:
+                    if (!association) {
+                        logRovoEvent(rovoTypes_1.ROVO_ACTION_KEYS.prepareDeliveryPlan, 'blocked_no_project');
+                        return [2 /*return*/, {
+                                ok: true,
+                                action: rovoTypes_1.ROVO_ACTION_KEYS.prepareDeliveryPlan,
+                                status: 'blocked',
+                                reviewRequired: true,
+                                jiraIssuesCreated: false,
+                                prd: (0, rovoAuth_1.buildRovoPrdRef)(page),
+                                limitations: [
+                                    'No primary Jira project is connected to this PRD yet.',
+                                ],
+                                blockers: [
+                                    {
+                                        code: 'JIRA_PROJECT_REQUIRED',
+                                        reason: 'Connect a primary Jira project to this PRD in PRD Lenses before generating a delivery plan.',
+                                    },
+                                ],
+                                nextSteps: [
+                                    'Open PRD Lenses → Jira Delivery and connect the target Jira project.',
+                                    'Confirm Engineering, Design, and QA specifications are current and approved, then retry.',
+                                ],
+                            }];
+                    }
+                    return [4 /*yield*/, jira.getProject(association.projectKey, association.siteUrl)];
+                case 6:
+                    projectCheck = _g.sent();
+                    if ('error' in projectCheck) {
+                        isAuthError = projectCheck.error.code === 'PERMISSION_DENIED' ||
+                            projectCheck.error.code === 'MISSING_JIRA_SCOPES' ||
+                            projectCheck.error.httpStatus === 401 ||
+                            projectCheck.error.httpStatus === 403;
+                        logRovoEvent(rovoTypes_1.ROVO_ACTION_KEYS.prepareDeliveryPlan, isAuthError ? 'jira_permission_denied' : 'jira_access_unavailable');
+                        return [2 /*return*/, (0, rovoAuth_1.buildRovoError)(rovoTypes_1.ROVO_ACTION_KEYS.prepareDeliveryPlan, isAuthError ? 'PERMISSION_DENIED' : 'JIRA_ACCESS_UNAVAILABLE', isAuthError
+                                ? 'You do not have permission to access the connected Jira project, or Jira app permissions need administrator approval.'
+                                : 'Unable to verify access to the connected Jira project right now. Confluence-only PRD Lenses workflows remain available.', projectCheck.error.retryable, {
+                                limitations: [
+                                    'Cross-product Jira access requires the invoking user to have access to the connected Jira project and valid app permissions.',
+                                ],
+                                recommendedNextSteps: [
+                                    'Confirm you can access the connected Jira project directly in Jira.',
+                                    'Check app permissions in Atlassian Admin if cross-product Jira calls are blocked.',
+                                ],
+                            })];
+                    }
+                    pageContext = (_f = (_e = deps.confluence) === null || _e === void 0 ? void 0 : _e.extractContext(resolverContext.extension, {
+                        siteUrl: resolverContext.siteUrl,
+                        moduleKey: resolverContext.moduleKey,
+                    })) !== null && _f !== void 0 ? _f : __assign(__assign(__assign({ contentId: page.id, contentType: 'page', spaceId: page.space.id }, (page.space.key ? { spaceKey: page.space.key } : {})), (resolverContext.siteUrl ? { siteUrl: resolverContext.siteUrl } : {})), (resolverContext.moduleKey ? { moduleKey: resolverContext.moduleKey } : {}));
+                    return [4 /*yield*/, planService.generatePlan(page, pageContext, {
+                            selectedLenses: ['engineering', 'design', 'qa'],
+                            allowPartialSpecs: false,
+                            expectedPageVersion: page.version.number,
+                        })];
+                case 7:
+                    genResult = _g.sent();
+                    if ('error' in genResult) {
+                        blockers = genResult.error.unavailableLenses && genResult.error.unavailableLenses.length > 0
+                            ? genResult.error.unavailableLenses.map(function (u) { return ({
+                                code: genResult.error.code,
+                                lens: u.lens,
+                                reason: u.reason,
+                                reviewStatus: u.reviewStatus,
+                                isStale: u.isStale,
+                            }); })
+                            : [
+                                {
+                                    code: genResult.error.code,
+                                    reason: genResult.error.message,
+                                },
+                            ];
+                        logRovoEvent(rovoTypes_1.ROVO_ACTION_KEYS.prepareDeliveryPlan, 'blocked', {
+                            code: genResult.error.code,
+                        });
+                        return [2 /*return*/, {
+                                ok: true,
+                                action: rovoTypes_1.ROVO_ACTION_KEYS.prepareDeliveryPlan,
+                                status: 'blocked',
+                                reviewRequired: true,
+                                jiraIssuesCreated: false,
+                                prd: (0, rovoAuth_1.buildRovoPrdRef)(page),
+                                project: {
+                                    projectKey: association.projectKey,
+                                    projectName: association.projectName,
+                                },
+                                limitations: [
+                                    'A delivery plan was not generated because one or more prerequisites (extraction, intelligence, or all three approved current team specifications) are not met.',
+                                    'Jira issue creation always requires explicit review and approval inside PRD Lenses.',
+                                ],
+                                blockers: blockers,
+                                nextSteps: [
+                                    'Resolve the listed blockers in PRD Lenses → Requirements, Intelligence, or Team Lenses.',
+                                    'Ensure Engineering, Design, and QA specifications are current and approved before retrying.',
+                                ],
+                            }];
+                    }
+                    if (genResult.status === 'pending') {
+                        logRovoEvent(rovoTypes_1.ROVO_ACTION_KEYS.prepareDeliveryPlan, 'queued', {
+                            jobRunId: genResult.job.jobRunId,
+                        });
+                        return [2 /*return*/, {
+                                ok: true,
+                                action: rovoTypes_1.ROVO_ACTION_KEYS.prepareDeliveryPlan,
+                                status: 'queued',
+                                reviewRequired: true,
+                                jiraIssuesCreated: false,
+                                prd: (0, rovoAuth_1.buildRovoPrdRef)(page),
+                                project: {
+                                    projectKey: association.projectKey,
+                                    projectName: association.projectName,
+                                },
+                                jobRunId: genResult.job.jobRunId,
+                                limitations: [
+                                    'Draft delivery plan generation is running asynchronously via the existing Gemini worker. It is not complete yet.',
+                                    'No Jira issues have been created. Human review and approval in PRD Lenses are required before creating any Jira issue.',
+                                ],
+                                blockers: [],
+                                nextSteps: [
+                                    'Open PRD Lenses → Jira Delivery → Delivery Plan to track generation progress.',
+                                    'Review proposed work items, hierarchy, dependencies, and source references.',
+                                    'Explicitly approve items in PRD Lenses before triggering Jira issue creation.',
+                                ],
+                            }];
+                    }
+                    plan = genResult.plan;
+                    sampleDependencies = plan.workItems
+                        .filter(function (w) { return w.dependencyWorkItemIds.length > 0 && w.reviewStatus !== 'excluded'; })
+                        .slice(0, 10)
+                        .map(function (w) { return ({
+                        workItemId: w.workItemId,
+                        summary: truncateText(w.summary, 120),
+                        dependencyWorkItemIds: w.dependencyWorkItemIds.slice(0, 8),
+                        sourceRequirementIds: w.sourceRequirementIds.slice(0, 8),
+                    }); });
+                    limitations = [
+                        'This is a draft delivery plan saved for human review. No Jira issues were created automatically.',
+                        'Do not treat proposed work items as final commitments; assignees, deadlines, and story points are intentionally left unassigned.',
+                    ];
+                    if (plan.subsetDisclosure) {
+                        limitations.push(plan.subsetDisclosure);
+                    }
+                    if (plan.unresolvedQuestions.length > 0) {
+                        limitations.push("".concat(plan.unresolvedQuestions.length, " unresolved question(s) are recorded in the delivery plan."));
+                    }
+                    logRovoEvent(rovoTypes_1.ROVO_ACTION_KEYS.prepareDeliveryPlan, 'existing_ready', {
+                        reusedCached: Boolean(genResult.reusedCached),
+                        totalItems: plan.validationSummary.totalItems,
+                    });
+                    return [2 /*return*/, {
+                            ok: true,
+                            action: rovoTypes_1.ROVO_ACTION_KEYS.prepareDeliveryPlan,
+                            status: 'existing_ready',
+                            reviewRequired: true,
+                            jiraIssuesCreated: false,
+                            prd: (0, rovoAuth_1.buildRovoPrdRef)(page),
+                            project: {
+                                projectKey: plan.projectAssociation.projectKey,
+                                projectName: plan.projectAssociation.projectName,
+                            },
+                            deliveryPlanId: plan.deliveryPlanId,
+                            planStatus: plan.planStatus,
+                            reusedCached: Boolean(genResult.reusedCached),
+                            summary: {
+                                totalItems: plan.validationSummary.totalItems,
+                                draftCount: plan.validationSummary.draftCount,
+                                approvedCount: plan.validationSummary.approvedCount,
+                                excludedCount: plan.validationSummary.excludedCount,
+                                withDependenciesCount: plan.workItems.filter(function (w) { return w.dependencyWorkItemIds.length > 0 && w.reviewStatus !== 'excluded'; }).length,
+                                unresolvedQuestionsCount: plan.unresolvedQuestions.length,
+                                includedLenses: plan.includedLenses,
+                            },
+                            sampleDependencies: sampleDependencies,
+                            limitations: limitations,
+                            blockers: [],
+                            nextSteps: [
+                                "Open PRD Lenses \u2192 Jira Delivery \u2192 Delivery Plan to review plan ".concat(plan.deliveryPlanId, "."),
+                                'Edit or exclude items as needed, verify dependencies and source requirements, and explicitly approve items.',
+                                'Trigger Jira issue creation only from the approved review workflow inside PRD Lenses.',
+                            ],
+                        }];
+            }
+        });
+    });
+}
+/**
+ * Forge runtime entrypoints referenced from `manifest.yml` `modules.function`.
+ * Each wraps the injectable handler with a safe outer catch so internal errors never leak.
+ */
+function rovoGetPrdWorkspaceContext(payload, context) {
+    return __awaiter(this, void 0, void 0, function () {
+        var _a;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    _b.trys.push([0, 2, , 3]);
+                    return [4 /*yield*/, handleGetPrdWorkspaceContext(payload, context)];
+                case 1: return [2 /*return*/, _b.sent()];
+                case 2:
+                    _a = _b.sent();
+                    logRovoEvent(rovoTypes_1.ROVO_ACTION_KEYS.getWorkspaceContext, 'unhandled_error');
+                    return [2 /*return*/, (0, rovoAuth_1.buildRovoError)(rovoTypes_1.ROVO_ACTION_KEYS.getWorkspaceContext, 'INTERNAL_ERROR', 'Unable to retrieve PRD workspace context right now.', true)];
+                case 3: return [2 /*return*/];
+            }
+        });
+    });
+}
+function rovoAssessPrdReadiness(payload, context) {
+    return __awaiter(this, void 0, void 0, function () {
+        var _a;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    _b.trys.push([0, 2, , 3]);
+                    return [4 /*yield*/, handleAssessPrdReadiness(payload, context)];
+                case 1: return [2 /*return*/, _b.sent()];
+                case 2:
+                    _a = _b.sent();
+                    logRovoEvent(rovoTypes_1.ROVO_ACTION_KEYS.assessReadiness, 'unhandled_error');
+                    return [2 /*return*/, (0, rovoAuth_1.buildRovoError)(rovoTypes_1.ROVO_ACTION_KEYS.assessReadiness, 'INTERNAL_ERROR', 'Unable to assess PRD readiness right now.', true)];
+                case 3: return [2 /*return*/];
+            }
+        });
+    });
+}
+function rovoGetTraceabilityGaps(payload, context) {
+    return __awaiter(this, void 0, void 0, function () {
+        var _a;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    _b.trys.push([0, 2, , 3]);
+                    return [4 /*yield*/, handleGetTraceabilityGaps(payload, context)];
+                case 1: return [2 /*return*/, _b.sent()];
+                case 2:
+                    _a = _b.sent();
+                    logRovoEvent(rovoTypes_1.ROVO_ACTION_KEYS.getTraceabilityGaps, 'unhandled_error');
+                    return [2 /*return*/, (0, rovoAuth_1.buildRovoError)(rovoTypes_1.ROVO_ACTION_KEYS.getTraceabilityGaps, 'INTERNAL_ERROR', 'Unable to retrieve traceability gaps right now.', true)];
+                case 3: return [2 /*return*/];
+            }
+        });
+    });
+}
+function rovoAssessPrdChangeImpact(payload, context) {
+    return __awaiter(this, void 0, void 0, function () {
+        var _a;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    _b.trys.push([0, 2, , 3]);
+                    return [4 /*yield*/, handleAssessPrdChangeImpact(payload, context)];
+                case 1: return [2 /*return*/, _b.sent()];
+                case 2:
+                    _a = _b.sent();
+                    logRovoEvent(rovoTypes_1.ROVO_ACTION_KEYS.assessChangeImpact, 'unhandled_error');
+                    return [2 /*return*/, (0, rovoAuth_1.buildRovoError)(rovoTypes_1.ROVO_ACTION_KEYS.assessChangeImpact, 'INTERNAL_ERROR', 'Unable to assess PRD change impact right now.', true)];
+                case 3: return [2 /*return*/];
+            }
+        });
+    });
+}
+function rovoPrepareJiraDeliveryPlan(payload, context) {
+    return __awaiter(this, void 0, void 0, function () {
+        var _a;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    _b.trys.push([0, 2, , 3]);
+                    return [4 /*yield*/, handlePrepareJiraDeliveryPlan(payload, context)];
+                case 1: return [2 /*return*/, _b.sent()];
+                case 2:
+                    _a = _b.sent();
+                    logRovoEvent(rovoTypes_1.ROVO_ACTION_KEYS.prepareDeliveryPlan, 'unhandled_error');
+                    return [2 /*return*/, (0, rovoAuth_1.buildRovoError)(rovoTypes_1.ROVO_ACTION_KEYS.prepareDeliveryPlan, 'INTERNAL_ERROR', 'Unable to prepare a Jira delivery plan right now.', true)];
+                case 3: return [2 /*return*/];
+            }
+        });
+    });
+}
+
+
+/***/ },
+
+/***/ 456
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.resolveRovoCandidatePageId = resolveRovoCandidatePageId;
+exports.buildRovoResolverContext = buildRovoResolverContext;
+exports.buildRovoPrdRef = buildRovoPrdRef;
+exports.buildRovoError = buildRovoError;
+exports.authorizeRovoPrdAccess = authorizeRovoPrdAccess;
+var confluenceService_1 = __webpack_require__(6897);
+var prdWorkspaceService_1 = __webpack_require__(5190);
+function asNonEmptyString(value) {
+    if (typeof value !== 'string') {
+        return undefined;
+    }
+    var trimmed = value.trim();
+    return trimmed.length > 0 ? trimmed : undefined;
+}
+function extractPageIdFromUrl(urlValue) {
+    if (!urlValue) {
+        return null;
+    }
+    return (0, prdWorkspaceService_1.extractConfluencePageIdFromInput)(urlValue);
+}
+/**
+ * Resolves a numeric Confluence page ID from explicit action input or Forge/Rovo context.
+ * Accepts either a raw numeric page ID or a Confluence page URL containing the ID.
+ */
+function resolveRovoCandidatePageId(rawPageId, payload, context) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
+    var contextPageId = (_d = (0, prdWorkspaceService_1.extractConfluencePageIdFromInput)((_c = asNonEmptyString((_b = (_a = context === null || context === void 0 ? void 0 : context.extension) === null || _a === void 0 ? void 0 : _a.content) === null || _b === void 0 ? void 0 : _b.id)) !== null && _c !== void 0 ? _c : '')) !== null && _d !== void 0 ? _d : undefined;
+    var payloadContextPageId = (_o = (_k = (0, prdWorkspaceService_1.extractConfluencePageIdFromInput)((_j = (_f = asNonEmptyString((_e = payload === null || payload === void 0 ? void 0 : payload.context) === null || _e === void 0 ? void 0 : _e.contentId)) !== null && _f !== void 0 ? _f : asNonEmptyString((_h = (_g = payload === null || payload === void 0 ? void 0 : payload.context) === null || _g === void 0 ? void 0 : _g.confluence) === null || _h === void 0 ? void 0 : _h.contentId)) !== null && _j !== void 0 ? _j : '')) !== null && _k !== void 0 ? _k : extractPageIdFromUrl(asNonEmptyString((_m = (_l = payload === null || payload === void 0 ? void 0 : payload.context) === null || _l === void 0 ? void 0 : _l.confluence) === null || _m === void 0 ? void 0 : _m.url))) !== null && _o !== void 0 ? _o : undefined;
+    var trimmedRaw = asNonEmptyString(rawPageId);
+    if (trimmedRaw) {
+        var parsed = (0, prdWorkspaceService_1.extractConfluencePageIdFromInput)(trimmedRaw);
+        if (!parsed) {
+            return {
+                ok: false,
+                code: 'INVALID_PAGE_ID',
+                message: 'Invalid Confluence page identifier. Provide a numeric page ID or a valid Confluence page URL.',
+            };
+        }
+        return {
+            ok: true,
+            extraction: __assign({ pageId: parsed, source: 'input' }, (contextPageId ? { contextPageId: contextPageId } : {})),
+        };
+    }
+    if (payloadContextPageId) {
+        return {
+            ok: true,
+            extraction: __assign({ pageId: payloadContextPageId, source: 'payload_context' }, (contextPageId ? { contextPageId: contextPageId } : {})),
+        };
+    }
+    if (contextPageId) {
+        return {
+            ok: true,
+            extraction: {
+                pageId: contextPageId,
+                source: 'forge_context',
+                contextPageId: contextPageId,
+            },
+        };
+    }
+    return {
+        ok: false,
+        code: 'MISSING_PAGE_ID',
+        message: 'No Confluence PRD page ID was provided or detected in the current context. Ask the user for the Confluence PRD page ID or URL.',
+    };
+}
+function buildRovoResolverContext(context, pageId) {
+    return {
+        cloudId: context === null || context === void 0 ? void 0 : context.cloudId,
+        accountId: context === null || context === void 0 ? void 0 : context.accountId,
+        moduleKey: context === null || context === void 0 ? void 0 : context.moduleKey,
+        siteUrl: context === null || context === void 0 ? void 0 : context.siteUrl,
+        installContext: context === null || context === void 0 ? void 0 : context.installContext,
+        extension: __assign(__assign({}, context === null || context === void 0 ? void 0 : context.extension), { content: {
+                id: pageId,
+                type: 'page',
+            } }),
+    };
+}
+function buildRovoPrdRef(page) {
+    return __assign(__assign(__assign(__assign({ pageId: page.id, title: page.title, version: page.version.number, status: page.status }, (page.space.key ? { spaceKey: page.space.key } : {})), (page.space.name ? { spaceName: page.space.name } : {})), (page.webUrl ? { webUrl: page.webUrl } : {})), (page.version.createdAt ? { lastModifiedAt: page.version.createdAt } : {}));
+}
+function mapConfluenceErrorCode(code) {
+    switch (code) {
+        case 'MISSING_PAGE_CONTEXT':
+            return 'MISSING_PAGE_ID';
+        case 'INVALID_PAGE_ID':
+        case 'UNSUPPORTED_CONTENT_TYPE':
+            return 'INVALID_PAGE_ID';
+        case 'PAGE_NOT_FOUND':
+            return 'PAGE_NOT_FOUND';
+        case 'PAGE_ARCHIVED':
+            return 'PAGE_ARCHIVED';
+        case 'PERMISSION_DENIED':
+            return 'PERMISSION_DENIED';
+        default:
+            return 'CONFLUENCE_API_ERROR';
+    }
+}
+function buildRovoError(action, code, message, retryable, extras) {
+    var _a, _b;
+    return __assign(__assign({ ok: false, action: action, error: {
+            code: code,
+            message: message,
+            retryable: retryable,
+        } }, (((_a = extras === null || extras === void 0 ? void 0 : extras.limitations) === null || _a === void 0 ? void 0 : _a.length) ? { limitations: extras.limitations } : {})), (((_b = extras === null || extras === void 0 ? void 0 : extras.recommendedNextSteps) === null || _b === void 0 ? void 0 : _b.length)
+        ? { recommendedNextSteps: extras.recommendedNextSteps }
+        : {}));
+}
+/**
+ * Verifies live Confluence page access via `api.asUser()` before any KVS record is read.
+ * Never trusts an agent-supplied `pageId` without a live Confluence authorization check.
+ */
+function authorizeRovoPrdAccess(params) {
+    return __awaiter(this, void 0, void 0, function () {
+        var confluence, candidate, targetedContext, pageResult, _a, code;
+        var _b;
+        return __generator(this, function (_c) {
+            switch (_c.label) {
+                case 0:
+                    confluence = (_b = params.confluence) !== null && _b !== void 0 ? _b : confluenceService_1.confluenceService;
+                    candidate = resolveRovoCandidatePageId(params.rawPageId, params.payload, params.context);
+                    if ('code' in candidate) {
+                        return [2 /*return*/, {
+                                ok: false,
+                                result: buildRovoError(params.action, candidate.code, candidate.message, false, {
+                                    recommendedNextSteps: [
+                                        'Provide the numeric Confluence page ID or full page URL of the target PRD.',
+                                    ],
+                                }),
+                            }];
+                    }
+                    targetedContext = buildRovoResolverContext(params.context, candidate.extraction.pageId);
+                    _c.label = 1;
+                case 1:
+                    _c.trys.push([1, 3, , 4]);
+                    return [4 /*yield*/, confluence.getCurrentPage(targetedContext)];
+                case 2:
+                    pageResult = _c.sent();
+                    return [3 /*break*/, 4];
+                case 3:
+                    _a = _c.sent();
+                    return [2 /*return*/, {
+                            ok: false,
+                            result: buildRovoError(params.action, 'CONFLUENCE_API_ERROR', 'Unable to verify access to the requested Confluence page.', true),
+                        }];
+                case 4:
+                    if ('error' in pageResult) {
+                        code = mapConfluenceErrorCode(pageResult.error.code);
+                        return [2 /*return*/, {
+                                ok: false,
+                                result: buildRovoError(params.action, code, code === 'PERMISSION_DENIED'
+                                    ? 'You do not have permission to view this Confluence PRD, or the required app permission has not been granted.'
+                                    : code === 'PAGE_NOT_FOUND'
+                                        ? 'The requested Confluence PRD page could not be found. It may have been deleted, moved, or is inaccessible.'
+                                        : pageResult.error.message, pageResult.error.retryable, code === 'PERMISSION_DENIED'
+                                    ? {
+                                        recommendedNextSteps: [
+                                            'Verify you can open this PRD directly in Confluence.',
+                                            'If you expect access, contact your Confluence administrator.',
+                                        ],
+                                    }
+                                    : undefined),
+                            }];
+                    }
+                    return [2 /*return*/, {
+                            ok: true,
+                            page: pageResult.page,
+                            resolverContext: targetedContext,
+                            pageIdSource: candidate.extraction.source,
+                        }];
+            }
+        });
+    });
+}
+
+
+/***/ },
+
+/***/ 6445
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.deriveJobStatusLabel = deriveJobStatusLabel;
+exports.loadRovoPrdSnapshot = loadRovoPrdSnapshot;
+var analysisRepository_1 = __webpack_require__(4536);
+var ConfluencePublicationRepository_1 = __webpack_require__(8580);
+var DeliveryPlanRepository_1 = __webpack_require__(1997);
+var DesignSpecificationRepository_1 = __webpack_require__(8307);
+var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
+var JiraIssueMappingRepository_1 = __webpack_require__(4049);
+var JiraProjectRepository_1 = __webpack_require__(2117);
+var JiraSyncRepository_1 = __webpack_require__(6153);
+var QaSpecificationRepository_1 = __webpack_require__(8439);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
+var STALE_JOB_TIMEOUT_MS = 320000;
+function deriveJobStatusLabel(job) {
+    if (!job) {
+        return 'idle';
+    }
+    if (job.status === 'failed') {
+        return 'failed';
+    }
+    if (job.status === 'pending' || job.status === 'running') {
+        var updatedMs = Date.parse(job.updatedAt || job.startedAt);
+        if (!Number.isFinite(updatedMs) || Date.now() - updatedMs <= STALE_JOB_TIMEOUT_MS) {
+            return 'running';
+        }
+        return 'failed';
+    }
+    return 'idle';
+}
+function safeErrorReason(reason) {
+    if (reason instanceof Error && reason.message.trim().length > 0) {
+        return 'Persisted records for this stage could not be retrieved.';
+    }
+    return 'Persisted records for this stage could not be retrieved.';
+}
+/**
+ * Loads persisted PRD Lenses records for a single authorized `pageId` in one parallel pass.
+ *
+ * KVS Read Budget:
+ * - `includeJobs: false` (default — Actions A, C, D): exactly **12** parallel reads
+ *   (zero `:orig:`, zero history arrays, zero `pub:lock`, zero sync history).
+ * - `includeJobs: true` (Action B): **18** parallel reads (12 core + 6 lightweight job records).
+ */
+function loadRovoPrdSnapshot(pageId_1) {
+    return __awaiter(this, arguments, void 0, function (pageId, options) {
+        var repos, extractionRepo, intelligenceRepo, engSpecRepo, designSpecRepo, qaSpecRepo, pubRepo, projectRepo, planRepo, mappingRepo, syncRepo, corePromise, jobsPromise, _a, coreResults, jobResults, unavailableStages, unavailableKeys, unwrap, extractionRes, intelligenceRes, engSpecRes, designSpecRes, qaSpecRes, engPubRes, designPubRes, qaPubRes, jiraProjectRes, deliveryPlanRes, jiraMappingsRes, impactSnapshotRes, jobs;
+        var _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
+        if (options === void 0) { options = {}; }
+        return __generator(this, function (_o) {
+            switch (_o.label) {
+                case 0:
+                    repos = (_b = options.repos) !== null && _b !== void 0 ? _b : {};
+                    extractionRepo = (_c = repos.extractionRepository) !== null && _c !== void 0 ? _c : analysisRepository_1.analysisRepository;
+                    intelligenceRepo = (_d = repos.intelligenceRepository) !== null && _d !== void 0 ? _d : RequirementsIntelligenceRepository_1.requirementsIntelligenceRepository;
+                    engSpecRepo = (_e = repos.engineeringSpecRepository) !== null && _e !== void 0 ? _e : EngineeringSpecificationRepository_1.engineeringSpecificationRepository;
+                    designSpecRepo = (_f = repos.designSpecRepository) !== null && _f !== void 0 ? _f : DesignSpecificationRepository_1.designSpecificationRepository;
+                    qaSpecRepo = (_g = repos.qaSpecRepository) !== null && _g !== void 0 ? _g : QaSpecificationRepository_1.qaSpecificationRepository;
+                    pubRepo = (_h = repos.publicationRepository) !== null && _h !== void 0 ? _h : ConfluencePublicationRepository_1.confluencePublicationRepository;
+                    projectRepo = (_j = repos.jiraProjectRepository) !== null && _j !== void 0 ? _j : JiraProjectRepository_1.jiraProjectRepository;
+                    planRepo = (_k = repos.deliveryPlanRepository) !== null && _k !== void 0 ? _k : DeliveryPlanRepository_1.deliveryPlanRepository;
+                    mappingRepo = (_l = repos.jiraIssueMappingRepository) !== null && _l !== void 0 ? _l : JiraIssueMappingRepository_1.jiraIssueMappingRepository;
+                    syncRepo = (_m = repos.jiraSyncRepository) !== null && _m !== void 0 ? _m : JiraSyncRepository_1.jiraSyncRepository;
+                    corePromise = Promise.allSettled([
+                        extractionRepo.getByPageId(pageId),
+                        intelligenceRepo.getLatestByPageId(pageId),
+                        engSpecRepo.getLatestByPageId(pageId, { includeOriginal: false }),
+                        designSpecRepo.getLatestByPageId(pageId, { includeOriginal: false }),
+                        qaSpecRepo.getLatestByPageId(pageId, { includeOriginal: false }),
+                        pubRepo.getByPageId(pageId, 'engineering'),
+                        pubRepo.getByPageId(pageId, 'design'),
+                        pubRepo.getByPageId(pageId, 'qa'),
+                        projectRepo.getByPageId(pageId),
+                        planRepo.getLatestByPageId(pageId),
+                        mappingRepo.listByPageId(pageId),
+                        syncRepo.getImpactSnapshot(pageId),
+                    ]);
+                    jobsPromise = options.includeJobs
+                        ? Promise.allSettled([
+                            extractionRepo.getJobByPageId(pageId),
+                            intelligenceRepo.getJobByPageId(pageId),
+                            engSpecRepo.getJobByPageId(pageId),
+                            designSpecRepo.getJobByPageId(pageId),
+                            qaSpecRepo.getJobByPageId(pageId),
+                            planRepo.getJobByPageId(pageId),
+                        ])
+                        : Promise.resolve(null);
+                    return [4 /*yield*/, Promise.all([corePromise, jobsPromise])];
+                case 1:
+                    _a = _o.sent(), coreResults = _a[0], jobResults = _a[1];
+                    unavailableStages = [];
+                    unavailableKeys = new Set();
+                    unwrap = function (result, fallback, stage, key) {
+                        if (result.status === 'fulfilled') {
+                            return result.value;
+                        }
+                        unavailableKeys.add(key);
+                        unavailableStages.push({
+                            stage: stage,
+                            key: key,
+                            message: safeErrorReason(result.reason),
+                            retryable: true,
+                        });
+                        return fallback;
+                    };
+                    extractionRes = coreResults[0], intelligenceRes = coreResults[1], engSpecRes = coreResults[2], designSpecRes = coreResults[3], qaSpecRes = coreResults[4], engPubRes = coreResults[5], designPubRes = coreResults[6], qaPubRes = coreResults[7], jiraProjectRes = coreResults[8], deliveryPlanRes = coreResults[9], jiraMappingsRes = coreResults[10], impactSnapshotRes = coreResults[11];
+                    jobs = jobResults
+                        ? {
+                            extraction: jobResults[0].status === 'fulfilled' ? jobResults[0].value : null,
+                            intelligence: jobResults[1].status === 'fulfilled' ? jobResults[1].value : null,
+                            engineering: jobResults[2].status === 'fulfilled' ? jobResults[2].value : null,
+                            design: jobResults[3].status === 'fulfilled' ? jobResults[3].value : null,
+                            qa: jobResults[4].status === 'fulfilled' ? jobResults[4].value : null,
+                            deliveryPlan: jobResults[5].status === 'fulfilled' ? jobResults[5].value : null,
+                        }
+                        : undefined;
+                    return [2 /*return*/, __assign(__assign({ savedExtraction: unwrap(extractionRes, null, 'requirements', 'extraction'), savedIntelligence: unwrap(intelligenceRes, null, 'intelligence', 'intelligence'), savedEngSpec: unwrap(engSpecRes, null, 'specifications', 'spec:engineering'), savedDesignSpec: unwrap(designSpecRes, null, 'specifications', 'spec:design'), savedQaSpec: unwrap(qaSpecRes, null, 'specifications', 'spec:qa'), engPublication: unwrap(engPubRes, null, 'publications', 'pub:engineering'), designPublication: unwrap(designPubRes, null, 'publications', 'pub:design'), qaPublication: unwrap(qaPubRes, null, 'publications', 'pub:qa'), jiraAssociation: unwrap(jiraProjectRes, null, 'jira', 'jira:project'), deliveryPlan: unwrap(deliveryPlanRes, null, 'jira', 'jira:plan'), jiraMappings: unwrap(jiraMappingsRes, [], 'jira', 'jira:mappings'), impactSnapshot: unwrap(impactSnapshotRes, null, 'jira', 'jira:impact') }, (jobs ? { jobs: jobs } : {})), { unavailableStages: unavailableStages, unavailableKeys: unavailableKeys })];
+            }
+        });
+    });
+}
+
+
+/***/ },
+
+/***/ 7269
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.rovoChangeImpactInputSchema = exports.rovoBaseInputSchema = exports.rovoPageIdSchema = exports.ROVO_MAX_TEXT_PREVIEW = exports.ROVO_MAX_EXAMPLE_ITEMS = exports.ROVO_ACTION_KEYS = exports.ROVO_AGENT_NAME = exports.ROVO_AGENT_KEY = void 0;
+exports.formatUnavailableStages = formatUnavailableStages;
+var zod_1 = __webpack_require__(7552);
+var index_1 = __webpack_require__(1321);
+Object.defineProperty(exports, "ROVO_AGENT_KEY", ({ enumerable: true, get: function () { return index_1.ROVO_AGENT_KEY; } }));
+Object.defineProperty(exports, "ROVO_AGENT_NAME", ({ enumerable: true, get: function () { return index_1.ROVO_AGENT_NAME; } }));
+exports.ROVO_ACTION_KEYS = {
+    getWorkspaceContext: 'get-prd-workspace-context',
+    assessReadiness: 'assess-prd-readiness',
+    getTraceabilityGaps: 'get-traceability-gaps',
+    assessChangeImpact: 'assess-prd-change-impact',
+    prepareDeliveryPlan: 'prepare-jira-delivery-plan',
+};
+exports.ROVO_MAX_EXAMPLE_ITEMS = 15;
+exports.ROVO_MAX_TEXT_PREVIEW = 180;
+exports.rovoPageIdSchema = zod_1.z
+    .string()
+    .trim()
+    .min(1)
+    .max(200);
+exports.rovoBaseInputSchema = zod_1.z.object({
+    pageId: exports.rovoPageIdSchema.optional(),
+});
+exports.rovoChangeImpactInputSchema = zod_1.z.object({
+    pageId: exports.rovoPageIdSchema.optional(),
+    sourceVersion: zod_1.z.coerce.number().int().positive().max(1000000).optional(),
+});
+function formatUnavailableStages(stages) {
+    return stages.map(function (s) { return ({
+        stage: s.stage,
+        key: s.key,
+        reason: s.message || 'Persisted records for this stage could not be retrieved.',
+    }); });
 }
 
 
@@ -37074,9 +39080,11 @@ function analysisConsumerHandler(event) {
  * Shared TypeScript contracts used across the PRD Lenses Forge backend and frontend.
  */
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.CONTENT_ACTION_MODULE_KEY = exports.GLOBAL_PAGE_MODULE_KEY = void 0;
+exports.ROVO_AGENT_NAME = exports.ROVO_AGENT_KEY = exports.CONTENT_ACTION_MODULE_KEY = exports.GLOBAL_PAGE_MODULE_KEY = void 0;
 exports.GLOBAL_PAGE_MODULE_KEY = 'prd-lenses-global-page';
 exports.CONTENT_ACTION_MODULE_KEY = 'prd-lenses-content-action';
+exports.ROVO_AGENT_KEY = 'prd-lenses-coordinator';
+exports.ROVO_AGENT_NAME = 'PRD Lenses Coordinator';
 
 
 /***/ },
@@ -67155,15 +69163,21 @@ let __webpack_exports__ = {};
 let exports = __webpack_exports__;
 
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.handler = exports.analysisConsumerHandler = void 0;
+exports.rovoPrepareJiraDeliveryPlan = exports.rovoGetTraceabilityGaps = exports.rovoGetPrdWorkspaceContext = exports.rovoAssessPrdReadiness = exports.rovoAssessPrdChangeImpact = exports.handler = exports.analysisConsumerHandler = void 0;
 /**
  * Forge function entrypoints required by `manifest.yml`:
  * - `index.handler` (Custom UI resolver)
  * - `index.analysisConsumerHandler` (Async background AI extraction worker)
+ * - `index.rovo*` (Native Forge Rovo Agent action handlers)
  */
 var index_1 = __webpack_require__(615);
 Object.defineProperty(exports, "analysisConsumerHandler", ({ enumerable: true, get: function () { return index_1.analysisConsumerHandler; } }));
 Object.defineProperty(exports, "handler", ({ enumerable: true, get: function () { return index_1.handler; } }));
+Object.defineProperty(exports, "rovoAssessPrdChangeImpact", ({ enumerable: true, get: function () { return index_1.rovoAssessPrdChangeImpact; } }));
+Object.defineProperty(exports, "rovoAssessPrdReadiness", ({ enumerable: true, get: function () { return index_1.rovoAssessPrdReadiness; } }));
+Object.defineProperty(exports, "rovoGetPrdWorkspaceContext", ({ enumerable: true, get: function () { return index_1.rovoGetPrdWorkspaceContext; } }));
+Object.defineProperty(exports, "rovoGetTraceabilityGaps", ({ enumerable: true, get: function () { return index_1.rovoGetTraceabilityGaps; } }));
+Object.defineProperty(exports, "rovoPrepareJiraDeliveryPlan", ({ enumerable: true, get: function () { return index_1.rovoPrepareJiraDeliveryPlan; } }));
 
 })();
 

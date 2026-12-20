@@ -16,7 +16,9 @@ import { HelpCentrePage } from '../pages/HelpCentrePage';
 import { WelcomePage } from '../pages/WelcomePage';
 import {
   fetchWorkspaceBundle,
+  isRovoCoordinatorEnabled,
   openPublishedConfluencePage,
+  openRovoCoordinator,
 } from '../services/forgeBridgeService';
 import type {
   ConfluenceErrorCode,
@@ -63,15 +65,24 @@ const PAGE_ERROR_HEADINGS: Record<ConfluenceErrorCode, string> = {
   NETWORK_ERROR: 'Network Error Reaching Confluence',
 };
 
+interface ActivePrdMeta {
+  id: string;
+  title: string;
+  version: number;
+}
+
 interface PrdWorkspaceBodyProps {
   pageId: string;
   section: WorkspaceSectionId;
   isSidebarCollapsed: boolean;
+  isOpeningRovo: boolean;
   onToggleSidebarCollapse: () => void;
   onChangeSection: (section: WorkspaceSectionId) => void;
   onRequestReturnHome: () => void;
   onOpenHelpCentre: () => void;
+  onOpenAiAgent: () => void;
   onUnsavedDraftChange: (dirty: boolean) => void;
+  onActivePrdChange: (meta: ActivePrdMeta | null) => void;
   onNotify: (params: {
     appearance: 'success' | 'info' | 'warning' | 'error';
     title: string;
@@ -83,11 +94,14 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
   pageId,
   section,
   isSidebarCollapsed,
+  isOpeningRovo,
   onToggleSidebarCollapse,
   onChangeSection,
   onRequestReturnHome,
   onOpenHelpCentre,
+  onOpenAiAgent,
   onUnsavedDraftChange,
+  onActivePrdChange,
   onNotify,
 }) => {
   const [focusedRequirementId, setFocusedRequirementId] = useState<
@@ -393,6 +407,21 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     [onChangeSection],
   );
 
+  useEffect(() => {
+    if (page && page.id === pageId) {
+      onActivePrdChange({
+        id: page.id,
+        title: page.title,
+        version: page.version.number,
+      });
+    } else {
+      onActivePrdChange(null);
+    }
+    return () => {
+      onActivePrdChange(null);
+    };
+  }, [page, pageId, onActivePrdChange]);
+
   const handleExecutionMapNavigate = useCallback(
     (
       target: WorkspaceSectionId,
@@ -590,6 +619,13 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
           label: 'PRD Execution Map',
           icon: 'network',
           badge: jiraIntegration.hasSourceChanges ? 'Impact' : null,
+        },
+        {
+          key: 'ai-agent',
+          label: 'AI Agent',
+          icon: 'sparkle',
+          disabled: isOpeningRovo,
+          onClick: onOpenAiAgent,
         },
       ],
     },
@@ -1088,6 +1124,75 @@ export const GlobalWorkspaceView: React.FC = () => {
 
   const [hasUnsavedDrafts, setHasUnsavedDrafts] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [activePrdMeta, setActivePrdMeta] = useState<ActivePrdMeta | null>(null);
+  const [canOpenRovo, setCanOpenRovo] = useState(false);
+  const [isOpeningRovo, setIsOpeningRovo] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void isRovoCoordinatorEnabled().then((enabled) => {
+      if (!cancelled) {
+        setCanOpenRovo(enabled);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!pageId) {
+      setActivePrdMeta(null);
+    }
+  }, [pageId]);
+
+  const handleOpenRovoCoordinator = useCallback(async () => {
+    if (!activePrdMeta || isOpeningRovo) {
+      return;
+    }
+    setIsOpeningRovo(true);
+    try {
+      const focusPrompt =
+        view === 'workspace' && section === 'execution-map'
+          ? 'Analyze traceability gaps, missing QA coverage, stale artifacts, and cross-team dependencies for this PRD.'
+          : undefined;
+      const result = await openRovoCoordinator({
+        mode: 'auto-submit',
+        pageId: activePrdMeta.id,
+        pageTitle: activePrdMeta.title,
+        pageVersion: activePrdMeta.version,
+        focusPrompt,
+      });
+      if (!result.ok) {
+        showToast({
+          appearance: 'warning',
+          title: 'Could not open Rovo Coordinator',
+          description: result.message,
+        });
+      }
+    } finally {
+      setIsOpeningRovo(false);
+    }
+  }, [activePrdMeta, isOpeningRovo, view, section, showToast]);
+
+  const handleOpenAiAgent = useCallback(async () => {
+    if (isOpeningRovo) {
+      return;
+    }
+    setIsOpeningRovo(true);
+    try {
+      const result = await openRovoCoordinator({ mode: 'open-only' });
+      if (!result.ok) {
+        showToast({
+          appearance: 'warning',
+          title: 'Could not open AI Agent',
+          description: result.message,
+        });
+      }
+    } finally {
+      setIsOpeningRovo(false);
+    }
+  }, [isOpeningRovo, showToast]);
   const sidebarBeforeMapRef = React.useRef<boolean | null>(null);
   const prevSectionRef = React.useRef<WorkspaceSectionId | null>(null);
   const [pendingPrdNavigation, setPendingPrdNavigation] = useState<
@@ -1184,6 +1289,9 @@ export const GlobalWorkspaceView: React.FC = () => {
         connectionState={connectionState}
         showHealthCheck={Boolean(overview?.health.runtime)}
         isCheckingHealth={isCheckingHealth}
+        canOpenRovoCoordinator={canOpenRovo && Boolean(activePrdMeta)}
+        isOpeningRovoCoordinator={isOpeningRovo}
+        onOpenRovoCoordinator={() => void handleOpenRovoCoordinator()}
         onSelectView={setView}
         onRefreshHealthCheck={() => void refreshHealthCheck()}
         onBackToWorkspaces={() => navigateToPrdTarget(null)}
@@ -1257,13 +1365,16 @@ export const GlobalWorkspaceView: React.FC = () => {
               pageId={pageId}
               section={section}
               isSidebarCollapsed={isSidebarCollapsed}
+              isOpeningRovo={isOpeningRovo}
               onToggleSidebarCollapse={() =>
                 setIsSidebarCollapsed((prev) => !prev)
               }
               onChangeSection={setSection}
               onRequestReturnHome={() => navigateToPrdTarget(null)}
               onOpenHelpCentre={() => setView('help')}
+              onOpenAiAgent={() => void handleOpenAiAgent()}
               onUnsavedDraftChange={setHasUnsavedDrafts}
+              onActivePrdChange={setActivePrdMeta}
               onNotify={showToast}
             />
           </div>

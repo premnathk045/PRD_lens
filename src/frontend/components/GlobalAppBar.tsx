@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useId } from 'react';
 import type { AppViewId } from '../routing/workspaceRouting';
 import type { BridgeConnectionState } from '../types';
-import { AdsButton, AdsIcon } from './ads';
+import { AdsButton, AdsIcon, AdsSpinner } from './ads';
 
 const PRIMARY_NAV_ITEMS: ReadonlyArray<{
   id: AppViewId;
@@ -18,6 +18,9 @@ export interface GlobalAppBarProps {
   connectionState: BridgeConnectionState;
   showHealthCheck?: boolean;
   isCheckingHealth?: boolean;
+  canOpenRovoCoordinator?: boolean;
+  isOpeningRovoCoordinator?: boolean;
+  onOpenRovoCoordinator?: () => void;
   onSelectView: (view: AppViewId) => void;
   onRefreshHealthCheck?: () => void;
   onBackToWorkspaces?: () => void;
@@ -48,10 +51,14 @@ export const GlobalAppBar: React.FC<GlobalAppBarProps> = ({
   connectionState,
   showHealthCheck = false,
   isCheckingHealth = false,
+  canOpenRovoCoordinator = false,
+  isOpeningRovoCoordinator = false,
+  onOpenRovoCoordinator,
   onSelectView,
   onRefreshHealthCheck,
   onBackToWorkspaces,
 }) => {
+  const sparkleGradientId = useId();
   const statusLabel = getConnectionLabel(connectionState, isCheckingHealth);
   const canCheckHealth = Boolean(showHealthCheck && onRefreshHealthCheck);
 
@@ -86,6 +93,56 @@ export const GlobalAppBar: React.FC<GlobalAppBarProps> = ({
       </div>
 
       <div className="ads-app-bar__controls">
+        {canOpenRovoCoordinator && onOpenRovoCoordinator && (
+          <button
+            type="button"
+            className="ads-coordinator-btn"
+            disabled={isOpeningRovoCoordinator}
+            title="Open PRD Lenses Coordinator in Rovo chat with this PRD's context prompt"
+            aria-label="Ask Coordinator — open PRD Lenses Coordinator in Rovo chat with this PRD's context"
+            onClick={onOpenRovoCoordinator}
+          >
+            <span className="ads-coordinator-btn__border" aria-hidden="true">
+              <span className="ads-coordinator-btn__spinner" />
+            </span>
+            <span className="ads-coordinator-btn__halo" aria-hidden="true" />
+            <span className="ads-coordinator-btn__content">
+              {isOpeningRovoCoordinator ? (
+                <AdsSpinner size="xsmall" label="Opening Rovo Coordinator" />
+              ) : (
+                <svg
+                  className="ads-coordinator-btn__icon"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient
+                      id={sparkleGradientId}
+                      x1="1"
+                      y1="1"
+                      x2="15"
+                      y2="15"
+                      gradientUnits="userSpaceOnUse"
+                    >
+                      <stop offset="0%" stopColor="#4285F4" />
+                      <stop offset="50%" stopColor="#9B72CB" />
+                      <stop offset="100%" stopColor="#D96570" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M8 1C8.35 4.85 11.15 7.65 15 8C11.15 8.35 8.35 11.15 8 15C7.65 11.15 4.85 8.35 1 8C4.85 7.65 7.65 4.85 8 1Z"
+                    fill={`url(#${sparkleGradientId})`}
+                  />
+                </svg>
+              )}
+              <span className="ads-coordinator-btn__label">Ask Coordinator</span>
+            </span>
+          </button>
+        )}
+
         {canCheckHealth ? (
           <button
             type="button"

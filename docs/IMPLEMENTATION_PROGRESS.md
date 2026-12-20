@@ -293,6 +293,37 @@ This document tracks what has been implemented in **PRD Lenses** phase by phase 
 
 ---
 
+### Phase 9: Native Forge Rovo Agent — PRD Lenses Coordinator (Implemented — 2026-12-21)
+
+**Objective:** Add a single native Forge Rovo Agent (`PRD Lenses Coordinator`) backed by existing PRD Lenses services, persisted KVS records, and Gemini workflows—without replacing Gemini, adding scopes, altering `app.compatibility`, or bypassing user permissions/human approvals.
+
+#### What Was Implemented
+
+1. **Rovo Agent, Prompt Resource & Skills (`manifest.yml`, `rovo/prompts/coordinator-prompt.md`, `skills/*/SKILL.md`):**
+   - Added `rovo:agent` (`key: prd-lenses-coordinator`, `name: PRD Lenses Coordinator` — 22 chars to satisfy `@forge/manifest@13.10.0` `maxLength: 30`), 7 conversation starters (≤ 85 chars each), and external prompt resource `resource:rovo-prompts;coordinator-prompt.md`.
+   - Added three Preview `rovo:skill` modules (`prd-readiness-skill`, `change-impact-analysis-skill`, `jira-delivery-planning-skill`) using `source.dir` and `dependencies.tools`, with strict `SKILL.md` YAML frontmatter validated against `@forge/manifest@13.10.0` rules.
+   - **CLI Compatibility Note:** `@forge/cli@16.1.0` (`@forge/manifest@13.10.0`) sets `app.additionalProperties: false` and does not yet recognize `app.rovo`. Add `app.rovo` metadata when upgrading `@forge/cli` prior to **January 5, 2027**.
+
+2. **Backend Rovo Actions, Authorization & Consolidated KVS Loader (`src/backend/rovo/`):**
+   - `rovoAuth.ts`: Validates numeric page ID / Confluence URL input, falls back to active page context, and enforces live `api.asUser().requestConfluence(...)` access verification via `confluenceService.getCurrentPage(...)` **before any KVS read**.
+   - `rovoDataLoader.ts`: Single parallel KVS pass reusing `includeOriginal: false` (zero `:orig:`, zero history, zero `pub:lock`, zero sync history): **12 reads** for Actions A/C/D and **18 reads** (12 core + 6 lightweight job keys) for Action B.
+   - `rovoActionHandlers.ts` (re-exported via `src/backend/index.ts` and `src/index.ts`):
+     - `get-prd-workspace-context` (`GET`) — compact PRD status overview.
+     - `assess-prd-readiness` (`GET`) — categorical readiness (`ready` / `conditionally_ready` / `blocked` / `insufficient_data`), strictly separating `persistedFacts` from `assessment`, no invented numerical score.
+     - `get-traceability-gaps` (`GET`) — reuses `assemblePrdExecutionGraph` and `computeTraceabilitySnapshot`, preserves `not_mapped`, `partially_mapped`, `mapped`, `needs_review`, distinguishes `unavailableStages` from confirmed lack of coverage.
+     - `assess-prd-change-impact` (`GET`) — read-only version-delta and downstream impact inspection using `detectSourceChangesAgainstPlan` and `isJiraIssueActiveOrTerminal`, explicitly disclosing lack of persisted historical Confluence diffs.
+     - `prepare-jira-delivery-plan` (`CREATE`) — verifies live Jira project access (`jiraService.getProject`), enforces `allowPartialSpecs: false`, queues/reuses a **draft** plan via existing `DeliveryPlanService.generatePlan` (`prd-analysis-queue` Gemini worker), and never creates Jira issues automatically.
+
+3. **In-App `@forge/bridge` Integration (`forgeBridgeService.ts`, `WorkspacePrdHeader.tsx`, `PrdExecutionMapSection.tsx`, `GlobalWorkspaceView.tsx`):**
+   - Added `isRovoCoordinatorEnabled()`, `buildRovoCoordinatorPrompt()`, and `openRovoCoordinator()` calling `@forge/bridge`'s `rovo.isEnabled()` and `rovo.open({ type: 'forge', agentKey, agentName, prompt })`.
+   - Added subtle **Ask Coordinator** buttons using existing ADS `sparkle` icon in the workspace header and PRD Execution Map top bar, omitting raw PRD bodies and secrets and handling unsupported/error states cleanly.
+
+4. **Validation & Permissions Impact:**
+   - **Manifest Impact:** **No new scopes** and **no `app.compatibility` change** (keeps existing dual-site Confluence + Jira installation model; `read:chat:rovo` not required).
+   - Updated `scripts/validate-manifest.mjs`, added `tests/rovoActions.test.ts` and `tests/rovoManifestAndSkills.test.ts`.
+
+---
+
 ## Planned Future Milestones (Not Yet Implemented)
 
-- **Future Extensions:** Rovo Agent & Action integration (`read:chat:rovo`), Marketing Lens, and optional multi-project delivery portfolios.
+- **Future Extensions:** Upgrading `@forge/cli` + adding `app.rovo` metadata prior to January 5, 2027, optional `find-prd` discovery action, Marketing Lens, and optional multi-project delivery portfolios.

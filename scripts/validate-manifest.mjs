@@ -63,6 +63,22 @@ const requiredPatterns = [
     label: 'Gemini API backend egress',
     pattern: /generativelanguage\.googleapis\.com/m,
   },
+  {
+    label: 'modules.rovo:agent',
+    pattern: /^\s+rovo:agent:/m,
+  },
+  {
+    label: 'modules.rovo:skill',
+    pattern: /^\s+rovo:skill:/m,
+  },
+  {
+    label: 'modules.action',
+    pattern: /^\s+action:/m,
+  },
+  {
+    label: 'rovo-prompts resource',
+    pattern: /^\s+-\s+key:\s+rovo-prompts\b/m,
+  },
 ];
 
 for (const check of requiredPatterns) {
@@ -70,6 +86,29 @@ for (const check of requiredPatterns) {
     console.error(
       `Manifest validation failed: missing or invalid ${check.label}`,
     );
+    process.exit(1);
+  }
+}
+
+const rovoPromptPath = path.join(rootDir, 'rovo', 'prompts', 'coordinator-prompt.md');
+if (!fs.existsSync(rovoPromptPath)) {
+  console.error('Missing Rovo agent prompt file: rovo/prompts/coordinator-prompt.md');
+  process.exit(1);
+}
+
+for (const skillDir of [
+  'prd-readiness',
+  'change-impact-analysis',
+  'jira-delivery-planning',
+]) {
+  const skillFilePath = path.join(rootDir, 'skills', skillDir, 'SKILL.md');
+  if (!fs.existsSync(skillFilePath)) {
+    console.error(`Missing Rovo skill file: skills/${skillDir}/SKILL.md`);
+    process.exit(1);
+  }
+  const skillContent = fs.readFileSync(skillFilePath, 'utf8');
+  if (!skillContent.startsWith('---\n') && !skillContent.startsWith('---\r\n')) {
+    console.error(`Rovo skill file missing YAML frontmatter: skills/${skillDir}/SKILL.md`);
     process.exit(1);
   }
 }

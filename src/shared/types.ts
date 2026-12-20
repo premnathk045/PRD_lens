@@ -4,6 +4,8 @@
 
 export const GLOBAL_PAGE_MODULE_KEY = 'prd-lenses-global-page' as const;
 export const CONTENT_ACTION_MODULE_KEY = 'prd-lenses-content-action' as const;
+export const ROVO_AGENT_KEY = 'prd-lenses-coordinator' as const;
+export const ROVO_AGENT_NAME = 'PRD Lenses Coordinator' as const;
 
 export type CapabilityStage = 'placeholder' | 'active';
 

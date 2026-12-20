@@ -4,10 +4,12 @@ import { AdsIcon, type AdsIconName } from './ads';
 
 export interface SidebarNavItem {
   key: string;
-  section: WorkspaceSectionId;
+  section?: WorkspaceSectionId;
   label: string;
   icon: AdsIconName;
   badge?: string | null;
+  disabled?: boolean;
+  onClick?: () => void;
 }
 
 export interface SidebarNavGroup {
@@ -527,7 +529,8 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                 <div className="ads-sidebar__group-label">{group.heading}</div>
                 <div className="ads-sidebar__group-items">
                   {group.items.map((item) => {
-                    const isActive = activeSection === item.section;
+                    const isActive =
+                      Boolean(item.section) && activeSection === item.section;
                     const dotTone = isCollapsed
                       ? getCollapsedBadgeDotTone(item.badge)
                       : null;
@@ -540,6 +543,7 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                       <button
                         key={item.key}
                         type="button"
+                        disabled={item.disabled}
                         aria-current={isActive ? 'page' : undefined}
                         aria-label={isCollapsed ? accessibleName : undefined}
                         className={`ads-nav-item ${
@@ -547,7 +551,11 @@ export const WorkspaceSidebar: React.FC<WorkspaceSidebarProps> = ({
                         }`.trim()}
                         onClick={() => {
                           setActiveTooltip(null);
-                          onSelectSection(item.section);
+                          if (item.onClick) {
+                            item.onClick();
+                          } else if (item.section) {
+                            onSelectSection(item.section);
+                          }
                         }}
                         onMouseEnter={(event) =>
                           showTooltipForButton(item, event.currentTarget)

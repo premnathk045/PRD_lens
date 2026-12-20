@@ -2,6 +2,8 @@ import type { makeInvoke as MakeInvokeFn } from '@forge/bridge';
 import { buildGlobalPageModulePath } from '../routing/workspaceRouting';
 import {
   GLOBAL_PAGE_MODULE_KEY,
+  ROVO_AGENT_KEY,
+  ROVO_AGENT_NAME,
   type AnalyseIntelligenceRequest,
   type AnalyseIntelligenceResult,
   type AnalysePrdRequest,
@@ -2077,6 +2079,101 @@ export async function fetchPrdExecutionGraph(
             : 'Unable to load PRD Execution Map from Forge resolver.',
         retryable: !isOutsideForgeHostError(error),
       },
+    };
+  }
+}
+
+export interface OpenRovoCoordinatorInput {
+  pageId: string;
+  pageTitle: string;
+  pageVersion: number;
+  focusPrompt?: string;
+}
+
+export function sanitizeRovoPromptText(raw: string, maxLength: number): string {
+  const cleaned = raw
+    .replace(/[\u0000-\u001F\u007F]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (cleaned.length <= maxLength) {
+    return cleaned;
+  }
+  return `${cleaned.slice(0, Math.max(1, maxLength - 1)).trimEnd()}…`;
+}
+
+/**
+ * Builds a concise, safe initial prompt for the native Rovo sidebar.
+ * Intentionally omits raw PRD body content and any sensitive configuration.
+ */
+export function buildRovoCoordinatorPrompt(input: OpenRovoCoordinatorInput): string {
+  const safePageId = sanitizeRovoPromptText(input.pageId, 30);
+  const safeTitle = sanitizeRovoPromptText(input.pageTitle, 120) || 'Selected PRD';
+  const safeVersion = Number.isFinite(input.pageVersion) ? input.pageVersion : 1;
+  const focus = input.focusPrompt
+    ? ` ${sanitizeRovoPromptText(input.focusPrompt, 180)}`
+    : ' Please review this PRD and help evaluate readiness, gaps, risks, or next steps.';
+  return `PRD: "${safeTitle}" (pageId: ${safePageId}, v${safeVersion}).${focus}`;
+}
+
+export async function isRovoCoordinatorEnabled(): Promise<boolean> {
+  try {
+    const bridge = await loadForgeBridge();
+    if (!bridge.rovo || typeof bridge.rovo.isEnabled !== 'function') {
+      return false;
+    }
+    return Boolean(await bridge.rovo.isEnabled());
+  } catch {
+    return false;
+  }
+}
+
+export type OpenRovoCoordinatorRequest =
+  | ({ mode?: 'auto-submit' } & OpenRovoCoordinatorInput)
+  | { mode: 'open-only' };
+
+export async function openRovoCoordinator(
+  request: OpenRovoCoordinatorRequest,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  try {
+    const bridge = await loadForgeBridge();
+    if (!bridge.rovo || typeof bridge.rovo.open !== 'function') {
+      return {
+        ok: false,
+        message: 'Rovo chat is not supported in this Confluence environment.',
+      };
+    }
+    const enabled =
+      typeof bridge.rovo.isEnabled === 'function'
+        ? await bridge.rovo.isEnabled()
+        : true;
+    if (!enabled) {
+      return {
+        ok: false,
+        message: 'Rovo is not enabled for this site or user.',
+      };
+    }
+
+    if (request.mode === 'open-only') {
+      await bridge.rovo.open({
+        type: 'forge',
+        agentKey: ROVO_AGENT_KEY,
+        agentName: ROVO_AGENT_NAME,
+      });
+    } else {
+      await bridge.rovo.open({
+        type: 'forge',
+        agentKey: ROVO_AGENT_KEY,
+        agentName: ROVO_AGENT_NAME,
+        prompt: buildRovoCoordinatorPrompt(request),
+      });
+    }
+    return { ok: true };
+  } catch (error) {
+    return {
+      ok: false,
+      message: isOutsideForgeHostError(error)
+        ? 'Rovo Coordinator is available only when running inside Confluence.'
+        : 'Unable to open the Rovo Coordinator sidebar right now.',
     };
   }
 }

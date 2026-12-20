@@ -39,6 +39,134 @@ modules:
     - key: prd-analysis-worker
       handler: index.analysisConsumerHandler
       timeoutSeconds: 300
+    - key: rovo-context-fn
+      handler: index.rovoGetPrdWorkspaceContext
+    - key: rovo-readiness-fn
+      handler: index.rovoAssessPrdReadiness
+    - key: rovo-gaps-fn
+      handler: index.rovoGetTraceabilityGaps
+    - key: rovo-change-impact-fn
+      handler: index.rovoAssessPrdChangeImpact
+    - key: rovo-prepare-plan-fn
+      handler: index.rovoPrepareJiraDeliveryPlan
+
+  # Native Forge Rovo Agent (note: max name length is 30 chars in @forge/manifest 13.10.0).
+  # NOTE on `app.rovo`: Official Atlassian docs require `app.rovo` metadata for `rovo:skill`
+  # starting Jan 5, 2027, but @forge/cli 16.1.0 (@forge/manifest 13.10.0) sets
+  # `app.additionalProperties: false` and does not yet recognize `app.rovo`.
+  # Add `app.rovo` when upgrading @forge/cli before Jan 5, 2027.
+  rovo:agent:
+    - key: prd-lenses-coordinator
+      name: PRD Lenses Coordinator
+      description: Evaluates PRD readiness, requirement gaps, cross-team dependencies, and change impact, and coordinates traceable Jira delivery plans using PRD Lenses data.
+      prompt: resource:rovo-prompts;coordinator-prompt.md
+      conversationStarters:
+        - Is this PRD ready for engineering?
+        - What are the biggest unresolved requirements and risks?
+        - Which requirements are missing QA coverage?
+        - Show me cross-team dependencies for this PRD.
+        - What could be affected by the latest PRD changes?
+        - Which requirements are not mapped to Jira work items?
+        - Prepare a Jira delivery plan from the approved specifications.
+      actions:
+        - get-prd-workspace-context
+        - assess-prd-readiness
+        - get-traceability-gaps
+        - assess-prd-change-impact
+        - prepare-jira-delivery-plan
+      skills:
+        - prd-readiness-skill
+        - change-impact-analysis-skill
+        - jira-delivery-planning-skill
+
+  # Preview modules: `rovo:skill` names and descriptions are sourced from each SKILL.md frontmatter.
+  rovo:skill:
+    - key: prd-readiness-skill
+      source:
+        dir: skills/prd-readiness
+      dependencies:
+        tools:
+          - get-prd-workspace-context
+          - assess-prd-readiness
+          - get-traceability-gaps
+    - key: change-impact-analysis-skill
+      source:
+        dir: skills/change-impact-analysis
+      dependencies:
+        tools:
+          - get-prd-workspace-context
+          - assess-prd-change-impact
+          - get-traceability-gaps
+    - key: jira-delivery-planning-skill
+      source:
+        dir: skills/jira-delivery-planning
+      dependencies:
+        tools:
+          - get-prd-workspace-context
+          - assess-prd-readiness
+          - prepare-jira-delivery-plan
+
+  action:
+    - key: get-prd-workspace-context
+      name: Get PRD Workspace Context
+      function: rovo-context-fn
+      actionVerb: GET
+      description: Retrieve a compact overview of a PRD's persisted PRD Lenses status, versions, freshness, team specs, publications, Jira link, and traceability counts.
+      inputs:
+        pageId:
+          title: Confluence PRD Page ID
+          type: string
+          required: false
+          description: Numeric Confluence PRD page ID or page URL. Optional only when active page context supplies it.
+    - key: assess-prd-readiness
+      name: Assess PRD Readiness
+      function: rovo-readiness-fn
+      actionVerb: GET
+      description: Evaluate PRD delivery readiness from persisted PRD Lenses records, returning blockers, risks, open findings, clarifications, and per-team readiness without numeric scores.
+      inputs:
+        pageId:
+          title: Confluence PRD Page ID
+          type: string
+          required: false
+          description: Numeric Confluence PRD page ID or page URL. Optional only when active page context supplies it.
+    - key: get-traceability-gaps
+      name: Get Traceability Gaps
+      function: rovo-gaps-fn
+      actionVerb: GET
+      description: Retrieve requirement-to-spec, QA, publication, and Jira coverage gaps using exact states (not_mapped, partially_mapped, mapped, needs_review) and unavailable stage warnings.
+      inputs:
+        pageId:
+          title: Confluence PRD Page ID
+          type: string
+          required: false
+          description: Numeric Confluence PRD page ID or page URL. Optional only when active page context supplies it.
+    - key: assess-prd-change-impact
+      name: Assess PRD Change Impact
+      function: rovo-change-impact-fn
+      actionVerb: GET
+      description: Read-only inspection of confirmed PRD source changes and potentially affected requirements, team specs, Jira issues, and saved change-impact proposals.
+      inputs:
+        pageId:
+          title: Confluence PRD Page ID
+          type: string
+          required: false
+          description: Numeric Confluence PRD page ID or page URL. Optional only when active page context supplies it.
+        sourceVersion:
+          title: Source PRD Version
+          type: integer
+          required: false
+          description: Optional baseline Confluence PRD version number referenced by the user.
+    - key: prepare-jira-delivery-plan
+      name: Prepare Jira Delivery Plan
+      function: rovo-prepare-plan-fn
+      actionVerb: CREATE
+      description: Verify Jira access and approved current Engineering, Design, and QA specs, then queue or reuse a draft Jira delivery plan for review. Never creates Jira issues.
+      inputs:
+        pageId:
+          title: Confluence PRD Page ID
+          type: string
+          required: false
+          description: Numeric Confluence PRD page ID or page URL. Optional only when active page context supplies it.
 
 resources:
   - key: prd-lenses-ui
@@ -46,6 +174,8 @@ resources:
     entry:
       global: global.html
       launcher: launcher.html
+  - key: rovo-prompts
+    path: rovo/prompts
 
 # Minimal permissions for Confluence page/space read/write (Phase 6 publishing),
 # Forge KVS storage, Google Gemini Flash backend egress (Phase 3), and
