@@ -122,7 +122,12 @@ export const WorkspacePrdHeader: React.FC<WorkspacePrdHeaderProps> = ({
               className="ads-breadcrumbs__link"
               onClick={onReturnToWorkspaces}
             >
-              Workspaces
+              <AdsIcon
+                name="home"
+                size="small"
+                className="ads-breadcrumbs__icon"
+              />
+              <span>Workspaces</span>
             </button>
           </li>
           <li className="ads-breadcrumbs__item">

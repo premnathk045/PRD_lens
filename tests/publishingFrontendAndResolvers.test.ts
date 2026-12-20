@@ -227,6 +227,8 @@ test('EngineeringPublishingPanel renders disabled reasons for unapproved spec, l
   assert.ok(draftHtml.includes('Why publishing is currently disabled:'));
   assert.ok(draftHtml.includes('Explicitly approve the specification'));
   assert.ok(draftHtml.includes('disabled=""'));
+  assert.ok(draftHtml.includes('Publish checklist'));
+  assert.ok(draftHtml.includes('ads-pub-checklist'));
 
   // 2. Loading / publishing in-progress state
   const loadingHtml = renderToStaticMarkup(

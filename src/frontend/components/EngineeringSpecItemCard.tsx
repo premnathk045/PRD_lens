@@ -743,7 +743,7 @@ export const EngineeringSpecItemCard: React.FC<
   return (
     <article
       id={`eng-item-${item.id}`}
-      className={`ads-spec-card ads-spec-card--${item.evidenceClassification}`}
+      className={`ads-spec-card ads-spec-card--${item.evidenceClassification} ads-tl-item`}
     >
       <div className="ads-item-row__header">
         <div className="ads-item-row__title-group">
@@ -938,23 +938,25 @@ export const EngineeringSpecItemCard: React.FC<
         <div className="ads-spec-card__utility">
           {item.sourceEvidence.length > 0 && (
             <AdsButton
-              appearance="link"
+              appearance="subtle"
               spacing="compact"
+              iconBefore={showEvidence ? 'chevron-down' : 'chevron-right'}
+              aria-expanded={showEvidence}
               onClick={() => setShowEvidence((prev) => !prev)}
             >
               {showEvidence
-                ? 'Hide Source Evidence'
-                : `Source Evidence (${item.sourceEvidence.length})`}
+                ? 'Hide evidence'
+                : `Source evidence (${item.sourceEvidence.length})`}
             </AdsButton>
           )}
 
           {editRecord && (
             <AdsButton
-              appearance="link"
+              appearance="subtle"
               spacing="compact"
               onClick={() => setShowOriginalDiff((prev) => !prev)}
             >
-              {showOriginalDiff ? 'Hide Original AI' : 'Compare Original AI'}
+              {showOriginalDiff ? 'Hide original AI' : 'Compare original AI'}
             </AdsButton>
           )}
         </div>
@@ -1004,7 +1006,7 @@ export const EngineeringSpecItemCard: React.FC<
       )}
 
       {!isReadOnly && (
-        <div className="ads-spec-card__actions">
+        <div className="ads-spec-card__actions ads-tl-item__actions">
           {!isEditing && (
             <AdsButton
               appearance="subtle"
@@ -1018,14 +1020,14 @@ export const EngineeringSpecItemCard: React.FC<
                 setIsEditing(true);
               }}
             >
-              Edit Item
+              Edit
             </AdsButton>
           )}
 
           {recommendationEligible && (
-            <>
+            <div className="ads-tl-item__decision-btns">
               <AdsButton
-                appearance="default"
+                appearance="subtle"
                 spacing="compact"
                 isSelected={
                   pendingDecision === 'accepted' ||
@@ -1039,12 +1041,10 @@ export const EngineeringSpecItemCard: React.FC<
                   setDecisionNote(decisionRecord?.note ?? '');
                 }}
               >
-                {decisionRecord?.status === 'accepted'
-                  ? 'Accepted ✓'
-                  : 'Accept Recommendation'}
+                {decisionRecord?.status === 'accepted' ? 'Accepted ✓' : 'Accept'}
               </AdsButton>
               <AdsButton
-                appearance="default"
+                appearance="subtle"
                 spacing="compact"
                 isSelected={
                   pendingDecision === 'rejected' ||
@@ -1058,9 +1058,7 @@ export const EngineeringSpecItemCard: React.FC<
                   setDecisionNote(decisionRecord?.note ?? '');
                 }}
               >
-                {decisionRecord?.status === 'rejected'
-                  ? 'Rejected ✕'
-                  : 'Reject Recommendation'}
+                {decisionRecord?.status === 'rejected' ? 'Rejected ✕' : 'Reject'}
               </AdsButton>
               {decisionRecord && decisionRecord.status !== 'pending' && (
                 <AdsButton
@@ -1069,10 +1067,10 @@ export const EngineeringSpecItemCard: React.FC<
                   disabled={isSavingMutation}
                   onClick={() => void handleSaveDecision('pending')}
                 >
-                  Clear Decision
+                  Clear
                 </AdsButton>
               )}
-            </>
+            </div>
           )}
         </div>
       )}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import type {
   ConfluencePageData,
   ConfluencePublicationError,
@@ -14,10 +14,10 @@ import { getPublicationStatusPresentation } from '../utils/statusPresentation';
 import {
   AdsButton,
   AdsHelpHint,
+  AdsIcon,
   AdsLozenge,
   AdsPageHeader,
-  AdsTabs,
-  type AdsTabItem,
+  type AdsIconName,
 } from './ads';
 import {
   EngineeringPublishingPanel,
@@ -105,6 +105,7 @@ export const PublicationsSection: React.FC<PublicationsSectionProps> = ({
   onOpenHelpCentre,
 }) => {
   const [selectedLens, setSelectedLens] = useState<TeamLensId>('engineering');
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const hasMultiLens = Boolean(designPublication || qaPublication);
 
   const engConfig: LensPublicationTabConfig = {
@@ -142,38 +143,28 @@ export const PublicationsSection: React.FC<PublicationsSectionProps> = ({
     activeConfig.effectiveStatus,
   );
 
-  const tabs: AdsTabItem<TeamLensId>[] = [
+  const lensEntries: Array<{
+    id: TeamLensId;
+    label: string;
+    description: string;
+    icon: AdsIconName;
+    config: LensPublicationTabConfig;
+  }> = [
     {
       id: 'engineering',
-      label: 'Engineering',
-      badge: (
-        <AdsLozenge
-          appearance={getPublicationStatusPresentation(effectiveStatus).appearance}
-        >
-          {getPublicationStatusPresentation(effectiveStatus).label}
-        </AdsLozenge>
-      ),
+      label: 'Engineering Lens',
+      description: 'Architecture, APIs, data & security child page',
+      icon: 'code',
+      config: engConfig,
     },
     ...(designPublication
       ? [
           {
             id: 'design' as TeamLensId,
-            label: 'Design',
-            badge: (
-              <AdsLozenge
-                appearance={
-                  getPublicationStatusPresentation(
-                    designPublication.effectiveStatus,
-                  ).appearance
-                }
-              >
-                {
-                  getPublicationStatusPresentation(
-                    designPublication.effectiveStatus,
-                  ).label
-                }
-              </AdsLozenge>
-            ),
+            label: 'Design Lens',
+            description: 'Journeys, screens, states & accessibility page',
+            icon: 'sparkle' as AdsIconName,
+            config: designPublication,
           },
         ]
       : []),
@@ -181,24 +172,41 @@ export const PublicationsSection: React.FC<PublicationsSectionProps> = ({
       ? [
           {
             id: 'qa' as TeamLensId,
-            label: 'QA',
-            badge: (
-              <AdsLozenge
-                appearance={
-                  getPublicationStatusPresentation(qaPublication.effectiveStatus)
-                    .appearance
-                }
-              >
-                {
-                  getPublicationStatusPresentation(qaPublication.effectiveStatus)
-                    .label
-                }
-              </AdsLozenge>
-            ),
+            label: 'QA Lens',
+            description: 'Acceptance criteria, scenarios & coverage page',
+            icon: 'shield' as AdsIconName,
+            config: qaPublication,
           },
         ]
       : []),
   ];
+
+  const publishedCount = lensEntries.filter(
+    (entry) =>
+      entry.config.effectiveStatus === 'published' ||
+      entry.config.effectiveStatus === 'update_available',
+  ).length;
+
+  const handleSwitcherKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight') {
+      nextIndex = (index + 1) % lensEntries.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (index - 1 + lensEntries.length) % lensEntries.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = lensEntries.length - 1;
+    }
+    if (nextIndex !== null) {
+      event.preventDefault();
+      setSelectedLens(lensEntries[nextIndex].id);
+      tabRefs.current[nextIndex]?.focus();
+    }
+  };
 
   const handleOpenActiveLens = () => {
     if (activeLens === 'design' && onOpenDesignLens) {
@@ -214,23 +222,31 @@ export const PublicationsSection: React.FC<PublicationsSectionProps> = ({
 
   return (
     <section
-      className="ads-workspace-section"
+      className="ads-workspace-section ads-pub-section"
       aria-labelledby="section-publications-heading"
     >
       <AdsPageHeader
         title="Publications"
         titleId="section-publications-heading"
         lozenges={
-          <AdsLozenge appearance={statusMeta.appearance} icon={statusMeta.icon}>
-            {statusMeta.label}
-          </AdsLozenge>
+          <>
+            <AdsLozenge appearance={statusMeta.appearance} icon={statusMeta.icon}>
+              {statusMeta.label}
+            </AdsLozenge>
+            {hasMultiLens && (
+              <AdsLozenge
+                appearance={publishedCount > 0 ? 'success' : 'default'}
+              >
+                {publishedCount}/{lensEntries.length} Published
+              </AdsLozenge>
+            )}
+          </>
         }
         subtitle={
           <span className="ads-inline-meta">
             <span>
-              Manage Confluence child page publications generated from approved
-              team specifications. Only approved, up-to-date Engineering,
-              Design, and QA Specifications can be published or updated.
+              Publish approved, up-to-date team specifications as Confluence
+              child pages.
             </span>
             <AdsHelpHint
               topic="stale-specifications"
@@ -248,17 +264,69 @@ export const PublicationsSection: React.FC<PublicationsSectionProps> = ({
             {LENS_BUTTON_LABELS[activeLens]}
           </AdsButton>
         }
-        bottomBar={
-          hasMultiLens ? (
-            <AdsTabs
-              tabs={tabs}
-              selectedId={activeLens}
-              onSelect={setSelectedLens}
-              ariaLabel="Published specification lenses"
-            />
-          ) : undefined
-        }
       />
+
+      {/* Clean 3-Card Publication Switcher (matches Team Lenses) */}
+      {hasMultiLens && (
+        <div
+          className="ads-tl-switcher"
+          role="tablist"
+          aria-label="Published specification lenses"
+        >
+          {lensEntries.map((entry, idx) => {
+            const isSelected = activeLens === entry.id;
+            const entryStatus = getPublicationStatusPresentation(
+              entry.config.effectiveStatus,
+            );
+            const pub = entry.config.publication;
+            const spec = entry.config.specification;
+            const metaLine = pub?.publishedPageId
+              ? `Spec v${pub.specificationVersion} · Confluence v${pub.publishedPageVersion}`
+              : entry.config.eligibility?.eligible
+                ? 'Ready to publish'
+                : spec
+                  ? spec.review.status === 'approved'
+                    ? `Approved · PRD v${spec.pageVersion}`
+                    : `Needs approval (${spec.review.status.replace(/_/g, ' ')})`
+                  : 'Generate spec first';
+
+            return (
+              <button
+                key={entry.id}
+                ref={(node) => {
+                  tabRefs.current[idx] = node;
+                }}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                tabIndex={isSelected ? 0 : -1}
+                className={`ads-tl-card ${
+                  isSelected ? 'ads-tl-card--selected' : ''
+                }`}
+                onClick={() => setSelectedLens(entry.id)}
+                onKeyDown={(e) => handleSwitcherKeyDown(e, idx)}
+              >
+                <div className="ads-tl-card__top">
+                  <span className="ads-tl-card__identity">
+                    <span className="ads-tl-card__icon" aria-hidden="true">
+                      <AdsIcon name={entry.icon} size="small" />
+                    </span>
+                    <span className="ads-tl-card__title">{entry.label}</span>
+                  </span>
+                  <AdsLozenge
+                    appearance={entryStatus.appearance}
+                    icon={entryStatus.icon}
+                  >
+                    {entryStatus.label}
+                  </AdsLozenge>
+                </div>
+                <p className="ads-tl-card__desc">{entry.description}</p>
+                <div className="ads-tl-card__meta">{metaLine}</div>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <EngineeringPublishingPanel
         lens={activeLens}

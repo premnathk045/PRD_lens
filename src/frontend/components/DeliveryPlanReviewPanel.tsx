@@ -598,35 +598,91 @@ export const DeliveryPlanReviewPanel: React.FC<DeliveryPlanReviewPanelProps> = (
             </AdsSectionMessage>
           )}
 
-          {/* Plan Summary & Counters */}
-          <div className="ads-overview-facts" aria-label="Delivery plan counters">
-            <div className="ads-overview-fact">
-              <span className="ads-overview-fact__label">Total work items</span>
-              <span className="ads-overview-fact__value">
+          {/* 4 Clickable Plan KPI Stat Tiles */}
+          <div className="ads-ov-stats" aria-label="Delivery plan counters">
+            <button
+              type="button"
+              className={`ads-ov-stat ${
+                teamFilter === 'all' && reviewFilter === 'all'
+                  ? 'ads-req-stat--active'
+                  : ''
+              }`}
+              onClick={() => {
+                setTeamFilter('all');
+                setReviewFilter('all');
+              }}
+            >
+              <span className="ads-ov-stat__label">Total work items</span>
+              <span className="ads-ov-stat__value">
                 {plan.validationSummary.totalItems}
               </span>
-            </div>
-            <div className="ads-overview-fact">
-              <span className="ads-overview-fact__label">Approved / Pending</span>
-              <span className="ads-overview-fact__value">
-                {plan.validationSummary.approvedCount} approved ·{' '}
-                {plan.validationSummary.draftCount} draft
+              <span className="ads-ov-stat__caption">Show all items</span>
+            </button>
+
+            <button
+              type="button"
+              className={`ads-ov-stat ${
+                reviewFilter === 'approved' ? 'ads-req-stat--active' : ''
+              }`}
+              onClick={() =>
+                setReviewFilter((prev) =>
+                  prev === 'approved' ? 'all' : 'approved',
+                )
+              }
+            >
+              <span className="ads-ov-stat__label">Approved / Pending</span>
+              <span className="ads-ov-stat__value">
+                {plan.validationSummary.approvedCount}
+                <span className="ads-ov-stat__denom">
+                  /{plan.validationSummary.totalItems}
+                </span>
               </span>
-            </div>
-            <div className="ads-overview-fact">
-              <span className="ads-overview-fact__label">Excluded / Invalid</span>
-              <span className="ads-overview-fact__value">
-                {plan.validationSummary.excludedCount} excluded ·{' '}
+              <span className="ads-ov-stat__caption">
+                {plan.validationSummary.draftCount} draft awaiting review
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className={`ads-ov-stat ${
+                reviewFilter === 'excluded' ? 'ads-req-stat--active' : ''
+              }`}
+              onClick={() =>
+                setReviewFilter((prev) =>
+                  prev === 'excluded' ? 'all' : 'excluded',
+                )
+              }
+            >
+              <span className="ads-ov-stat__label">Excluded / Invalid</span>
+              <span className="ads-ov-stat__value">
+                {plan.validationSummary.excludedCount}
+              </span>
+              <span
+                className={`ads-ov-stat__caption ${
+                  plan.validationSummary.invalidCount > 0
+                    ? 'ads-ov-stat__caption--warn'
+                    : ''
+                }`}
+              >
                 {plan.validationSummary.invalidCount} invalid
               </span>
-            </div>
-            <div className="ads-overview-fact">
-              <span className="ads-overview-fact__label">Created in Jira</span>
-              <span className="ads-overview-fact__value">
-                {plan.validationSummary.createdCount} created
+            </button>
+
+            <div className="ads-ov-stat ads-jira2-stat-static">
+              <span className="ads-ov-stat__label">Created in Jira</span>
+              <span className="ads-ov-stat__value">
+                {plan.validationSummary.createdCount}
+              </span>
+              <span
+                className={`ads-ov-stat__caption ${
+                  plan.validationSummary.failedCount > 0
+                    ? 'ads-ov-stat__caption--warn'
+                    : ''
+                }`}
+              >
                 {plan.validationSummary.failedCount > 0
-                  ? ` · ${plan.validationSummary.failedCount} failed`
-                  : ''}
+                  ? `${plan.validationSummary.failedCount} failed`
+                  : `${approvedUncreatedCount} ready to create`}
               </span>
             </div>
           </div>
@@ -686,6 +742,37 @@ export const DeliveryPlanReviewPanel: React.FC<DeliveryPlanReviewPanelProps> = (
             </div>
 
             <p>{plan.executiveSummary}</p>
+
+            {/* Compact Plan Approval & Creation Progress Bar */}
+            {plan.validationSummary.totalItems > 0 && (
+              <div className="ads-jira2-plan-progress">
+                <span className="ads-jira2-plan-progress__label">
+                  Approval progress:{' '}
+                  <strong>
+                    {plan.validationSummary.approvedCount}/
+                    {plan.validationSummary.totalItems}
+                  </strong>{' '}
+                  (
+                  {Math.round(
+                    (plan.validationSummary.approvedCount /
+                      plan.validationSummary.totalItems) *
+                      100,
+                  )}
+                  %)
+                </span>
+                <progress
+                  className={`ads-ov-progress-bar ${
+                    plan.validationSummary.approvedCount ===
+                    plan.validationSummary.totalItems
+                      ? 'ads-ov-progress-bar--complete'
+                      : ''
+                  }`}
+                  value={plan.validationSummary.approvedCount}
+                  max={plan.validationSummary.totalItems}
+                  aria-label="Delivery plan approval progress"
+                />
+              </div>
+            )}
 
             {lastCreationResult && (
               <AdsSectionMessage
@@ -777,45 +864,48 @@ export const DeliveryPlanReviewPanel: React.FC<DeliveryPlanReviewPanelProps> = (
             )}
           </div>
 
-          {/* Filters & Tree Controls */}
-          <div className="ads-jira-toolbar">
-            <div className="ads-inline-actions">
-              <label className="ads-filter-control">
-                <span>Team</span>
-                <select
-                  className="ads-select"
-                  value={teamFilter}
-                  onChange={(e) =>
-                    setTeamFilter(e.target.value as 'all' | DeliveryTeam)
-                  }
-                >
-                  <option value="all">All teams</option>
-                  <option value="engineering">Engineering</option>
-                  <option value="design">Design</option>
-                  <option value="qa">QA</option>
-                </select>
-              </label>
-
-              <label className="ads-filter-control">
-                <span>Review</span>
-                <select
-                  className="ads-select"
-                  value={reviewFilter}
-                  onChange={(e) =>
-                    setReviewFilter(
-                      e.target.value as 'all' | DeliveryWorkItem['reviewStatus'],
-                    )
-                  }
-                >
-                  <option value="all">All statuses</option>
-                  <option value="draft">Draft</option>
-                  <option value="approved">Approved</option>
-                  <option value="excluded">Excluded</option>
-                </select>
-              </label>
+          {/* Sleek Pill Filter Toolbar */}
+          <div className="ads-jira2-filter-bar">
+            <div className="ads-tab-pills" role="group" aria-label="Filter by team">
+              {(['all', 'engineering', 'design', 'qa'] as const).map((t) => {
+                const isSelected = teamFilter === t;
+                const count =
+                  t === 'all'
+                    ? plan.workItems.length
+                    : plan.workItems.filter((w) => w.responsibleTeam === t).length;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    aria-pressed={isSelected}
+                    className={`ads-tab-pill ${
+                      isSelected ? 'ads-tab-pill--active' : ''
+                    } ${count === 0 && t !== 'all' ? 'ads-tab-pill--zero' : ''}`}
+                    onClick={() => setTeamFilter(t)}
+                  >
+                    <span>{t === 'all' ? 'All teams' : TEAM_LABELS[t]}</span>
+                    <span className="ads-tab-pill__count">{count}</span>
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="ads-inline-actions">
+            <div className="ads-jira2-filter-right">
+              <div className="ads-tab-pills" role="group" aria-label="Filter by review status">
+                {(['all', 'draft', 'approved', 'excluded'] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    aria-pressed={reviewFilter === st}
+                    className={`ads-tab-pill ${
+                      reviewFilter === st ? 'ads-tab-pill--active' : ''
+                    }`}
+                    onClick={() => setReviewFilter(st)}
+                  >
+                    <span>{st === 'all' ? 'All' : REVIEW_META[st].label}</span>
+                  </button>
+                ))}
+              </div>
               <AdsButton
                 appearance="subtle"
                 spacing="compact"
@@ -834,7 +924,7 @@ export const DeliveryPlanReviewPanel: React.FC<DeliveryPlanReviewPanelProps> = (
                   setCollapsedNodes(next);
                 }}
               >
-                Collapse all
+                Collapse
               </AdsButton>
             </div>
           </div>
@@ -887,12 +977,14 @@ export const DeliveryPlanReviewPanel: React.FC<DeliveryPlanReviewPanelProps> = (
                           </button>
                         )}
                         <code className="ads-id-tag">{item.workItemId}</code>
-                        <AdsLozenge appearance="default">
+                        <span
+                          className={`ads-jira2-team-dot ads-jira2-team-dot--${item.responsibleTeam}`}
+                          title={TEAM_LABELS[item.responsibleTeam]}
+                          aria-label={TEAM_LABELS[item.responsibleTeam]}
+                        />
+                        <span className="ads-jira2-kind-chip">
                           {item.proposedIssueTypeName}
-                        </AdsLozenge>
-                        <AdsLozenge appearance={TEAM_LOZENGE[item.responsibleTeam]}>
-                          {TEAM_LABELS[item.responsibleTeam]}
-                        </AdsLozenge>
+                        </span>
                         <span className="ads-jira-tree-row__summary">
                           {item.summary}
                         </span>

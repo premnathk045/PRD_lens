@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useAppStatus } from '../hooks/useAppStatus';
 import { useCurrentPage } from '../hooks/useCurrentPage';
 import { useDesignSpecification } from '../hooks/useDesignSpecification';
@@ -27,12 +27,10 @@ import {
   AdsButton,
   AdsConfirmDialog,
   AdsEmptyState,
-  AdsIcon,
   AdsLozenge,
   AdsSectionMessage,
   AdsToastRegion,
   AdsWorkspaceSkeleton,
-  type AdsIconName,
 } from './ads';
 import { CurrentPrdSection } from './CurrentPrdSection';
 import { GlobalAppBar } from './GlobalAppBar';
@@ -47,6 +45,10 @@ import {
 } from './TeamLensesSection';
 import { WorkspaceOverviewSection } from './WorkspaceOverviewSection';
 import { WorkspacePrdHeader } from './WorkspacePrdHeader';
+import {
+  WorkspaceSidebar,
+  type SidebarNavGroup,
+} from './WorkspaceSidebar';
 
 const PAGE_ERROR_HEADINGS: Record<ConfluenceErrorCode, string> = {
   MISSING_PAGE_CONTEXT: 'No Confluence PRD Selected',
@@ -60,24 +62,12 @@ const PAGE_ERROR_HEADINGS: Record<ConfluenceErrorCode, string> = {
   NETWORK_ERROR: 'Network Error Reaching Confluence',
 };
 
-interface SidebarNavItem {
-  key: string;
-  section: WorkspaceSectionId;
-  label: string;
-  icon: AdsIconName;
-  badge?: string | null;
-}
-
-interface SidebarNavGroup {
-  heading: string;
-  items: SidebarNavItem[];
-}
-
 interface PrdWorkspaceBodyProps {
   pageId: string;
   section: WorkspaceSectionId;
+  isSidebarCollapsed: boolean;
+  onToggleSidebarCollapse: () => void;
   onChangeSection: (section: WorkspaceSectionId) => void;
-  onRequestSwitchPrd: () => void;
   onRequestReturnHome: () => void;
   onOpenHelpCentre: () => void;
   onUnsavedDraftChange: (dirty: boolean) => void;
@@ -91,8 +81,9 @@ interface PrdWorkspaceBodyProps {
 const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
   pageId,
   section,
+  isSidebarCollapsed,
+  onToggleSidebarCollapse,
   onChangeSection,
-  onRequestSwitchPrd,
   onRequestReturnHome,
   onOpenHelpCentre,
   onUnsavedDraftChange,
@@ -436,21 +427,18 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
                 {isRefreshingPage ? 'Retrying...' : 'Retry'}
               </AdsButton>
             ) : (
-              <AdsButton appearance="primary" onClick={onRequestSwitchPrd}>
-                Select another PRD
+              <AdsButton appearance="primary" onClick={onRequestReturnHome}>
+                Back to workspaces
               </AdsButton>
             )
           }
           secondaryAction={
             <>
               {pageError.retryable && (
-                <AdsButton appearance="default" onClick={onRequestSwitchPrd}>
-                  Select another PRD
+                <AdsButton appearance="default" onClick={onRequestReturnHome}>
+                  Back to workspaces
                 </AdsButton>
               )}
-              <AdsButton appearance="subtle" onClick={onRequestReturnHome}>
-                Return to all PRDs
-              </AdsButton>
             </>
           }
         />
@@ -567,46 +555,18 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
   ];
 
   return (
-    <div className="ads-workspace-layout">
-      <aside className="ads-sidebar" aria-label="PRD workspace navigation">
-        <nav className="ads-sidebar__nav" aria-label="Workspace sections">
-          {navGroups.map((group) => (
-            <div key={group.heading} className="ads-sidebar__group">
-              <div className="ads-sidebar__group-label">{group.heading}</div>
-              <div className="ads-sidebar__group-items">
-                {group.items.map((item) => {
-                  const isActive = section === item.section;
-
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      aria-current={isActive ? 'page' : undefined}
-                      className={`ads-nav-item ${isActive ? 'ads-nav-item--active' : ''
-                        }`}
-                      onClick={() => {
-                        onChangeSection(item.section);
-                      }}
-                    >
-                      <span className="ads-nav-item__left">
-                        <AdsIcon name={item.icon} size="medium" />
-                        <span className="ads-nav-item__label">
-                          {item.label}
-                        </span>
-                      </span>
-                      {item.badge && (
-                        <span className="ads-nav-item__badge">
-                          {item.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </nav>
-      </aside>
+    <div
+      className={`ads-workspace-layout${
+        isSidebarCollapsed ? ' ads-workspace-layout--collapsed' : ''
+      }`}
+    >
+      <WorkspaceSidebar
+        groups={navGroups}
+        activeSection={section}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={onToggleSidebarCollapse}
+        onSelectSection={onChangeSection}
+      />
 
       <div className="ads-workspace-content">
         {page && (
@@ -1026,13 +986,11 @@ export const GlobalWorkspaceView: React.FC = () => {
   } = useAppStatus();
   const { toasts, showToast, dismissToast } = useToast();
 
-  const [isSwitchModalOpen, setIsSwitchModalOpen] = useState(false);
   const [hasUnsavedDrafts, setHasUnsavedDrafts] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [pendingPrdNavigation, setPendingPrdNavigation] = useState<
     string | null | undefined
   >(undefined);
-
-  const switchDialogRef = useRef<HTMLDialogElement | null>(null);
 
   const {
     isLoading: isLoadingDirectory,
@@ -1043,10 +1001,7 @@ export const GlobalWorkspaceView: React.FC = () => {
     directLookupError,
     error: directoryError,
     search: searchDirectory,
-  } = useSelectablePrds(
-    isReady &&
-    ((view === 'workspace' && !pageId) || isSwitchModalOpen),
-  );
+  } = useSelectablePrds(isReady && view === 'workspace' && !pageId);
 
   useEffect(() => {
     if (
@@ -1072,22 +1027,8 @@ export const GlobalWorkspaceView: React.FC = () => {
     };
   }, [hasUnsavedDrafts]);
 
-  useEffect(() => {
-    const dialog = switchDialogRef.current;
-    if (!dialog) {
-      return;
-    }
-    if (isSwitchModalOpen && !dialog.open) {
-      dialog.showModal?.();
-    } else if (!isSwitchModalOpen && dialog.open) {
-      dialog.returnValue = '';
-      dialog.close?.();
-    }
-  }, [isSwitchModalOpen]);
-
   const navigateToPrdTarget = useCallback(
     (nextPageId: string | null) => {
-      setIsSwitchModalOpen(false);
       if (hasUnsavedDrafts && nextPageId !== pageId) {
         setPendingPrdNavigation(nextPageId);
         return;
@@ -1105,11 +1046,6 @@ export const GlobalWorkspaceView: React.FC = () => {
     selectPrd(target ?? null, 'overview');
   };
 
-  const handleOpenSwitchModal = () => {
-    setIsSwitchModalOpen(true);
-    void searchDirectory();
-  };
-
   return (
     <div className="ads-global-shell">
       <GlobalAppBar
@@ -1120,7 +1056,7 @@ export const GlobalWorkspaceView: React.FC = () => {
         isCheckingHealth={isCheckingHealth}
         onSelectView={setView}
         onRefreshHealthCheck={() => void refreshHealthCheck()}
-        onOpenSwitchModal={handleOpenSwitchModal}
+        onBackToWorkspaces={() => navigateToPrdTarget(null)}
       />
 
       {connectionState === 'error' && (
@@ -1190,8 +1126,11 @@ export const GlobalWorkspaceView: React.FC = () => {
               key={pageId}
               pageId={pageId}
               section={section}
+              isSidebarCollapsed={isSidebarCollapsed}
+              onToggleSidebarCollapse={() =>
+                setIsSidebarCollapsed((prev) => !prev)
+              }
               onChangeSection={setSection}
-              onRequestSwitchPrd={handleOpenSwitchModal}
               onRequestReturnHome={() => navigateToPrdTarget(null)}
               onOpenHelpCentre={() => setView('help')}
               onUnsavedDraftChange={setHasUnsavedDrafts}
@@ -1201,38 +1140,11 @@ export const GlobalWorkspaceView: React.FC = () => {
         )}
       </main>
 
-      <dialog
-        ref={switchDialogRef}
-        className="ads-dialog ads-dialog--large"
-        aria-label="Switch Confluence PRD"
-        onCancel={(event) => {
-          event.preventDefault();
-          setIsSwitchModalOpen(false);
-        }}
-      >
-        <div className="ads-dialog__switch-body">
-          <PrdSelectorPanel
-            mode="switch"
-            currentPageId={pageId}
-            isLoading={isLoadingDirectory}
-            recentPrds={recentPrds}
-            accessiblePages={accessiblePages}
-            spaces={spaces}
-            resolvedDirectPage={resolvedDirectPage}
-            directLookupError={directLookupError}
-            error={directoryError}
-            onSearch={(params) => void searchDirectory(params)}
-            onSelectPage={(nextId) => navigateToPrdTarget(nextId)}
-            onCancel={() => setIsSwitchModalOpen(false)}
-          />
-        </div>
-      </dialog>
-
       <AdsConfirmDialog
         isOpen={pendingPrdNavigation !== undefined}
         title="Unsaved Engineering Specification Edits"
         description="You have an open edit or clarification draft in the current PRD. Switching PRDs now will discard those unsaved draft fields."
-        confirmLabel="Discard Draft & Switch PRD"
+        confirmLabel="Discard Draft & Leave PRD"
         confirmAppearance="warning"
         cancelLabel="Keep Editing"
         onConfirm={handleConfirmDiscardAndNavigate}

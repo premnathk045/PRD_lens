@@ -749,6 +749,7 @@ test('Phase 8 UI panels, Overview Step 7, Launcher Jira row, and theme/responsiv
   assert.ok(impactMarkup.includes('Current Jira Content'));
   assert.ok(impactMarkup.includes('Proposed Update'));
   assert.ok(impactMarkup.includes('Synchronization History'));
+  assert.ok(impactMarkup.includes('ads-ov-activity'));
 
   const overviewMarkup = renderToStaticMarkup(
     React.createElement(WorkspaceOverviewSection, {

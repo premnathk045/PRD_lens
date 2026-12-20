@@ -13,6 +13,7 @@ import {
   AdsConfirmDialog,
   AdsDisclosure,
   AdsEmptyState,
+  AdsIcon,
   AdsLozenge,
   AdsSectionMessage,
   AdsSectionSkeleton,
@@ -337,7 +338,7 @@ export const JiraChangeImpactPanel: React.FC<JiraChangeImpactPanelProps> = ({
                               appearance={
                                 proposal.reviewStatus === 'approved'
                                   ? 'primary'
-                                  : 'default'
+                                  : 'subtle'
                               }
                               spacing="compact"
                               disabled={
@@ -549,13 +550,15 @@ function renderSyncHistory(
   if (syncHistory.length === 0) {
     return null;
   }
+  const items = syncHistory.slice(0, 20);
   return (
     <div className="ads-surface ads-stack-md">
       <h4 className="ads-subsection-title">
         Synchronization History ({syncHistory.length})
       </h4>
-      <ul className="ads-jira-sync-history">
-        {syncHistory.slice(0, 20).map((record) => {
+      <ul className="ads-ov-activity">
+        {items.map((record, idx) => {
+          const isLast = idx === items.length - 1;
           const resultAppearance: AdsLozengeAppearance =
             record.appliedResult === 'applied'
               ? 'success'
@@ -563,9 +566,15 @@ function renderSyncHistory(
                 ? 'default'
                 : 'removed';
           return (
-            <li key={record.syncRecordId} className="ads-jira-sync-row">
-              <div className="ads-jira-sync-row__top">
-                <div className="ads-inline-meta">
+            <li key={record.syncRecordId} className="ads-ov-activity__item">
+              <div className="ads-ov-activity__rail" aria-hidden="true">
+                <span className="ads-ov-activity__icon">
+                  <AdsIcon name="history" size="small" />
+                </span>
+                {!isLast && <span className="ads-ov-activity__line" />}
+              </div>
+              <div className="ads-ov-activity__body">
+                <span className="ads-ov-activity__label ads-inline-meta">
                   {record.jiraIssueUrl && onOpenExternalUrl ? (
                     <button
                       type="button"
@@ -580,21 +589,24 @@ function renderSyncHistory(
                   <AdsLozenge appearance={resultAppearance}>
                     {record.appliedResult.toUpperCase()}
                   </AdsLozenge>
-                  <AdsLozenge appearance="default">
-                    {`Decision: ${record.userApprovalStatus}`}
-                  </AdsLozenge>
-                </div>
-                <time className="ads-text-subtle" dateTime={record.timestamp}>
+                  <span className="ads-text-subtlest">
+                    Decision: {record.userApprovalStatus}
+                  </span>
+                </span>
+                <span className="ads-ov-activity__detail">
+                  {record.previousSnapshot.summary} →{' '}
+                  {record.proposedChanges.summary}
+                </span>
+                {record.failureDetails && (
+                  <span className="ads-text-danger">{record.failureDetails}</span>
+                )}
+                <time
+                  className="ads-ov-activity__time"
+                  dateTime={record.timestamp}
+                >
                   {formatTimestamp(record.timestamp)}
                 </time>
               </div>
-              <p className="ads-text-subtle">
-                <strong>Summary:</strong> {record.previousSnapshot.summary} →{' '}
-                {record.proposedChanges.summary}
-              </p>
-              {record.failureDetails && (
-                <p className="ads-text-danger">{record.failureDetails}</p>
-              )}
             </li>
           );
         })}

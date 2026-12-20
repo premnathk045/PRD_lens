@@ -104,6 +104,10 @@ export const TeamLensItemCard: React.FC<TeamLensItemCardProps> = ({
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [showOriginalDiff, setShowOriginalDiff] = useState(false);
+  const [showEvidence, setShowEvidence] = useState(false);
+  const [pendingDecision, setPendingDecision] = useState<
+    RecommendationDecisionStatus | null
+  >(null);
   const [draftTitle, setDraftTitle] = useState(item.title);
   const [draftDescription, setDraftDescription] = useState(item.description);
   const [draftRationale, setDraftRationale] = useState(item.rationale ?? '');
@@ -187,6 +191,7 @@ export const TeamLensItemCard: React.FC<TeamLensItemCardProps> = ({
       note: decisionNote || undefined,
     });
     if (ok) {
+      setPendingDecision(null);
       onNotify?.({
         appearance: 'success',
         title:
@@ -218,7 +223,7 @@ export const TeamLensItemCard: React.FC<TeamLensItemCardProps> = ({
 
   return (
     <article
-      className="ads-spec-card"
+      className={`ads-spec-card ads-spec-card--${item.evidenceClassification} ads-tl-item`}
       aria-labelledby={`item-title-${item.id}`}
     >
       <div className="ads-spec-card__header">
@@ -280,102 +285,137 @@ export const TeamLensItemCard: React.FC<TeamLensItemCardProps> = ({
             </div>
           )}
 
-          {/* Traceability & Cross-Lens Links */}
-          {(item.relatedRequirementIds.length > 0 ||
-            item.relatedFindingIds.length > 0 ||
-            (item.relatedEngineeringItemIds &&
-              item.relatedEngineeringItemIds.length > 0)) && (
-            <div className="ads-trace-links">
-              {item.relatedRequirementIds.length > 0 && (
-                <span className="ads-trace-links__group">
-                  <span className="ads-trace-links__label">Requirements:</span>
-                  {item.relatedRequirementIds.map((reqId) => (
-                    <button
-                      key={reqId}
-                      type="button"
-                      className="ads-link-chip"
-                      onClick={() => onNavigateToRequirement(reqId)}
-                    >
-                      {reqId}
-                    </button>
-                  ))}
-                </span>
-              )}
-              {item.relatedFindingIds.length > 0 && (
-                <span className="ads-trace-links__group">
-                  <span className="ads-trace-links__label">Findings:</span>
-                  {item.relatedFindingIds.map((fid) => (
-                    <button
-                      key={fid}
-                      type="button"
-                      className="ads-link-chip"
-                      onClick={() => onNavigateToFinding(fid)}
-                    >
-                      {fid}
-                    </button>
-                  ))}
-                </span>
-              )}
-              {item.relatedEngineeringItemIds &&
-                item.relatedEngineeringItemIds.length > 0 && (
-                  <span className="ads-trace-links__group">
-                    <span className="ads-trace-links__label">
-                      Engineering:
-                    </span>
-                    {item.relatedEngineeringItemIds.map((engId) =>
-                      onSwitchToEngineering ? (
-                        <button
-                          key={engId}
-                          type="button"
-                          className="ads-link-chip"
-                          onClick={onSwitchToEngineering}
-                        >
-                          {engId}
-                        </button>
-                      ) : (
-                        <code key={engId}>{engId}</code>
-                      ),
-                    )}
-                  </span>
-                )}
+          {decisionRecord?.note && (
+            <div className="ads-decision-note">
+              <p>
+                <strong>Decision note:</strong> {decisionRecord.note}
+              </p>
             </div>
           )}
 
-          {/* Source Evidence Quotes */}
-          {item.sourceEvidence.length > 0 && (
+          {/* Traceability & Cross-Lens Links + Collapsible Evidence Toggle */}
+          {(item.relatedRequirementIds.length > 0 ||
+            item.relatedFindingIds.length > 0 ||
+            (item.relatedEngineeringItemIds &&
+              item.relatedEngineeringItemIds.length > 0) ||
+            item.sourceEvidence.length > 0 ||
+            editRecord) && (
+            <div className="ads-spec-card__traceability">
+              <div className="ads-trace-links">
+                {item.relatedRequirementIds.length > 0 && (
+                  <span className="ads-trace-links__group">
+                    <span className="ads-trace-links__label">Requirements:</span>
+                    {item.relatedRequirementIds.map((reqId) => (
+                      <button
+                        key={reqId}
+                        type="button"
+                        className="ads-ref-chip"
+                        onClick={() => onNavigateToRequirement(reqId)}
+                      >
+                        {reqId} ↗
+                      </button>
+                    ))}
+                  </span>
+                )}
+                {item.relatedFindingIds.length > 0 && (
+                  <span className="ads-trace-links__group">
+                    <span className="ads-trace-links__label">Findings:</span>
+                    {item.relatedFindingIds.map((fid) => (
+                      <button
+                        key={fid}
+                        type="button"
+                        className="ads-ref-chip ads-ref-chip--finding"
+                        onClick={() => onNavigateToFinding(fid)}
+                      >
+                        {fid} ↗
+                      </button>
+                    ))}
+                  </span>
+                )}
+                {item.relatedEngineeringItemIds &&
+                  item.relatedEngineeringItemIds.length > 0 && (
+                    <span className="ads-trace-links__group">
+                      <span className="ads-trace-links__label">
+                        Engineering:
+                      </span>
+                      {item.relatedEngineeringItemIds.map((engId) =>
+                        onSwitchToEngineering ? (
+                          <button
+                            key={engId}
+                            type="button"
+                            className="ads-link-chip"
+                            onClick={onSwitchToEngineering}
+                          >
+                            {engId}
+                          </button>
+                        ) : (
+                          <code key={engId}>{engId}</code>
+                        ),
+                      )}
+                    </span>
+                  )}
+              </div>
+
+              <div className="ads-spec-card__utility">
+                {item.sourceEvidence.length > 0 && (
+                  <AdsButton
+                    appearance="subtle"
+                    spacing="compact"
+                    iconBefore={showEvidence ? 'chevron-down' : 'chevron-right'}
+                    aria-expanded={showEvidence}
+                    onClick={() => setShowEvidence((p) => !p)}
+                  >
+                    {showEvidence
+                      ? 'Hide evidence'
+                      : `Source evidence (${item.sourceEvidence.length})`}
+                  </AdsButton>
+                )}
+                {editRecord && (
+                  <AdsButton
+                    appearance="subtle"
+                    spacing="compact"
+                    onClick={() => setShowOriginalDiff((p) => !p)}
+                  >
+                    {showOriginalDiff
+                      ? 'Hide original AI'
+                      : 'Compare original AI'}
+                  </AdsButton>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Collapsible Source Evidence Quotes */}
+          {showEvidence && item.sourceEvidence.length > 0 && (
             <div className="ads-evidence-quotes">
               {item.sourceEvidence.map((ev, idx) => (
-                <blockquote key={idx} className="ads-quote-block">
-                  &ldquo;{ev.quote}&rdquo;
-                  {ev.section && (
-                    <footer className="ads-text-subtle">— {ev.section}</footer>
-                  )}
-                </blockquote>
+                <div key={idx} className="ads-evidence-box">
+                  <div className="ads-evidence-box__meta">
+                    <span className="ads-evidence-box__label">Source quote</span>
+                    {ev.section && (
+                      <span className="ads-evidence-box__section">
+                        Section: <code>{ev.section}</code>
+                      </span>
+                    )}
+                  </div>
+                  <blockquote className="ads-evidence-box__quote">
+                    &ldquo;{ev.quote}&rdquo;
+                  </blockquote>
+                </div>
               ))}
             </div>
           )}
 
-          {editRecord && (
-            <div className="ads-inline-meta">
-              <AdsButton
-                appearance="subtle"
-                spacing="compact"
-                onClick={() => setShowOriginalDiff((p) => !p)}
-              >
-                {showOriginalDiff ? 'Hide Original AI Text' : 'Compare Original AI'}
-              </AdsButton>
-            </div>
-          )}
-
           {showOriginalDiff && editRecord && (
-            <AdsSectionMessage appearance="information" title="Original AI Baseline">
+            <div className="ads-baseline-compare">
+              <strong>Original AI Baseline (Preserved)</strong>
               <p>
-                <strong>Title:</strong> {editRecord.originalTitle}
+                <em>Title:</em> {editRecord.originalTitle}
               </p>
               <p>
-                <strong>Description:</strong> {editRecord.originalDescription}
+                <em>Description:</em> {editRecord.originalDescription}
               </p>
-            </AdsSectionMessage>
+            </div>
           )}
         </div>
       ) : (
@@ -451,10 +491,11 @@ export const TeamLensItemCard: React.FC<TeamLensItemCardProps> = ({
       )}
 
       {!isReadOnly && !isEditing && (
-        <div className="ads-spec-card__actions">
+        <div className="ads-spec-card__actions ads-tl-item__actions">
           <AdsButton
             appearance="subtle"
             spacing="compact"
+            iconBefore="edit"
             onClick={() => setIsEditing(true)}
             disabled={isSavingMutation}
           >
@@ -462,94 +503,66 @@ export const TeamLensItemCard: React.FC<TeamLensItemCardProps> = ({
           </AdsButton>
 
           {isRecommendationEligible && (
-            <div className="ads-decision-controls">
-              <label htmlFor={noteInputId} className="ads-sr-only">
-                Recommendation decision note
-              </label>
-              <input
-                id={noteInputId}
-                className="ads-input ads-input--compact"
-                placeholder="Optional note..."
-                value={decisionNote}
-                onChange={(e) => setDecisionNote(e.target.value)}
-                maxLength={1000}
-              />
+            <div className="ads-tl-item__decision-btns">
               <AdsButton
-                appearance={
-                  decisionRecord?.status === 'accepted' ? 'primary' : 'default'
-                }
+                appearance="subtle"
                 spacing="compact"
+                isSelected={
+                  pendingDecision === 'accepted' ||
+                  decisionRecord?.status === 'accepted'
+                }
                 disabled={isSavingMutation}
-                onClick={() => void handleDecision('accepted')}
+                onClick={() => {
+                  setPendingDecision((prev) =>
+                    prev === 'accepted' ? null : 'accepted',
+                  );
+                  setDecisionNote(decisionRecord?.note ?? '');
+                }}
               >
-                Accept
+                {decisionRecord?.status === 'accepted' ? 'Accepted ✓' : 'Accept'}
               </AdsButton>
               <AdsButton
-                appearance={
-                  decisionRecord?.status === 'rejected' ? 'danger' : 'default'
-                }
+                appearance="subtle"
                 spacing="compact"
+                isSelected={
+                  pendingDecision === 'rejected' ||
+                  decisionRecord?.status === 'rejected'
+                }
                 disabled={isSavingMutation}
-                onClick={() => void handleDecision('rejected')}
+                onClick={() => {
+                  setPendingDecision((prev) =>
+                    prev === 'rejected' ? null : 'rejected',
+                  );
+                  setDecisionNote(decisionRecord?.note ?? '');
+                }}
               >
-                Dismiss
+                {decisionRecord?.status === 'rejected' ? 'Dismissed ✕' : 'Dismiss'}
               </AdsButton>
               {decisionRecord && decisionRecord.status !== 'pending' && (
                 <AdsButton
-                  appearance="subtle"
+                  appearance="link"
                   spacing="compact"
                   disabled={isSavingMutation}
                   onClick={() => void handleDecision('pending')}
                 >
-                  Reset
+                  Clear
                 </AdsButton>
               )}
             </div>
           )}
 
           {isOpenQuestion && onResolveOpenQuestion && (
-            <div className="ads-decision-controls">
+            <div className="ads-tl-item__decision-btns">
               {!isResolvedQuestion ? (
-                showResolveInput ? (
-                  <>
-                    <label htmlFor={resolveNoteInputId} className="ads-sr-only">
-                      Resolution note
-                    </label>
-                    <input
-                      id={resolveNoteInputId}
-                      className="ads-input ads-input--compact"
-                      placeholder="Enter answer or resolution note..."
-                      value={resolveNoteDraft}
-                      onChange={(e) => setResolveNoteDraft(e.target.value)}
-                      maxLength={2000}
-                    />
-                    <AdsButton
-                      appearance="primary"
-                      spacing="compact"
-                      disabled={isSavingMutation}
-                      onClick={() => void handleResolveToggle(true)}
-                    >
-                      Save Resolution
-                    </AdsButton>
-                    <AdsButton
-                      appearance="subtle"
-                      spacing="compact"
-                      disabled={isSavingMutation}
-                      onClick={() => setShowResolveInput(false)}
-                    >
-                      Cancel
-                    </AdsButton>
-                  </>
-                ) : (
-                  <AdsButton
-                    appearance="default"
-                    spacing="compact"
-                    disabled={isSavingMutation}
-                    onClick={() => setShowResolveInput(true)}
-                  >
-                    Mark Resolved
-                  </AdsButton>
-                )
+                <AdsButton
+                  appearance="subtle"
+                  spacing="compact"
+                  isSelected={showResolveInput}
+                  disabled={isSavingMutation}
+                  onClick={() => setShowResolveInput((prev) => !prev)}
+                >
+                  Mark resolved
+                </AdsButton>
               ) : (
                 <AdsButton
                   appearance="subtle"
@@ -557,13 +570,98 @@ export const TeamLensItemCard: React.FC<TeamLensItemCardProps> = ({
                   disabled={isSavingMutation}
                   onClick={() => void handleResolveToggle(false)}
                 >
-                  Reopen Question
+                  Reopen question
                 </AdsButton>
               )}
             </div>
           )}
         </div>
       )}
+
+      {!isReadOnly && !isEditing && pendingDecision && isRecommendationEligible && (
+        <div className="ads-inline-form">
+          <div className="ads-field">
+            <label htmlFor={noteInputId} className="ads-field__label">
+              {pendingDecision === 'accepted'
+                ? 'Optional acceptance note'
+                : 'Optional dismissal reason'}
+            </label>
+            <input
+              id={noteInputId}
+              className="ads-input"
+              placeholder={
+                pendingDecision === 'accepted'
+                  ? 'e.g., Approved in design/QA review'
+                  : 'e.g., Defer to Phase 2'
+              }
+              value={decisionNote}
+              onChange={(e) => setDecisionNote(e.target.value)}
+              maxLength={1000}
+            />
+          </div>
+          <div className="ads-button-row">
+            <AdsButton
+              appearance="primary"
+              spacing="compact"
+              isLoading={isSavingMutation}
+              onClick={() => void handleDecision(pendingDecision)}
+            >
+              {pendingDecision === 'accepted'
+                ? 'Confirm Accept'
+                : 'Confirm Dismiss'}
+            </AdsButton>
+            <AdsButton
+              appearance="subtle"
+              spacing="compact"
+              disabled={isSavingMutation}
+              onClick={() => setPendingDecision(null)}
+            >
+              Cancel
+            </AdsButton>
+          </div>
+        </div>
+      )}
+
+      {!isReadOnly &&
+        !isEditing &&
+        isOpenQuestion &&
+        onResolveOpenQuestion &&
+        !isResolvedQuestion &&
+        showResolveInput && (
+          <div className="ads-inline-form">
+            <div className="ads-field">
+              <label htmlFor={resolveNoteInputId} className="ads-field__label">
+                Answer or resolution note
+              </label>
+              <input
+                id={resolveNoteInputId}
+                className="ads-input"
+                placeholder="Enter answer or resolution note..."
+                value={resolveNoteDraft}
+                onChange={(e) => setResolveNoteDraft(e.target.value)}
+                maxLength={2000}
+              />
+            </div>
+            <div className="ads-button-row">
+              <AdsButton
+                appearance="primary"
+                spacing="compact"
+                isLoading={isSavingMutation}
+                onClick={() => void handleResolveToggle(true)}
+              >
+                Save Resolution
+              </AdsButton>
+              <AdsButton
+                appearance="subtle"
+                spacing="compact"
+                disabled={isSavingMutation}
+                onClick={() => setShowResolveInput(false)}
+              >
+                Cancel
+              </AdsButton>
+            </div>
+          </div>
+        )}
     </article>
   );
 };

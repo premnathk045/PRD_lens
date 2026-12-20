@@ -20,7 +20,26 @@ export interface GlobalAppBarProps {
   isCheckingHealth?: boolean;
   onSelectView: (view: AppViewId) => void;
   onRefreshHealthCheck?: () => void;
-  onOpenSwitchModal?: () => void;
+  onBackToWorkspaces?: () => void;
+}
+
+function getConnectionLabel(
+  connectionState: BridgeConnectionState,
+  isCheckingHealth: boolean,
+): string {
+  if (isCheckingHealth) {
+    return 'Checking...';
+  }
+  switch (connectionState) {
+    case 'connected':
+      return 'Connected';
+    case 'loading':
+      return 'Connecting...';
+    case 'standalone':
+      return 'Preview';
+    case 'error':
+      return 'Issue';
+  }
 }
 
 export const GlobalAppBar: React.FC<GlobalAppBarProps> = ({
@@ -31,8 +50,11 @@ export const GlobalAppBar: React.FC<GlobalAppBarProps> = ({
   isCheckingHealth = false,
   onSelectView,
   onRefreshHealthCheck,
-  onOpenSwitchModal,
+  onBackToWorkspaces,
 }) => {
+  const statusLabel = getConnectionLabel(connectionState, isCheckingHealth);
+  const canCheckHealth = Boolean(showHealthCheck && onRefreshHealthCheck);
+
   return (
     <header className="ads-app-bar">
       <div className="ads-app-bar__left">
@@ -64,41 +86,39 @@ export const GlobalAppBar: React.FC<GlobalAppBarProps> = ({
       </div>
 
       <div className="ads-app-bar__controls">
-        <span className="ads-connection-status">
-          <span
-            className={`ads-status-dot ads-status-dot--${connectionState}`}
-            aria-hidden="true"
-          />
-          <span>
-            {connectionState === 'connected'
-              ? 'Connected'
-              : connectionState === 'loading'
-                ? 'Connecting...'
-                : connectionState === 'standalone'
-                  ? 'Preview Mode'
-                  : 'Connection Issue'}
-          </span>
-        </span>
-
-        {showHealthCheck && onRefreshHealthCheck && (
-          <AdsButton
-            appearance="subtle"
-            spacing="compact"
+        {canCheckHealth ? (
+          <button
+            type="button"
+            className="ads-connection-status ads-connection-status--interactive"
             disabled={isCheckingHealth || connectionState === 'loading'}
-            isLoading={isCheckingHealth}
+            title="Check backend health"
+            aria-label={`${statusLabel} — check backend health`}
             onClick={onRefreshHealthCheck}
           >
-            {isCheckingHealth ? 'Checking...' : 'Check Health'}
-          </AdsButton>
+            <span
+              className={`ads-status-dot ads-status-dot--${connectionState}`}
+              aria-hidden="true"
+            />
+            <span>{statusLabel}</span>
+          </button>
+        ) : (
+          <span className="ads-connection-status">
+            <span
+              className={`ads-status-dot ads-status-dot--${connectionState}`}
+              aria-hidden="true"
+            />
+            <span>{statusLabel}</span>
+          </span>
         )}
 
-        {pageId && view === 'workspace' && onOpenSwitchModal && (
+        {pageId && view === 'workspace' && onBackToWorkspaces && (
           <AdsButton
             appearance="default"
             spacing="compact"
-            onClick={onOpenSwitchModal}
+            iconBefore="arrow-left"
+            onClick={onBackToWorkspaces}
           >
-            Switch PRD
+            Back
           </AdsButton>
         )}
       </div>

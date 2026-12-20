@@ -430,23 +430,106 @@ export const JiraDeliverySection: React.FC<JiraDeliverySectionProps> = ({
     if (!perms) {
       return null;
     }
+    const items = [
+      { key: 'browse', label: 'Browse projects', ok: perms.browseProjects, required: true },
+      { key: 'create', label: 'Create issues', ok: perms.createIssues, required: true },
+      { key: 'edit', label: 'Edit issues', ok: perms.editIssues, required: false },
+      { key: 'link', label: 'Link issues', ok: perms.linkIssues, required: false },
+    ];
     return (
-      <div className="ads-inline-meta" aria-label="Jira project permissions">
-        <AdsLozenge appearance={perms.browseProjects ? 'success' : 'removed'}>
-          {perms.browseProjects ? 'Browse projects: Yes' : 'Browse projects: No'}
-        </AdsLozenge>
-        <AdsLozenge appearance={perms.createIssues ? 'success' : 'removed'}>
-          {perms.createIssues ? 'Create issues: Yes' : 'Create issues: No'}
-        </AdsLozenge>
-        <AdsLozenge appearance={perms.editIssues ? 'success' : 'moved'}>
-          {perms.editIssues ? 'Edit issues: Yes' : 'Edit issues: No'}
-        </AdsLozenge>
-        <AdsLozenge appearance={perms.linkIssues ? 'success' : 'moved'}>
-          {perms.linkIssues ? 'Link issues: Yes' : 'Link issues: No'}
-        </AdsLozenge>
+      <div className="ads-jira2-perm-pills" aria-label="Jira project permissions">
+        {items.map((item) => {
+          const state = item.ok ? 'ok' : item.required ? 'error' : 'warn';
+          return (
+            <span
+              key={item.key}
+              className={`ads-jira2-perm-pill ads-jira2-perm-pill--${state}`}
+            >
+              <span className="ads-jira2-perm-dot" aria-hidden="true" />
+              <span>{item.label}</span>
+            </span>
+          );
+        })}
       </div>
     );
   };
+
+  const createdCount =
+    deliveryPlan?.validationSummary.createdCount ??
+    traceability?.summary.createdIssuesCount ??
+    0;
+  const lifecycleSteps: Array<{
+    num: number;
+    key: string;
+    label: string;
+    detail: string;
+    state: 'done' | 'active' | 'warning' | 'pending';
+    onClick: () => void;
+  }> = [
+    {
+      num: 1,
+      key: 'connect',
+      label: 'Connect',
+      detail: association ? association.projectKey : 'Choose project',
+      state: association ? 'done' : 'active',
+      onClick: handleOpenProjectPicker,
+    },
+    {
+      num: 2,
+      key: 'plan',
+      label: 'Plan',
+      detail: deliveryPlan
+        ? `${deliveryPlan.validationSummary.approvedCount}/${deliveryPlan.validationSummary.totalItems} approved`
+        : `${approvedSpecsCount}/3 lenses ready`,
+      state: deliveryPlan
+        ? deliveryPlan.validationSummary.approvedCount > 0
+          ? 'done'
+          : 'active'
+        : association
+          ? 'active'
+          : 'pending',
+      onClick: () => setActiveTab('delivery-plan'),
+    },
+    {
+      num: 3,
+      key: 'create',
+      label: 'Create',
+      detail:
+        createdCount > 0
+          ? `${createdCount} created`
+          : deliveryPlan
+            ? 'Ready to push'
+            : 'Pending plan',
+      state:
+        createdCount > 0
+          ? 'done'
+          : deliveryPlan && deliveryPlan.validationSummary.approvedCount > 0
+            ? 'active'
+            : 'pending',
+      onClick: () => setActiveTab('delivery-plan'),
+    },
+    {
+      num: 4,
+      key: 'sync',
+      label: 'Track & Sync',
+      detail:
+        hasSourceChanges && createdCount > 0
+          ? 'Review changes'
+          : createdCount > 0
+            ? 'In sync'
+            : 'After creation',
+      state:
+        hasSourceChanges && createdCount > 0
+          ? 'warning'
+          : createdCount > 0
+            ? 'done'
+            : 'pending',
+      onClick: () =>
+        setActiveTab(
+          hasSourceChanges && createdCount > 0 ? 'change-impact' : 'traceability',
+        ),
+    },
+  ];
 
   return (
     <section
@@ -549,62 +632,137 @@ export const JiraDeliverySection: React.FC<JiraDeliverySectionProps> = ({
             />
           )}
 
-          {/* Connection & Summary Strip */}
-          <div className="ads-overview-facts" aria-label="Jira delivery summary">
-            <div className="ads-overview-fact">
-              <span className="ads-overview-fact__label">Jira site</span>
-              <span className="ads-overview-fact__value">
+          {/* Horizontal 4-Step Jira Lifecycle Stepper */}
+          <ol className="ads-jira2-stepper" aria-label="Jira delivery lifecycle">
+            {lifecycleSteps.map((step, idx) => (
+              <li key={step.key} className="ads-jira2-step">
+                <button
+                  type="button"
+                  className={`ads-jira2-step__btn ads-jira2-step__btn--${step.state}`}
+                  onClick={step.onClick}
+                >
+                  <span
+                    className={`ads-jira2-step__node ads-jira2-step__node--${step.state}`}
+                    aria-hidden="true"
+                  >
+                    {step.state === 'done' ? (
+                      <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+                        <path
+                          d="M2.5 6.2L4.9 8.6L9.5 3.6"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    ) : step.state === 'warning' ? (
+                      '!'
+                    ) : (
+                      step.num
+                    )}
+                  </span>
+                  <span className="ads-jira2-step__text">
+                    <span className="ads-jira2-step__label">{step.label}</span>
+                    <span className="ads-jira2-step__detail">{step.detail}</span>
+                  </span>
+                </button>
+                {idx < lifecycleSteps.length - 1 && (
+                  <span
+                    className={`ads-jira2-step__connector ${
+                      step.state === 'done'
+                        ? 'ads-jira2-step__connector--done'
+                        : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                )}
+              </li>
+            ))}
+          </ol>
+
+          {/* 4 Focused Clickable KPI Stat Tiles */}
+          <div className="ads-ov-stats" aria-label="Jira delivery summary">
+            <button
+              type="button"
+              className="ads-ov-stat"
+              onClick={handleOpenProjectPicker}
+            >
+              <span className="ads-ov-stat__label">Connected project</span>
+              <span className="ads-ov-stat__value ads-ov-stat__value--text">
+                {association ? association.projectKey : 'None'}
+              </span>
+              <span className="ads-ov-stat__caption">
                 {site?.siteName ?? association?.siteName ?? 'Not detected'}
               </span>
-            </div>
-            <div className="ads-overview-fact">
-              <span className="ads-overview-fact__label">Connected project</span>
-              <span className="ads-overview-fact__value">
-                {association
-                  ? `${association.projectKey} (${association.projectName})`
-                  : 'None selected'}
+            </button>
+
+            <button
+              type="button"
+              className="ads-ov-stat"
+              onClick={() => onOpenTeamLenses?.()}
+            >
+              <span className="ads-ov-stat__label">Approved lenses</span>
+              <span className="ads-ov-stat__value">
+                {approvedSpecsCount}
+                <span className="ads-ov-stat__denom">/3</span>
               </span>
-            </div>
-            <div className="ads-overview-fact">
-              <span className="ads-overview-fact__label">Approved team specs</span>
-              <span className="ads-overview-fact__value">
-                {approvedSpecsCount}/3 approved
+              <span className="ads-ov-stat__caption">
+                {approvedSpecsCount === 3
+                  ? 'All lenses ready'
+                  : 'Inputs for delivery plan'}
               </span>
-            </div>
-            <div className="ads-overview-fact">
-              <span className="ads-overview-fact__label">Last verified</span>
-              <span className="ads-overview-fact__value">
-                {formatTimestamp(checkedAt ?? association?.lastVerifiedAt) ?? '—'}
+            </button>
+
+            <button
+              type="button"
+              className="ads-ov-stat"
+              onClick={() => setActiveTab('delivery-plan')}
+            >
+              <span className="ads-ov-stat__label">Delivery plan</span>
+              <span className="ads-ov-stat__value">
+                {deliveryPlan
+                  ? deliveryPlan.validationSummary.approvedCount
+                  : '—'}
+                {deliveryPlan && (
+                  <span className="ads-ov-stat__denom">
+                    /{deliveryPlan.validationSummary.totalItems}
+                  </span>
+                )}
               </span>
-            </div>
-            {deliveryPlan && (
-              <>
-                <div className="ads-overview-fact">
-                  <span className="ads-overview-fact__label">
-                    Delivery plan items
-                  </span>
-                  <span className="ads-overview-fact__value">
-                    {`${deliveryPlan.validationSummary.totalItems} proposed · ${deliveryPlan.validationSummary.approvedCount} approved`}
-                  </span>
-                </div>
-                <div className="ads-overview-fact">
-                  <span className="ads-overview-fact__label">Jira issues</span>
-                  <span className="ads-overview-fact__value">
-                    {`${deliveryPlan.validationSummary.createdCount} created${deliveryPlan.validationSummary.failedCount > 0 ? ` · ${deliveryPlan.validationSummary.failedCount} failed` : ''}`}
-                  </span>
-                </div>
-              </>
-            )}
-            {traceability?.lastStatusRefreshAt && (
-              <div className="ads-overview-fact">
-                <span className="ads-overview-fact__label">
-                  Jira status refresh
-                </span>
-                <span className="ads-overview-fact__value">
-                  {formatTimestamp(traceability.lastStatusRefreshAt)}
-                </span>
-              </div>
-            )}
+              <span className="ads-ov-stat__caption">
+                {deliveryPlan
+                  ? `${deliveryPlan.validationSummary.draftCount} draft remaining`
+                  : 'Not generated yet'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="ads-ov-stat"
+              onClick={() =>
+                setActiveTab(
+                  hasSourceChanges && createdCount > 0
+                    ? 'change-impact'
+                    : 'traceability',
+                )
+              }
+            >
+              <span className="ads-ov-stat__label">Jira issues</span>
+              <span className="ads-ov-stat__value">{createdCount}</span>
+              <span
+                className={`ads-ov-stat__caption ${
+                  hasSourceChanges && createdCount > 0
+                    ? 'ads-ov-stat__caption--warn'
+                    : ''
+                }`}
+              >
+                {hasSourceChanges && createdCount > 0
+                  ? 'Source changes detected'
+                  : traceability?.lastStatusRefreshAt
+                    ? `Refreshed ${formatTimestamp(traceability.lastStatusRefreshAt)}`
+                    : `Verified ${formatTimestamp(checkedAt ?? association?.lastVerifiedAt) ?? '—'}`}
+              </span>
+            </button>
           </div>
 
           {!isSelectingProject && (
@@ -724,7 +882,45 @@ export const JiraDeliverySection: React.FC<JiraDeliverySectionProps> = ({
                 </div>
               </div>
 
+              <div>
+                <h4 className="ads-subsection-title">User Permissions</h4>
+                {renderPermissionLozenges(permissions)}
+              </div>
+
+              <div>
+                <h4 className="ads-subsection-title">Issue Type Mappings</h4>
+                <div className="ads-jira-mapping-grid">
+                  {(['epic', 'story', 'task', 'subtask'] as const).map(
+                    (kind) => {
+                      const entry = association.issueTypeMappings[kind];
+                      const meta = WORK_ITEM_KIND_LABELS[kind];
+                      return (
+                        <div key={kind} className="ads-jira-mapping-card">
+                          <div className="ads-jira-mapping-card__head">
+                            <strong>{meta.title}</strong>
+                            <AdsLozenge
+                              appearance={entry.supported ? 'success' : 'moved'}
+                            >
+                              {entry.supported
+                                ? entry.issueTypeName ?? 'Mapped'
+                                : 'Unsupported'}
+                            </AdsLozenge>
+                          </div>
+                          <p className="ads-text-subtle">
+                            {entry.limitationReason ??
+                              `${meta.role} (${entry.suggestionSource.replace(/_/g, ' ')})`}
+                          </p>
+                        </div>
+                      );
+                    },
+                  )}
+                </div>
+              </div>
+
               <AdsMetadataStrip
+                collapsible={true}
+                summaryLabel="Project technical details"
+                defaultExpanded={false}
                 items={[
                   {
                     label: 'Site URL',
@@ -760,41 +956,6 @@ export const JiraDeliverySection: React.FC<JiraDeliverySectionProps> = ({
                     : []),
                 ]}
               />
-
-              <div>
-                <h4 className="ads-subsection-title">User Permissions</h4>
-                {renderPermissionLozenges(permissions)}
-              </div>
-
-              <div>
-                <h4 className="ads-subsection-title">Issue Type Mappings</h4>
-                <div className="ads-jira-mapping-grid">
-                  {(['epic', 'story', 'task', 'subtask'] as const).map(
-                    (kind) => {
-                      const entry = association.issueTypeMappings[kind];
-                      const meta = WORK_ITEM_KIND_LABELS[kind];
-                      return (
-                        <div key={kind} className="ads-jira-mapping-card">
-                          <div className="ads-jira-mapping-card__head">
-                            <strong>{meta.title}</strong>
-                            <AdsLozenge
-                              appearance={entry.supported ? 'success' : 'moved'}
-                            >
-                              {entry.supported
-                                ? entry.issueTypeName ?? 'Mapped'
-                                : 'Unsupported'}
-                            </AdsLozenge>
-                          </div>
-                          <p className="ads-text-subtle">
-                            {entry.limitationReason ??
-                              `${meta.role} (${entry.suggestionSource.replace(/_/g, ' ')})`}
-                          </p>
-                        </div>
-                      );
-                    },
-                  )}
-                </div>
-              </div>
 
               {accessibleSites.length > 0 && (
                 <AdsDisclosure title="Accessible Jira site & issue types">

@@ -491,4 +491,6 @@ test('DeliveryPlanReviewPanel renders hierarchical tree, counters, and detail in
   assert.ok(html.includes('DWI-001'));
   assert.ok(html.includes('Approve all valid items'));
   assert.ok(html.includes('AI Rationale'));
+  assert.ok(html.includes('aria-label="Delivery plan approval progress"'));
+  assert.ok(html.includes('ads-jira2-filter-bar'));
 });

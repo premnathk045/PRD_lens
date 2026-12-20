@@ -41,12 +41,16 @@ import {
   AdsMetadataStrip,
   AdsSectionMessage,
   AdsSectionSkeleton,
-  AdsTabs,
   type AdsLozengeAppearance,
-  type AdsTabItem,
 } from './ads';
 import { EngineeringPublishingPanel } from './EngineeringPublishingPanel';
 import { EngineeringSpecItemCard } from './EngineeringSpecItemCard';
+import {
+  LensClassificationLegend,
+  LensReadinessStrip,
+  LensSectionRail,
+  type LensSectionRailItem,
+} from './TeamLensWorkspaceChrome';
 
 interface EngineeringLensSectionProps {
   pageStatus: CurrentPageStatus;
@@ -122,14 +126,14 @@ type SpecViewerTab =
   | 'acceptance_criteria'
   | 'traceability';
 
-const VIEWER_TABS: ReadonlyArray<AdsTabItem<SpecViewerTab>> = [
+const VIEWER_TAB_DEFS: ReadonlyArray<{ id: SpecViewerTab; label: string }> = [
   { id: 'all', label: 'All Sections' },
   { id: 'overview', label: 'Overview' },
   { id: 'requirements', label: 'Requirements' },
   { id: 'architecture', label: 'Architecture' },
   { id: 'apis', label: 'APIs' },
   { id: 'data', label: 'Data' },
-  { id: 'security', label: 'Security' },
+  { id: 'security', label: 'Security & Perf' },
   { id: 'integrations', label: 'Integrations' },
   { id: 'risks_questions', label: 'Risks & Questions' },
   { id: 'acceptance_criteria', label: 'Acceptance Criteria' },
@@ -417,7 +421,6 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
   const [editingItemIds, setEditingItemIds] = useState<string[]>([]);
 
   const reviewNotesInputId = useId();
-  const classificationSelectId = useId();
   const execSummaryInputId = useId();
   const clrTitleId = useId();
   const clrQuestionId = useId();
@@ -642,6 +645,67 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
 
   const tokenSummary = formatTokenUsage(specification?.usage);
 
+  const {
+    classificationCounts,
+    totalSpecItems,
+    railItems,
+    totalRecommendations,
+    decidedRecommendations,
+  } = useMemo(() => {
+    const counts: Record<EngineeringEvidenceClassification, number> = {
+      confirmed_requirement: 0,
+      derived_requirement: 0,
+      recommended_approach: 0,
+      assumption: 0,
+      unresolved_question: 0,
+    };
+    const perTab: Partial<Record<SpecViewerTab, number>> = {};
+    let total = 0;
+    let recTotal = 0;
+    let recDecided = 0;
+
+    if (activeDoc && specification) {
+      for (const sectionKey of SECTION_ORDER_BY_TAB) {
+        const items = activeDoc[sectionKey] as EngineeringSpecItemBase[];
+        const tabKey = SECTION_CONFIG[sectionKey].tab;
+        perTab[tabKey] = (perTab[tabKey] ?? 0) + items.length;
+        total += items.length;
+        for (const item of items) {
+          counts[item.evidenceClassification] =
+            (counts[item.evidenceClassification] ?? 0) + 1;
+          if (item.evidenceClassification === 'recommended_approach') {
+            recTotal += 1;
+            const dec = decisionsByKey.get(`${sectionKey}::${item.id}`);
+            if (dec && dec.status !== 'pending') {
+              recDecided += 1;
+            }
+          }
+        }
+      }
+    }
+
+    const builtRail: LensSectionRailItem<SpecViewerTab>[] = VIEWER_TAB_DEFS.map(
+      (def) => ({
+        id: def.id,
+        label: def.label,
+        count:
+          def.id === 'all'
+            ? total
+            : def.id === 'overview' || def.id === 'traceability'
+              ? undefined
+              : perTab[def.id] ?? 0,
+      }),
+    );
+
+    return {
+      classificationCounts: counts,
+      totalSpecItems: total,
+      railItems: builtRail,
+      totalRecommendations: recTotal,
+      decidedRecommendations: recDecided,
+    };
+  }, [activeDoc, decisionsByKey, specification]);
+
   return (
     <div
       className="ads-eng-lens"
@@ -674,6 +738,18 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
         </div>
 
         <div className="ads-button-row">
+          {specification && (
+            <AdsButton
+              appearance="subtle"
+              spacing="compact"
+              iconBefore="code"
+              onClick={() => setShowRawJson((prev) => !prev)}
+              disabled={isGenerating}
+            >
+              {showRawJson ? 'Hide JSON' : 'Raw JSON'}
+            </AdsButton>
+          )}
+
           <AdsButton
             appearance="default"
             spacing="compact"
@@ -682,50 +758,25 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
             isLoading={isRefreshingPage}
             disabled={isGenerating || isRefreshingPage || pageStatus === 'loading'}
           >
-            {isRefreshingPage ? 'Refreshing PRD...' : 'Refresh Source PRD'}
+            {isRefreshingPage ? 'Refreshing...' : 'Refresh Source PRD'}
           </AdsButton>
 
           {specification ? (
-            <>
-              <AdsButton
-                appearance="subtle"
-                spacing="compact"
-                onClick={() => setAllExpanded(true)}
-              >
-                Expand All
-              </AdsButton>
-              <AdsButton
-                appearance="subtle"
-                spacing="compact"
-                onClick={() => setAllExpanded(false)}
-              >
-                Collapse All
-              </AdsButton>
-              <AdsButton
-                appearance="default"
-                spacing="compact"
-                iconBefore="code"
-                onClick={() => setShowRawJson((prev) => !prev)}
-                disabled={isGenerating}
-              >
-                {showRawJson ? 'Hide Raw JSON' : 'View Raw JSON'}
-              </AdsButton>
-              <AdsButton
-                appearance="primary"
-                spacing="compact"
-                iconBefore="sparkle"
-                isLoading={isGenerating}
-                onClick={() =>
-                  onGenerate({
-                    forceRegenerate: true,
-                    acknowledgeUnresolvedRisks: acknowledgeRisks,
-                  })
-                }
-                disabled={!canGenerate}
-              >
-                {isGenerating ? 'Generating...' : 'Regenerate Specification'}
-              </AdsButton>
-            </>
+            <AdsButton
+              appearance="primary"
+              spacing="compact"
+              iconBefore="sparkle"
+              isLoading={isGenerating}
+              onClick={() =>
+                onGenerate({
+                  forceRegenerate: true,
+                  acknowledgeUnresolvedRisks: acknowledgeRisks,
+                })
+              }
+              disabled={!canGenerate}
+            >
+              {isGenerating ? 'Generating...' : 'Regenerate'}
+            </AdsButton>
           ) : (
             <AdsButton
               appearance="primary"
@@ -748,43 +799,53 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
         </div>
       </div>
 
-      {/* Preconditions Overview */}
-      <div className="ads-preconditions">
-        <p className="ads-text-subtle">
-          Transforms the Master PRD, Phase 3 structured requirements, Phase 4
-          Requirements Intelligence findings, and engineering clarifications into
-          a traceable technical specification separating confirmed requirements
-          from recommendations, assumptions, and unresolved questions.
-        </p>
+      {/* Quiet Single-line Upstream Readiness Strip */}
+      <LensReadinessStrip
+        items={[
+          {
+            key: 'prd',
+            label: 'PRD',
+            detail: page ? `v${page.version.number}` : 'Unavailable',
+            state: page ? 'ready' : 'missing',
+          },
+          {
+            key: 'extraction',
+            label: 'Extraction',
+            detail: !hasExtraction
+              ? 'Missing'
+              : isExtractionStale
+                ? `Outdated (v${extractionAnalysis?.pageVersion})`
+                : `${extractionAnalysis?.extraction.requirements.length ?? 0} reqs`,
+            state: !hasExtraction
+              ? 'missing'
+              : isExtractionStale
+                ? 'warning'
+                : 'ready',
+          },
+          {
+            key: 'intelligence',
+            label: 'Intelligence',
+            detail: !hasIntelligence
+              ? 'Missing'
+              : isIntelligenceStale
+                ? 'Outdated'
+                : `${unresolvedIntelligenceCount} open (${unresolvedHighSeverityCount} high/crit)`,
+            state: !hasIntelligence
+              ? 'missing'
+              : isIntelligenceStale
+                ? 'warning'
+                : 'ready',
+          },
+        ]}
+      />
 
-        <dl className="ads-kv-grid">
-          <div>
-            <dt>Source PRD</dt>
-            <dd>
-              {page ? `${page.title} (v${page.version.number})` : 'Unavailable'}
-            </dd>
-          </div>
-          <div>
-            <dt>Phase 3 Extraction</dt>
-            <dd>
-              {!hasExtraction
-                ? 'Missing'
-                : isExtractionStale
-                  ? `Outdated (v${extractionAnalysis?.pageVersion} vs v${page?.version.number})`
-                  : `Ready · ${extractionAnalysis?.extraction.requirements.length ?? 0} requirements`}
-            </dd>
-          </div>
-          <div>
-            <dt>Phase 4 Intelligence</dt>
-            <dd>
-              {!hasIntelligence
-                ? 'Missing'
-                : isIntelligenceStale
-                  ? 'Outdated / Mismatched'
-                  : `Ready · ${unresolvedIntelligenceCount} unresolved (${unresolvedHighSeverityCount} high/critical)`}
-            </dd>
-          </div>
-        </dl>
+      {/* Conditional Precondition Warnings (only shown when blocked/stale/risk-ack needed) */}
+      {(!hasExtraction ||
+        isExtractionStale ||
+        !hasIntelligence ||
+        isIntelligenceStale ||
+        (preconditionsMet && requiresRiskAck)) && (
+        <div className="ads-tl-alerts">
 
         {!hasExtraction && (
           <AdsSectionMessage
@@ -844,8 +905,7 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
             <p>
               You may still generate or regenerate a draft Engineering
               Specification, provided you explicitly acknowledge that these
-              unresolved issues will be preserved as open engineering questions
-              and risks.
+              unresolved issues will remain open engineering questions and risks.
             </p>
             <label className="ads-checkbox-row">
               <input
@@ -861,7 +921,8 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
             </label>
           </AdsSectionMessage>
         )}
-      </div>
+        </div>
+      )}
 
       {isGenerating && (
         <>
@@ -977,121 +1038,45 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
             </AdsSectionMessage>
           )}
 
-          <AdsMetadataStrip
-            collapsible={true}
-            summaryLabel={`Specification Metadata (${specification.specificationId})`}
-            defaultExpanded={false}
-            items={[
-              {
-                label: 'Spec ID',
-                value: specification.specificationId,
-                isCode: true,
-              },
-              { label: 'Provider', value: specification.provider, isCode: true },
-              { label: 'Model', value: specification.model, isCode: true },
-              {
-                label: 'Source Version',
-                value: `v${specification.pageVersion}`,
-                isCode: true,
-              },
-              {
-                label: 'Extraction',
-                value: specification.extractionId,
-                isCode: true,
-              },
-              {
-                label: 'Intelligence',
-                value: specification.intelligenceAnalysisId,
-                isCode: true,
-              },
-              {
-                label: 'Schema',
-                value: `v${specification.schemaVersion}`,
-                isCode: true,
-              },
-              ...(formatTimestamp(specification.generatedAt)
-                ? [
-                  {
-                    label: 'Generated',
-                    value: formatTimestamp(specification.generatedAt),
-                  },
-                ]
-                : []),
-              ...(formatTimestamp(specification.lastUpdatedAt)
-                ? [
-                  {
-                    label: 'Last Updated',
-                    value: formatTimestamp(specification.lastUpdatedAt),
-                  },
-                ]
-                : []),
-              ...(reusedCached && !viewingHistoricalVersion
-                ? [{ label: 'Source', value: 'Saved Forge storage' }]
-                : []),
-              ...(tokenSummary ? [{ label: 'Tokens', value: tokenSummary }] : []),
-            ]}
-          />
-
-          {/* Human Review & Approval Governance Bar */}
-          <div className="ads-review-bar">
-            <div className="ads-review-bar__info">
-              <div className="ads-review-bar__title-row">
-                <strong>Specification Review Status</strong>
-                <AdsLozenge
-                  appearance={
-                    getReviewStatusPresentation(specification.review.status)
-                      .appearance
-                  }
-                  icon={
-                    getReviewStatusPresentation(specification.review.status)
-                      .icon
-                  }
-                >
-                  {
-                    getReviewStatusPresentation(specification.review.status)
-                      .label
-                  }
-                </AdsLozenge>
-                <span className="ads-text-subtle">
-                  {specification.itemEdits.length} edited item
-                  {specification.itemEdits.length === 1 ? '' : 's'} ·{' '}
-                  {specification.recommendationDecisions.length} recommendation
-                  decision
-                  {specification.recommendationDecisions.length === 1
-                    ? ''
-                    : 's'}{' '}
-                  · {specification.clarifications.length} clarification
-                  {specification.clarifications.length === 1 ? '' : 's'}
-                </span>
-              </div>
-              <p className="ads-text-subtle">
-                Original AI output is preserved separately from human edits.
-                Editing items or accepting recommendations never marks a
-                specification approved automatically.
-                {specification.review.approvedByAccountId &&
-                  ` Approved by ${specification.review.approvedByAccountId}.`}
-              </p>
+          {/* Compact Human Review & Approval Bar */}
+          <div className="ads-tl-review-bar">
+            <div className="ads-tl-review-bar__left">
+              <strong className="ads-tl-review-bar__label">Review</strong>
+              <AdsLozenge
+                appearance={
+                  getReviewStatusPresentation(specification.review.status)
+                    .appearance
+                }
+                icon={
+                  getReviewStatusPresentation(specification.review.status).icon
+                }
+              >
+                {
+                  getReviewStatusPresentation(specification.review.status)
+                    .label
+                }
+              </AdsLozenge>
+              <span className="ads-tl-review-bar__stats">
+                {specification.itemEdits.length} edits ·{' '}
+                {specification.recommendationDecisions.length} decisions ·{' '}
+                {specification.clarifications.length} clarifications
+              </span>
             </div>
 
             {!viewingHistoricalVersion && (
-              <div className="ads-review-bar__controls">
-                <div className="ads-field ads-review-bar__note-field">
-                  <label
-                    htmlFor={reviewNotesInputId}
-                    className="ads-sr-only"
-                  >
-                    Optional review note
-                  </label>
-                  <input
-                    id={reviewNotesInputId}
-                    type="text"
-                    className="ads-input"
-                    maxLength={500}
-                    placeholder="Optional review note..."
-                    value={reviewNotesDraft}
-                    onChange={(e) => setReviewNotesDraft(e.target.value)}
-                  />
-                </div>
+              <div className="ads-tl-review-bar__controls">
+                <label htmlFor={reviewNotesInputId} className="ads-sr-only">
+                  Optional review note
+                </label>
+                <input
+                  id={reviewNotesInputId}
+                  type="text"
+                  className="ads-input ads-tl-review-bar__input"
+                  maxLength={500}
+                  placeholder="Optional review note..."
+                  value={reviewNotesDraft}
+                  onChange={(e) => setReviewNotesDraft(e.target.value)}
+                />
                 <AdsButton
                   appearance="default"
                   spacing="compact"
@@ -1129,11 +1114,11 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
                 >
                   {specification.review.status === 'approved'
                     ? 'Approved ✓'
-                    : 'Approve Specification'}
+                    : 'Approve'}
                 </AdsButton>
                 {specification.review.status !== 'draft' && (
                   <AdsButton
-                    appearance="link"
+                    appearance="subtle"
                     spacing="compact"
                     disabled={isSavingMutation}
                     onClick={() =>
@@ -1150,51 +1135,12 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
                       })
                     }
                   >
-                    Return to Draft
+                    Draft
                   </AdsButton>
                 )}
               </div>
             )}
           </div>
-
-          {/* Confluence Publishing Panel */}
-          <AdsDisclosure
-            title="Confluence Publishing"
-            badge={
-              publicationStatus === 'published'
-                ? 'Published'
-                : publicationStatus === 'update_available'
-                  ? 'Update Available'
-                  : publicationStatus === 'failed'
-                    ? 'Failed'
-                    : eligibilityLabel(
-                      publicationEligibility?.eligible ?? false,
-                    )
-            }
-            defaultOpen={
-              specification.review.status === 'approved' ||
-              Boolean(publication?.publishedPageId)
-            }
-          >
-            <EngineeringPublishingPanel
-              page={page}
-              specification={specification}
-              viewingHistoricalVersion={viewingHistoricalVersion}
-              publication={publication}
-              effectiveStatus={publicationStatus}
-              eligibility={publicationEligibility}
-              isLoadingStatus={isLoadingPublication}
-              isPublishing={isPublishing}
-              lastSuccessAction={publicationSuccessAction}
-              recoveredFromConfluence={publicationRecoveredFromConfluence}
-              error={publicationError}
-              onPublishNew={onPublishNew}
-              onUpdatePublished={onUpdatePublished}
-              onRefreshStatus={onRefreshPublicationStatus}
-              onDismissError={onDismissPublicationError}
-              onOpenPublishedPage={onOpenPublishedPage}
-            />
-          </AdsDisclosure>
 
           {showRawJson && (
             <div className="ads-raw-panel">
@@ -1241,56 +1187,35 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
             </div>
           )}
 
-          {/* Specification Sub-Navigation */}
-          <div className="ads-viewer-toolbar">
-            <AdsTabs
-              tabs={VIEWER_TABS}
+          {/* Interactive Evidence Legend & Classification Filter */}
+          <LensClassificationLegend
+            selected={classificationFilter}
+            onSelect={setClassificationFilter}
+            counts={classificationCounts}
+            totalCount={totalSpecItems}
+            onExpandAll={() => setAllExpanded(true)}
+            onCollapseAll={() => setAllExpanded(false)}
+          />
+
+          {/* 2-Column Spec Workspace: Sticky Section Outline Rail + Content */}
+          <div className="ads-tl-workspace">
+            <LensSectionRail<SpecViewerTab>
+              items={railItems}
               selectedId={viewerTab}
               onSelect={setViewerTab}
               ariaLabel="Engineering Specification sections"
-              compact
-              className="ads-viewer-toolbar__tabs"
-            />
-          </div>
-
-          {/* Classification Filter */}
-          <div className="ads-viewer-toolbar__filter">
-            <label
-              htmlFor={classificationSelectId}
-              className="ads-field__label"
-            >
-              Classification
-            </label>
-            <AdsHelpHint
-              topic="derived-requirements"
-              onOpenHelpCentre={onOpenHelpCentre}
-            />
-            <select
-              id={classificationSelectId}
-              className="ads-select"
-              value={classificationFilter}
-              onChange={(e) =>
-                setClassificationFilter(
-                  e.target.value as
-                  | 'all'
-                  | EngineeringEvidenceClassification,
-                )
+              progress={
+                totalRecommendations > 0
+                  ? {
+                      completed: decidedRecommendations,
+                      total: totalRecommendations,
+                      label: 'recs decided',
+                    }
+                  : null
               }
-            >
-              <option value="all">All Classifications</option>
-              <option value="confirmed_requirement">
-                Confirmed Requirement
-              </option>
-              <option value="derived_requirement">Derived Requirement</option>
-              <option value="recommended_approach">
-                Recommended Approach
-              </option>
-              <option value="assumption">Assumption</option>
-              <option value="unresolved_question">Unresolved Question</option>
-            </select>
-          </div>
+            />
 
-          <div className="ads-disclosure-stack">
+          <div className="ads-disclosure-stack ads-tl-canvas">
             {/* Overview Block */}
             {(viewerTab === 'all' || viewerTab === 'overview') && (
               <details
@@ -1998,58 +1923,153 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
               </details>
             )}
           </div>
+          </div>
 
-          {/* Version History */}
-          {history.length > 0 && (
+          {/* Quiet Footer Governance & Metadata Accordions */}
+          <div className="ads-tl-footer">
             <AdsDisclosure
-              title={`Engineering Specification History (${history.length} saved ${history.length === 1 ? 'version' : 'versions'
-                })`}
+              title="Confluence Publishing"
+              badge={
+                publicationStatus === 'published'
+                  ? 'Published'
+                  : publicationStatus === 'update_available'
+                    ? 'Update Available'
+                    : publicationStatus === 'failed'
+                      ? 'Failed'
+                      : eligibilityLabel(
+                          publicationEligibility?.eligible ?? false,
+                        )
+              }
+              defaultOpen={false}
             >
-              <div className="ads-history-list">
-                {history.map((entry) => {
-                  const isCurrentViewed =
-                    entry.specificationId === specification.specificationId;
-                  const histMeta = getReviewStatusPresentation(
-                    entry.reviewStatus,
-                  );
-                  return (
-                    <div
-                      key={entry.specificationId}
-                      className="ads-history-row"
-                    >
-                      <div className="ads-history-row__meta">
-                        <code>{entry.specificationId}</code>
-                        <AdsLozenge appearance="default">
-                          v{entry.pageVersion}
-                        </AdsLozenge>
-                        <AdsLozenge
-                          appearance={histMeta.appearance}
-                          icon={histMeta.icon}
-                        >
-                          {histMeta.label}
-                        </AdsLozenge>
-                        <span>{formatTimestamp(entry.lastUpdatedAt)}</span>
-                        <span className="ads-text-subtle">
-                          {entry.editCount} edits ·{' '}
-                          {entry.acceptedRecommendationsCount} accepted ·{' '}
-                          {entry.rejectedRecommendationsCount} rejected ·{' '}
-                          {entry.clarificationsCount} clarifications
-                        </span>
-                      </div>
-                      <AdsButton
-                        appearance={isCurrentViewed ? 'subtle' : 'link'}
-                        spacing="compact"
-                        disabled={isCurrentViewed}
-                        onClick={() => onViewVersion(entry.specificationId)}
-                      >
-                        {isCurrentViewed ? 'Viewing' : 'View Snapshot'}
-                      </AdsButton>
-                    </div>
-                  );
-                })}
-              </div>
+              <EngineeringPublishingPanel
+                page={page}
+                specification={specification}
+                viewingHistoricalVersion={viewingHistoricalVersion}
+                publication={publication}
+                effectiveStatus={publicationStatus}
+                eligibility={publicationEligibility}
+                isLoadingStatus={isLoadingPublication}
+                isPublishing={isPublishing}
+                lastSuccessAction={publicationSuccessAction}
+                recoveredFromConfluence={publicationRecoveredFromConfluence}
+                error={publicationError}
+                onPublishNew={onPublishNew}
+                onUpdatePublished={onUpdatePublished}
+                onRefreshStatus={onRefreshPublicationStatus}
+                onDismissError={onDismissPublicationError}
+                onOpenPublishedPage={onOpenPublishedPage}
+              />
             </AdsDisclosure>
-          )}
+
+            {/* Version History */}
+            {history.length > 0 && (
+              <AdsDisclosure
+                title={`Engineering Specification History (${history.length} saved ${history.length === 1 ? 'version' : 'versions'})`}
+              >
+                <div className="ads-history-list">
+                  {history.map((entry) => {
+                    const isCurrentViewed =
+                      entry.specificationId === specification.specificationId;
+                    const histMeta = getReviewStatusPresentation(
+                      entry.reviewStatus,
+                    );
+                    return (
+                      <div
+                        key={entry.specificationId}
+                        className="ads-history-row"
+                      >
+                        <div className="ads-history-row__meta">
+                          <code>{entry.specificationId}</code>
+                          <AdsLozenge appearance="default">
+                            v{entry.pageVersion}
+                          </AdsLozenge>
+                          <AdsLozenge
+                            appearance={histMeta.appearance}
+                            icon={histMeta.icon}
+                          >
+                            {histMeta.label}
+                          </AdsLozenge>
+                          <span>{formatTimestamp(entry.lastUpdatedAt)}</span>
+                          <span className="ads-text-subtle">
+                            {entry.editCount} edits ·{' '}
+                            {entry.acceptedRecommendationsCount} accepted ·{' '}
+                            {entry.rejectedRecommendationsCount} rejected ·{' '}
+                            {entry.clarificationsCount} clarifications
+                          </span>
+                        </div>
+                        <AdsButton
+                          appearance={isCurrentViewed ? 'subtle' : 'link'}
+                          spacing="compact"
+                          disabled={isCurrentViewed}
+                          onClick={() => onViewVersion(entry.specificationId)}
+                        >
+                          {isCurrentViewed ? 'Viewing' : 'View Snapshot'}
+                        </AdsButton>
+                      </div>
+                    );
+                  })}
+                </div>
+              </AdsDisclosure>
+            )}
+
+            <AdsMetadataStrip
+              collapsible={true}
+              summaryLabel={`Specification Metadata (${specification.specificationId})`}
+              defaultExpanded={false}
+              items={[
+                {
+                  label: 'Spec ID',
+                  value: specification.specificationId,
+                  isCode: true,
+                },
+                { label: 'Provider', value: specification.provider, isCode: true },
+                { label: 'Model', value: specification.model, isCode: true },
+                {
+                  label: 'Source Version',
+                  value: `v${specification.pageVersion}`,
+                  isCode: true,
+                },
+                {
+                  label: 'Extraction',
+                  value: specification.extractionId,
+                  isCode: true,
+                },
+                {
+                  label: 'Intelligence',
+                  value: specification.intelligenceAnalysisId,
+                  isCode: true,
+                },
+                {
+                  label: 'Schema',
+                  value: `v${specification.schemaVersion}`,
+                  isCode: true,
+                },
+                ...(formatTimestamp(specification.generatedAt)
+                  ? [
+                      {
+                        label: 'Generated',
+                        value: formatTimestamp(specification.generatedAt),
+                      },
+                    ]
+                  : []),
+                ...(formatTimestamp(specification.lastUpdatedAt)
+                  ? [
+                      {
+                        label: 'Last Updated',
+                        value: formatTimestamp(specification.lastUpdatedAt),
+                      },
+                    ]
+                  : []),
+                ...(reusedCached && !viewingHistoricalVersion
+                  ? [{ label: 'Source', value: 'Saved Forge storage' }]
+                  : []),
+                ...(tokenSummary
+                  ? [{ label: 'Tokens', value: tokenSummary }]
+                  : []),
+              ]}
+            />
+          </div>
         </div>
       )}
 

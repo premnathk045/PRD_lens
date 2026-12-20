@@ -15,23 +15,95 @@ const HOW_IT_WORKS_STEPS = [
   {
     stepNumber: 1,
     illustration: 'analyze-prd' as const,
+    illustrationTitle: 'Analyzing a Confluence PRD to extract structured requirements',
     title: 'Analyze your PRD',
-    description:
-      'Extract requirements and understand the product scope from a Confluence page.',
+    description: (
+      <p>
+        Extract and structure product requirements from a Confluence page.
+        Understand the product scope, users, features, acceptance criteria and
+        key requirements.
+      </p>
+    ),
   },
   {
     stepNumber: 2,
     illustration: 'find-gaps' as const,
+    illustrationTitle: 'Identifying gaps, ambiguities, and risks across requirements',
     title: 'Find gaps and risks',
-    description:
-      'Identify ambiguities, missing information, conflicting requirements and unresolved questions.',
+    description: (
+      <p>
+        Identify ambiguities, missing information, conflicting requirements,
+        incomplete acceptance criteria and unresolved questions. Review findings
+        with supporting evidence and recommendations.
+      </p>
+    ),
   },
   {
     stepNumber: 3,
-    illustration: 'engineering-spec' as const,
-    title: 'Create execution-ready specifications',
-    description:
-      'Generate structured engineering specifications with evidence and traceability, review and approve them, and publish them to Confluence.',
+    illustration: 'team-specs' as const,
+    illustrationTitle: 'Cross-functional teams collaborating on Engineering, Design and QA specifications',
+    title: 'Generate team specifications',
+    description: (
+      <>
+        <p>
+          Transform analyzed requirements into structured specifications for
+          different teams:
+        </p>
+        <ul className="ads-illus-block__list">
+          <li>
+            <strong>Engineering Lens</strong> — Technical requirements,
+            architecture considerations, implementation guidance and engineering
+            acceptance criteria.
+          </li>
+          <li>
+            <strong>Design Lens</strong> — UX/UI requirements, user flows,
+            interaction considerations, design states and accessibility
+            considerations.
+          </li>
+          <li>
+            <strong>QA Lens</strong> — Test scenarios, edge cases, validation
+            requirements, regression considerations and quality coverage.
+          </li>
+        </ul>
+        <p>
+          Each specification maintains traceability to the original requirements
+          and relevant intelligence findings.
+        </p>
+      </>
+    ),
+  },
+  {
+    stepNumber: 4,
+    illustration: 'publish-confluence' as const,
+    illustrationTitle: 'Reviewing, approving and publishing specifications to Confluence',
+    title: 'Review and publish',
+    description: (
+      <p>
+        Review, edit and approve generated specifications before publishing them
+        as structured child pages under the original Confluence PRD. Keep team
+        documentation connected to its source.
+      </p>
+    ),
+  },
+  {
+    stepNumber: 5,
+    illustration: 'jira-execution' as const,
+    illustrationTitle: 'Planning and tracking approved delivery items on a Jira board',
+    title: 'Plan and track Jira execution',
+    description: (
+      <>
+        <p>
+          Bring approved Engineering, Design and QA specifications together into
+          a unified delivery plan. Review and refine proposed Jira work items,
+          approve what should be created, and create traceable Jira issues in
+          your selected project.
+        </p>
+        <p>
+          Monitor requirement coverage and manually review potential changes and
+          their impact before approving Jira updates.
+        </p>
+      </>
+    ),
   },
 ] as const;
 
@@ -40,19 +112,37 @@ const BENEFITS = [
     icon: 'list' as const,
     title: 'Better requirement clarity before development',
     description:
-      'Structure product scope, personas, acceptance criteria, and categorized requirements with verbatim quotes from the source PRD.',
+      'Structure product scope, personas, acceptance criteria and categorized requirements with evidence taken directly from the source PRD.',
   },
   {
     icon: 'discovery' as const,
     title: 'Visibility into gaps, risks and dependencies',
     description:
-      'Surface missing details, ambiguities, conflicts, and unanswered stakeholder questions with severity and evidence before coding begins.',
+      'Surface missing details, ambiguities, conflicts and unanswered stakeholder questions before teams begin implementation.',
+  },
+  {
+    icon: 'overview' as const,
+    title: 'Team-specific specifications from one source of truth',
+    description:
+      'Generate dedicated Engineering, Design and QA specifications from the same analyzed PRD, helping teams work from a consistent understanding of product requirements.',
   },
   {
     icon: 'layers' as const,
-    title: 'Traceability between original requirements and generated specifications',
+    title: 'Traceability from requirements to execution',
     description:
-      'Keep every generated engineering specification item, recommendation decision, and clarification linked to its source requirements and findings.',
+      'Connect generated specification items and recommendations to their source requirements and findings. Carry that traceability forward into Jira work items to understand how requirements translate into delivery.',
+  },
+  {
+    icon: 'check-circle' as const,
+    title: 'Human-reviewed AI-generated outputs',
+    description:
+      'AI-generated content is designed for team review. Edit, validate and approve specifications and Jira delivery plans before publishing or creating work items.',
+  },
+  {
+    icon: 'external-link' as const,
+    title: 'Connected Confluence and Jira workflows',
+    description:
+      'Keep requirements and specifications in Confluence while turning approved delivery plans into actionable Jira work. Review potential changes manually rather than relying on automatic synchronization.',
   },
 ] as const;
 
@@ -81,13 +171,15 @@ export const WelcomePage: React.FC<WelcomePageProps> = ({
           </div>
 
           <h1 id="welcome-page-heading" className="ads-welcome-hero__title">
-            Turn product requirements into execution-ready plans.
+            Turn product requirements into coordinated, execution-ready plans.
           </h1>
 
           <p className="ads-welcome-hero__desc">
-            PRD Lenses analyzes Confluence product requirements, identifies gaps
-            and risks, and generates structured, traceable engineering
-            specifications ready for team review and publishing.
+            PRD Lenses transforms Confluence product requirements into
+            structured, team-specific specifications. Analyze requirements,
+            uncover gaps and risks, generate Engineering, Design and QA
+            specifications, and connect approved work to Jira — with evidence,
+            traceability and human review at every stage.
           </p>
 
           <div className="ads-button-row ads-welcome-hero__actions">
@@ -102,6 +194,13 @@ export const WelcomePage: React.FC<WelcomePageProps> = ({
               Learn how it works
             </AdsButton>
           </div>
+
+          <p className="ads-welcome-hero__tagline">
+            <em>
+              From a high-level product requirements document to cross-functional
+              execution.
+            </em>
+          </p>
         </div>
 
         <div className="ads-welcome-hero__media">
@@ -125,21 +224,22 @@ export const WelcomePage: React.FC<WelcomePageProps> = ({
             How it works
           </h2>
           <p className="ads-guide-section__subtitle">
-            Move from a live Confluence PRD to an approved, published
-            Engineering Specification in three connected stages.
+            Move from a live Confluence PRD to coordinated team specifications
+            and Jira execution through five connected stages.
           </p>
         </div>
 
-        <div className="ads-how-grid">
+        <div className="ads-workflow-guide-list">
           {HOW_IT_WORKS_STEPS.map((step) => (
             <IllustratedFeatureBlock
               key={step.stepNumber}
-              layout="vertical"
+              layout="horizontal"
               stepNumber={step.stepNumber}
-              eyebrow={`Step ${step.stepNumber}`}
+              eyebrow={`Stage ${step.stepNumber}`}
               illustration={step.illustration}
+              illustrationTitle={step.illustrationTitle}
               title={step.title}
-              description={<p>{step.description}</p>}
+              description={step.description}
             />
           ))}
         </div>
@@ -155,8 +255,8 @@ export const WelcomePage: React.FC<WelcomePageProps> = ({
             Why PRD Lenses?
           </h2>
           <p className="ads-guide-section__subtitle">
-            Built for product managers and engineering teams working inside
-            Confluence.
+            Built for product managers and cross-functional teams working inside
+            Confluence and Jira.
           </p>
         </div>
 
@@ -188,8 +288,13 @@ export const WelcomePage: React.FC<WelcomePageProps> = ({
               <p>
                 Enter your workspace to search accessible Confluence pages,
                 filter by space, or paste a Confluence page URL or numeric Page
-                ID. Recently analysed PRDs appear with live freshness and
-                publication status.
+                ID.
+              </p>
+              <p>
+                Recently analyzed PRDs appear with their analysis status,
+                freshness and publication information. Select a PRD to continue
+                working with its requirements, intelligence findings, team
+                specifications and Jira delivery plan.
               </p>
               <p>
                 You can also open PRD Lenses directly from any Confluence page

@@ -51,13 +51,17 @@ import {
   AdsMetadataStrip,
   AdsSectionMessage,
   AdsSectionSkeleton,
-  AdsTabs,
   type AdsLozengeAppearance,
-  type AdsTabItem,
 } from './ads';
 import { EngineeringPublishingPanel } from './EngineeringPublishingPanel';
 import { LensCrossReferencesPanel } from './LensCrossReferencesPanel';
 import { TeamLensItemCard } from './TeamLensItemCard';
+import {
+  LensClassificationLegend,
+  LensReadinessStrip,
+  LensSectionRail,
+  type LensSectionRailItem,
+} from './TeamLensWorkspaceChrome';
 
 export interface QaLensSectionProps {
   pageStatus: CurrentPageStatus;
@@ -132,14 +136,14 @@ type QaViewerTab =
   | 'regression_questions'
   | 'coverage';
 
-const VIEWER_TABS: ReadonlyArray<AdsTabItem<QaViewerTab>> = [
+const QA_TAB_DEFS: ReadonlyArray<{ id: QaViewerTab; label: string }> = [
   { id: 'all', label: 'All Sections' },
   { id: 'overview', label: 'QA Overview' },
   { id: 'acceptance', label: 'Acceptance Criteria' },
   { id: 'scenarios', label: 'Test Scenarios' },
   { id: 'edge_validation', label: 'Edge & Validation' },
   { id: 'non_functional', label: 'Non-Functional' },
-  { id: 'regression_questions', label: 'Regression & Questions' },
+  { id: 'regression_questions', label: 'Regression & Q' },
   { id: 'coverage', label: 'Coverage & Gaps' },
 ];
 
@@ -312,7 +316,6 @@ export const QaLensSection: React.FC<QaLensSectionProps> = ({
     useState<ClarificationApprovalStatus>('pending_approval');
   const [editingItemIds, setEditingItemIds] = useState<string[]>([]);
 
-  const classificationSelectId = useId();
   const reviewNotesInputId = useId();
   const clrTitleId = useId();
   const clrQuestionId = useId();
@@ -728,6 +731,56 @@ export const QaLensSection: React.FC<QaLensSectionProps> = ({
     }
   };
 
+  const qaMetrics = useMemo(() => {
+    const counts: Record<LensEvidenceClassification, number> = {
+      confirmed_requirement: 0,
+      derived_requirement: 0,
+      recommended_approach: 0,
+      assumption: 0,
+      unresolved_question: 0,
+    };
+    const perTab: Partial<Record<QaViewerTab, number>> = {};
+    let total = 0;
+    let totalQ = 0;
+    let resolvedQ = 0;
+
+    if (activeDoc) {
+      const keys = Object.keys(SECTION_META) as QaSpecSectionKey[];
+      for (const k of keys) {
+        const list = activeDoc[k] as Array<{
+          evidenceClassification: LensEvidenceClassification;
+          resolved?: boolean;
+        }>;
+        const tabKey = SECTION_META[k].tab;
+        perTab[tabKey] = (perTab[tabKey] ?? 0) + list.length;
+        total += list.length;
+        for (const item of list) {
+          counts[item.evidenceClassification] =
+            (counts[item.evidenceClassification] ?? 0) + 1;
+          if (k === 'openQaQuestions') {
+            totalQ += 1;
+            if (item.resolved) resolvedQ += 1;
+          }
+        }
+      }
+    }
+
+    const railItems: LensSectionRailItem<QaViewerTab>[] = QA_TAB_DEFS.map(
+      (def) => ({
+        id: def.id,
+        label: def.label,
+        count:
+          def.id === 'all'
+            ? total
+            : def.id === 'overview' || def.id === 'coverage'
+              ? undefined
+              : perTab[def.id] ?? 0,
+      }),
+    );
+
+    return { counts, total, railItems, totalQ, resolvedQ };
+  }, [activeDoc]);
+
   return (
     <div
       className="ads-eng-lens"
@@ -751,6 +804,18 @@ export const QaLensSection: React.FC<QaLensSectionProps> = ({
         </div>
 
         <div className="ads-button-row">
+          {specification && (
+            <AdsButton
+              appearance="subtle"
+              spacing="compact"
+              iconBefore="code"
+              onClick={() => setShowRawJson((prev) => !prev)}
+              disabled={isGenerating}
+            >
+              {showRawJson ? 'Hide JSON' : 'Raw JSON'}
+            </AdsButton>
+          )}
+
           <AdsButton
             appearance="default"
             spacing="compact"
@@ -761,45 +826,20 @@ export const QaLensSection: React.FC<QaLensSectionProps> = ({
               isGenerating || isRefreshingPage || pageStatus === 'loading'
             }
           >
-            {isRefreshingPage ? 'Refreshing PRD...' : 'Refresh Source PRD'}
+            {isRefreshingPage ? 'Refreshing...' : 'Refresh Source PRD'}
           </AdsButton>
 
           {specification ? (
-            <>
-              <AdsButton
-                appearance="subtle"
-                spacing="compact"
-                onClick={() => setAllExpanded(true)}
-              >
-                Expand All
-              </AdsButton>
-              <AdsButton
-                appearance="subtle"
-                spacing="compact"
-                onClick={() => setAllExpanded(false)}
-              >
-                Collapse All
-              </AdsButton>
-              <AdsButton
-                appearance="default"
-                spacing="compact"
-                iconBefore="code"
-                onClick={() => setShowRawJson((prev) => !prev)}
-                disabled={isGenerating}
-              >
-                {showRawJson ? 'Hide Raw JSON' : 'View Raw JSON'}
-              </AdsButton>
-              <AdsButton
-                appearance="primary"
-                spacing="compact"
-                iconBefore="sparkle"
-                isLoading={isGenerating}
-                onClick={() => onGenerate({ forceRegenerate: true })}
-                disabled={!canGenerate}
-              >
-                {isGenerating ? 'Generating...' : 'Regenerate Specification'}
-              </AdsButton>
-            </>
+            <AdsButton
+              appearance="primary"
+              spacing="compact"
+              iconBefore="sparkle"
+              isLoading={isGenerating}
+              onClick={() => onGenerate({ forceRegenerate: true })}
+              disabled={!canGenerate}
+            >
+              {isGenerating ? 'Generating...' : 'Regenerate'}
+            </AdsButton>
           ) : (
             <AdsButton
               appearance="primary"
@@ -815,52 +855,57 @@ export const QaLensSection: React.FC<QaLensSectionProps> = ({
         </div>
       </div>
 
-      {/* Preconditions Overview */}
-      <div className="ads-preconditions">
-        <p className="ads-text-subtle">
-          Transforms the Master PRD, Phase 3 requirements, Phase 4 intelligence
-          findings, approved clarifications, and optional Engineering Lens
-          context into testable acceptance criteria, functional &amp; edge-case
-          scenarios, validation checks, non-functional focus areas, and coverage
-          gap reports.
-        </p>
+      {/* Quiet Single-line Upstream Readiness Strip */}
+      <LensReadinessStrip
+        items={[
+          {
+            key: 'prd',
+            label: 'PRD',
+            detail: page ? `v${page.version.number}` : 'Unavailable',
+            state: page ? 'ready' : 'missing',
+          },
+          {
+            key: 'extraction',
+            label: 'Extraction',
+            detail: !hasExtraction
+              ? 'Missing'
+              : isExtractionStale
+                ? `Outdated (v${extractionAnalysis?.pageVersion})`
+                : `${extractionAnalysis?.extraction.requirements.length ?? 0} reqs`,
+            state: !hasExtraction
+              ? 'missing'
+              : isExtractionStale
+                ? 'warning'
+                : 'ready',
+          },
+          {
+            key: 'intelligence',
+            label: 'Intelligence',
+            detail: !hasIntelligence
+              ? 'Missing'
+              : isIntelligenceStale
+                ? 'Outdated'
+                : `${intelligenceAnalysis?.analysisSummary.totalFindings ?? 0} findings`,
+            state: !hasIntelligence
+              ? 'missing'
+              : isIntelligenceStale
+                ? 'warning'
+                : 'ready',
+          },
+          {
+            key: 'eng',
+            label: 'Engineering',
+            detail: engineeringSpec ? 'Linked' : 'Optional',
+            state: engineeringSpec ? 'ready' : 'optional',
+          },
+        ]}
+      />
 
-        <dl className="ads-kv-grid">
-          <div>
-            <dt>Source PRD</dt>
-            <dd>
-              {page ? `${page.title} (v${page.version.number})` : 'Unavailable'}
-            </dd>
-          </div>
-          <div>
-            <dt>Phase 3 Extraction</dt>
-            <dd>
-              {!hasExtraction
-                ? 'Missing'
-                : isExtractionStale
-                  ? `Outdated (v${extractionAnalysis?.pageVersion} vs v${page?.version.number})`
-                  : `Ready · ${extractionAnalysis?.extraction.requirements.length ?? 0} requirements`}
-            </dd>
-          </div>
-          <div>
-            <dt>Phase 4 Intelligence</dt>
-            <dd>
-              {!hasIntelligence
-                ? 'Missing'
-                : isIntelligenceStale
-                  ? 'Outdated / Mismatched'
-                  : `Ready · ${intelligenceAnalysis?.analysisSummary.totalFindings ?? 0} findings`}
-            </dd>
-          </div>
-          <div>
-            <dt>Engineering Context (Optional)</dt>
-            <dd>
-              {engineeringSpec
-                ? `Linked · ${engineeringSpec.specificationId}`
-                : 'Not generated yet'}
-            </dd>
-          </div>
-        </dl>
+      {(!hasExtraction ||
+        isExtractionStale ||
+        !hasIntelligence ||
+        isIntelligenceStale) && (
+        <div className="ads-tl-alerts">
 
         {!hasExtraction && (
           <AdsSectionMessage
@@ -907,7 +952,8 @@ export const QaLensSection: React.FC<QaLensSectionProps> = ({
               Specification.
             </AdsSectionMessage>
           )}
-      </div>
+        </div>
+      )}
 
       {isGenerating && (
         <>
@@ -1000,93 +1046,40 @@ export const QaLensSection: React.FC<QaLensSectionProps> = ({
             </AdsSectionMessage>
           )}
 
-          <AdsMetadataStrip
-            collapsible={true}
-            summaryLabel={`Specification Metadata (${specification.specificationId} · v${specification.specificationVersion})`}
-            defaultExpanded={false}
-            items={[
-              {
-                label: 'Spec ID',
-                value: specification.specificationId,
-                isCode: true,
-              },
-              {
-                label: 'Spec Version',
-                value: `v${specification.specificationVersion}`,
-                isCode: true,
-              },
-              { label: 'Provider', value: specification.provider, isCode: true },
-              { label: 'Model', value: specification.model, isCode: true },
-              {
-                label: 'Source PRD',
-                value: `v${specification.pageVersion}`,
-                isCode: true,
-              },
-              ...(specification.engineeringSpecificationId
-                ? [
-                    {
-                      label: 'Linked Eng Spec',
-                      value: specification.engineeringSpecificationId,
-                      isCode: true,
-                    },
-                  ]
-                : []),
-              ...(formatTimestamp(specification.generatedAt)
-                ? [
-                    {
-                      label: 'Generated',
-                      value: formatTimestamp(specification.generatedAt),
-                    },
-                  ]
-                : []),
-              ...(reusedCached && !viewingHistoricalVersion
-                ? [{ label: 'Source', value: 'Saved Forge storage' }]
-                : []),
-              ...(tokenSummary ? [{ label: 'Tokens', value: tokenSummary }] : []),
-            ]}
-          />
-
-          {/* Review & Approval Bar */}
-          <div className="ads-review-bar">
-            <div className="ads-review-bar__info">
-              <div className="ads-review-bar__title-row">
-                <strong>QA Review Status</strong>
-                <AdsLozenge
-                  appearance={
-                    getReviewStatusPresentation(specification.review.status)
-                      .appearance
-                  }
-                  icon={
-                    getReviewStatusPresentation(specification.review.status).icon
-                  }
-                >
-                  {
-                    getReviewStatusPresentation(specification.review.status)
-                      .label
-                  }
-                </AdsLozenge>
-                <span className="ads-text-subtle">
-                  {specification.itemEdits.length} edit(s) ·{' '}
-                  {specification.recommendationDecisions.length} decision(s) ·{' '}
-                  {activeDoc.openQaQuestions.filter((q) => !q.resolved).length}{' '}
-                  unresolved question(s)
-                </span>
-              </div>
-              {specification.review.reviewNotes && (
-                <p className="ads-text-subtle">
-                  Review note: {specification.review.reviewNotes}
-                </p>
-              )}
+          {/* Compact Review & Approval Bar */}
+          <div className="ads-tl-review-bar">
+            <div className="ads-tl-review-bar__left">
+              <strong className="ads-tl-review-bar__label">Review</strong>
+              <AdsLozenge
+                appearance={
+                  getReviewStatusPresentation(specification.review.status)
+                    .appearance
+                }
+                icon={
+                  getReviewStatusPresentation(specification.review.status).icon
+                }
+              >
+                {
+                  getReviewStatusPresentation(specification.review.status)
+                    .label
+                }
+              </AdsLozenge>
+              <span className="ads-tl-review-bar__stats">
+                {specification.itemEdits.length} edits ·{' '}
+                {specification.recommendationDecisions.length} decisions ·{' '}
+                {activeDoc.openQaQuestions.filter((q) => !q.resolved).length}{' '}
+                open Q
+              </span>
             </div>
 
             {!viewingHistoricalVersion && (
-              <div className="ads-review-bar__controls">
+              <div className="ads-tl-review-bar__controls">
                 <label htmlFor={reviewNotesInputId} className="ads-sr-only">
                   QA review notes
                 </label>
                 <input
                   id={reviewNotesInputId}
-                  className="ads-input ads-input--compact"
+                  className="ads-input ads-tl-review-bar__input"
                   placeholder="Optional review note..."
                   value={reviewNotesDraft}
                   onChange={(e) => setReviewNotesDraft(e.target.value)}
@@ -1115,7 +1108,7 @@ export const QaLensSection: React.FC<QaLensSectionProps> = ({
                     disabled={isSavingMutation}
                     onClick={() => setIsApproveDialogOpen(true)}
                   >
-                    Approve QA Spec
+                    Approve
                   </AdsButton>
                 ) : (
                   <AdsButton
@@ -1130,7 +1123,7 @@ export const QaLensSection: React.FC<QaLensSectionProps> = ({
                       })
                     }
                   >
-                    Reopen for Review
+                    Reopen
                   </AdsButton>
                 )}
               </div>
@@ -1162,39 +1155,15 @@ export const QaLensSection: React.FC<QaLensSectionProps> = ({
             onCancel={() => setIsApproveDialogOpen(false)}
           />
 
-          {/* Sub-navigation + Evidence filter */}
-          <div className="ads-viewer-toolbar">
-            <AdsTabs
-              tabs={VIEWER_TABS}
-              selectedId={viewerTab}
-              onSelect={setViewerTab}
-              ariaLabel="QA specification sections"
-            />
-            <div className="ads-filter-control">
-              <label htmlFor={classificationSelectId}>Classification</label>
-              <select
-                id={classificationSelectId}
-                className="ads-select"
-                value={classificationFilter}
-                onChange={(e) =>
-                  setClassificationFilter(
-                    e.target.value as 'all' | LensEvidenceClassification,
-                  )
-                }
-              >
-                <option value="all">All Classifications</option>
-                <option value="confirmed_requirement">
-                  Confirmed Requirement
-                </option>
-                <option value="derived_requirement">Derived Requirement</option>
-                <option value="recommended_approach">
-                  Recommended Approach
-                </option>
-                <option value="assumption">Assumption</option>
-                <option value="unresolved_question">Unresolved Question</option>
-              </select>
-            </div>
-          </div>
+          {/* Interactive Evidence Legend & Filter Strip */}
+          <LensClassificationLegend
+            selected={classificationFilter}
+            onSelect={setClassificationFilter}
+            counts={qaMetrics.counts}
+            totalCount={qaMetrics.total}
+            onExpandAll={() => setAllExpanded(true)}
+            onCollapseAll={() => setAllExpanded(false)}
+          />
 
           {showRawJson && (
             <div className="ads-raw-json-panel">
@@ -1225,6 +1194,25 @@ export const QaLensSection: React.FC<QaLensSectionProps> = ({
               </pre>
             </div>
           )}
+
+          {/* 2-Column Spec Workspace */}
+          <div className="ads-tl-workspace">
+            <LensSectionRail<QaViewerTab>
+              items={qaMetrics.railItems}
+              selectedId={viewerTab}
+              onSelect={setViewerTab}
+              ariaLabel="QA specification sections"
+              progress={
+                qaMetrics.totalQ > 0
+                  ? {
+                      completed: qaMetrics.resolvedQ,
+                      total: qaMetrics.totalQ,
+                      label: 'questions resolved',
+                    }
+                  : null
+              }
+            />
+            <div className="ads-disclosure-stack ads-tl-canvas">
 
           {/* Section A: QA Overview */}
           {(viewerTab === 'all' || viewerTab === 'overview') && (
@@ -1624,84 +1612,153 @@ export const QaLensSection: React.FC<QaLensSectionProps> = ({
             </AdsDisclosure>
           )}
 
-          {/* Cross-Lens Intelligence */}
-          <LensCrossReferencesPanel
-            currentLens="qa"
-            engineeringSpec={engineeringSpec}
-            designSpec={designSpec}
-            qaSpec={specification}
-            onSwitchLens={onSwitchLens}
-            onNavigateToRequirement={onNavigateToRequirement}
-            onNavigateToFinding={onNavigateToFinding}
-          />
+            </div>
+          </div>
 
-          {/* Version History */}
-          {history.length > 0 && (
+          {/* Quiet Footer Governance & Metadata Accordions */}
+          <div className="ads-tl-footer">
             <AdsDisclosure
-              title={`Version History (${history.length})`}
+              title="Confluence Publishing"
+              badge={
+                publicationStatus === 'published'
+                  ? 'Published'
+                  : publicationStatus === 'update_available'
+                    ? 'Update Available'
+                    : publicationStatus === 'failed'
+                      ? 'Failed'
+                      : publicationEligibility?.eligible
+                        ? 'Eligible'
+                        : 'Not Eligible'
+              }
               defaultOpen={false}
             >
-              <div className="ads-history-list">
-                {history.map((entry) => {
-                  const isCurrent =
-                    entry.specificationId === specification.specificationId;
-                  return (
-                    <div key={entry.specificationId} className="ads-history-row">
-                      <div className="ads-history-row__meta">
-                        <code>{entry.specificationId}</code>
-                        <span>Spec v{entry.specificationVersion}</span>
-                        <span>PRD v{entry.pageVersion}</span>
-                        <AdsLozenge
-                          appearance={
-                            getReviewStatusPresentation(entry.reviewStatus)
-                              .appearance
-                          }
-                        >
-                          {
-                            getReviewStatusPresentation(entry.reviewStatus)
-                              .label
-                          }
-                        </AdsLozenge>
-                        <span className="ads-text-subtle">
-                          {formatTimestamp(entry.lastUpdatedAt) ?? '—'}
-                        </span>
-                      </div>
-                      {!isCurrent && (
-                        <AdsButton
-                          appearance="subtle"
-                          spacing="compact"
-                          onClick={() => onViewVersion(entry.specificationId)}
-                        >
-                          Inspect
-                        </AdsButton>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+              <EngineeringPublishingPanel
+                lens="qa"
+                page={page}
+                specification={specification}
+                viewingHistoricalVersion={viewingHistoricalVersion}
+                publication={publication}
+                effectiveStatus={publicationStatus}
+                eligibility={publicationEligibility}
+                isLoadingStatus={isLoadingPublication}
+                isPublishing={isPublishing}
+                lastSuccessAction={publicationSuccessAction}
+                recoveredFromConfluence={publicationRecoveredFromConfluence}
+                error={publicationError}
+                onPublishNew={onPublishNew}
+                onUpdatePublished={onUpdatePublished}
+                onRefreshStatus={onRefreshPublicationStatus}
+                onDismissError={onDismissPublicationError}
+                onOpenPublishedPage={onOpenPublishedPage}
+              />
             </AdsDisclosure>
-          )}
 
-          {/* Confluence Publishing */}
-          <EngineeringPublishingPanel
-            lens="qa"
-            page={page}
-            specification={specification}
-            viewingHistoricalVersion={viewingHistoricalVersion}
-            publication={publication}
-            effectiveStatus={publicationStatus}
-            eligibility={publicationEligibility}
-            isLoadingStatus={isLoadingPublication}
-            isPublishing={isPublishing}
-            lastSuccessAction={publicationSuccessAction}
-            recoveredFromConfluence={publicationRecoveredFromConfluence}
-            error={publicationError}
-            onPublishNew={onPublishNew}
-            onUpdatePublished={onUpdatePublished}
-            onRefreshStatus={onRefreshPublicationStatus}
-            onDismissError={onDismissPublicationError}
-            onOpenPublishedPage={onOpenPublishedPage}
-          />
+            {/* Cross-Lens Intelligence */}
+            <LensCrossReferencesPanel
+              currentLens="qa"
+              engineeringSpec={engineeringSpec}
+              designSpec={designSpec}
+              qaSpec={specification}
+              onSwitchLens={onSwitchLens}
+              onNavigateToRequirement={onNavigateToRequirement}
+              onNavigateToFinding={onNavigateToFinding}
+            />
+
+            {/* Version History */}
+            {history.length > 0 && (
+              <AdsDisclosure
+                title={`Version History (${history.length})`}
+                defaultOpen={false}
+              >
+                <div className="ads-history-list">
+                  {history.map((entry) => {
+                    const isCurrent =
+                      entry.specificationId === specification.specificationId;
+                    return (
+                      <div key={entry.specificationId} className="ads-history-row">
+                        <div className="ads-history-row__meta">
+                          <code>{entry.specificationId}</code>
+                          <span>Spec v{entry.specificationVersion}</span>
+                          <span>PRD v{entry.pageVersion}</span>
+                          <AdsLozenge
+                            appearance={
+                              getReviewStatusPresentation(entry.reviewStatus)
+                                .appearance
+                            }
+                          >
+                            {
+                              getReviewStatusPresentation(entry.reviewStatus)
+                                .label
+                            }
+                          </AdsLozenge>
+                          <span className="ads-text-subtle">
+                            {formatTimestamp(entry.lastUpdatedAt) ?? '—'}
+                          </span>
+                        </div>
+                        {!isCurrent && (
+                          <AdsButton
+                            appearance="subtle"
+                            spacing="compact"
+                            onClick={() => onViewVersion(entry.specificationId)}
+                          >
+                            Inspect
+                          </AdsButton>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </AdsDisclosure>
+            )}
+
+            <AdsMetadataStrip
+              collapsible={true}
+              summaryLabel={`Specification Metadata (${specification.specificationId} · v${specification.specificationVersion})`}
+              defaultExpanded={false}
+              items={[
+                {
+                  label: 'Spec ID',
+                  value: specification.specificationId,
+                  isCode: true,
+                },
+                {
+                  label: 'Spec Version',
+                  value: `v${specification.specificationVersion}`,
+                  isCode: true,
+                },
+                { label: 'Provider', value: specification.provider, isCode: true },
+                { label: 'Model', value: specification.model, isCode: true },
+                {
+                  label: 'Source PRD',
+                  value: `v${specification.pageVersion}`,
+                  isCode: true,
+                },
+                ...(specification.engineeringSpecificationId
+                  ? [
+                      {
+                        label: 'Linked Eng Spec',
+                        value: specification.engineeringSpecificationId,
+                        isCode: true,
+                      },
+                    ]
+                  : []),
+                ...(formatTimestamp(specification.generatedAt)
+                  ? [
+                      {
+                        label: 'Generated',
+                        value: formatTimestamp(specification.generatedAt),
+                      },
+                    ]
+                  : []),
+                ...(reusedCached && !viewingHistoricalVersion
+                  ? [{ label: 'Source', value: 'Saved Forge storage' }]
+                  : []),
+                ...(tokenSummary
+                  ? [{ label: 'Tokens', value: tokenSummary }]
+                  : []),
+              ]}
+            />
+          </div>
         </div>
       )}
     </div>

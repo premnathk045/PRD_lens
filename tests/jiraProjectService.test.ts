@@ -384,4 +384,6 @@ test('JiraDeliverySection renders empty, connected, and error states cleanly', (
   );
   assert.ok(emptyHtml.includes('Connect a Jira project to this PRD'));
   assert.ok(emptyHtml.includes('Select Jira Project'));
+  assert.ok(emptyHtml.includes('ads-jira2-stepper'));
+  assert.ok(emptyHtml.includes('Track &amp; Sync'));
 });

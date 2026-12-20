@@ -117,33 +117,96 @@ export const JiraTraceabilityPanel: React.FC<JiraTraceabilityPanelProps> = ({
           </AdsButton>
         </div>
 
-        <div className="ads-overview-facts">
-          <div className="ads-overview-fact">
-            <span className="ads-overview-fact__label">Mapped requirements</span>
-            <span className="ads-overview-fact__value">
-              {traceability.summary.mappedCount} /{' '}
-              {traceability.summary.totalRequirements}
+        <div className="ads-ov-stats" aria-label="Traceability summary">
+          <button
+            type="button"
+            className={`ads-ov-stat ${
+              coverageFilter === 'mapped' ? 'ads-req-stat--active' : ''
+            }`}
+            onClick={() =>
+              setCoverageFilter((prev) =>
+                prev === 'mapped' ? 'all' : 'mapped',
+              )
+            }
+          >
+            <span className="ads-ov-stat__label">Mapped requirements</span>
+            <span className="ads-ov-stat__value">
+              {traceability.summary.mappedCount}
+              <span className="ads-ov-stat__denom">
+                /{traceability.summary.totalRequirements}
+              </span>
             </span>
-          </div>
-          <div className="ads-overview-fact">
-            <span className="ads-overview-fact__label">Partially mapped</span>
-            <span className="ads-overview-fact__value">
+            <span className="ads-ov-stat__caption">
+              {coverageFilter === 'mapped'
+                ? 'Filtered · click to clear'
+                : 'Linked to Jira items'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={`ads-ov-stat ${
+              coverageFilter === 'partially_mapped'
+                ? 'ads-req-stat--active'
+                : ''
+            }`}
+            onClick={() =>
+              setCoverageFilter((prev) =>
+                prev === 'partially_mapped' ? 'all' : 'partially_mapped',
+              )
+            }
+          >
+            <span className="ads-ov-stat__label">Partially mapped</span>
+            <span className="ads-ov-stat__value">
               {traceability.summary.partiallyMappedCount}
             </span>
-          </div>
-          <div className="ads-overview-fact">
-            <span className="ads-overview-fact__label">
-              Not mapped / Needs review
+            <span className="ads-ov-stat__caption">
+              {coverageFilter === 'partially_mapped'
+                ? 'Filtered · click to clear'
+                : 'Draft work items'}
             </span>
-            <span className="ads-overview-fact__value">
-              {traceability.summary.notMappedCount} /{' '}
-              {traceability.summary.needsReviewCount}
+          </button>
+
+          <button
+            type="button"
+            className={`ads-ov-stat ${
+              coverageFilter === 'needs_review' ||
+              coverageFilter === 'not_mapped'
+                ? 'ads-req-stat--active'
+                : ''
+            }`}
+            onClick={() =>
+              setCoverageFilter((prev) =>
+                prev === 'needs_review' ? 'all' : 'needs_review',
+              )
+            }
+          >
+            <span className="ads-ov-stat__label">Unmapped / Review</span>
+            <span className="ads-ov-stat__value">
+              {traceability.summary.notMappedCount +
+                traceability.summary.needsReviewCount}
             </span>
-          </div>
-          <div className="ads-overview-fact">
-            <span className="ads-overview-fact__label">Created Jira issues</span>
-            <span className="ads-overview-fact__value">
+            <span
+              className={`ads-ov-stat__caption ${
+                traceability.summary.needsReviewCount > 0
+                  ? 'ads-ov-stat__caption--warn'
+                  : ''
+              }`}
+            >
+              {traceability.summary.notMappedCount} unmapped ·{' '}
+              {traceability.summary.needsReviewCount} review
+            </span>
+          </button>
+
+          <div className="ads-ov-stat ads-jira2-stat-static">
+            <span className="ads-ov-stat__label">Created Jira issues</span>
+            <span className="ads-ov-stat__value">
               {traceability.summary.createdIssuesCount}
+            </span>
+            <span className="ads-ov-stat__caption">
+              {traceability.lastStatusRefreshAt
+                ? `Refreshed ${formatTimestamp(traceability.lastStatusRefreshAt)}`
+                : 'Live status not refreshed'}
             </span>
           </div>
         </div>
@@ -175,30 +238,35 @@ export const JiraTraceabilityPanel: React.FC<JiraTraceabilityPanelProps> = ({
         </AdsSectionMessage>
       )}
 
-      {/* Requirement-to-Jira Coverage Table/Cards */}
+      {/* Requirement-to-Jira Coverage Unified Hairline List */}
       <div className="ads-surface ads-stack-md">
         <div className="ads-section-subhead">
           <h4 className="ads-subsection-title">
             Requirements Coverage ({filteredRequirements.length})
           </h4>
-          <label className="ads-filter-control">
-            <span>Coverage</span>
-            <select
-              className="ads-select"
-              value={coverageFilter}
-              onChange={(e) =>
-                setCoverageFilter(
-                  e.target.value as 'all' | RequirementJiraCoverageState,
-                )
-              }
-            >
-              <option value="all">All states</option>
-              <option value="mapped">Mapped</option>
-              <option value="partially_mapped">Partially mapped</option>
-              <option value="needs_review">Needs review</option>
-              <option value="not_mapped">Not mapped</option>
-            </select>
-          </label>
+          <div className="ads-tab-pills" role="group" aria-label="Filter by coverage state">
+            {(
+              [
+                { key: 'all', label: 'All' },
+                { key: 'mapped', label: 'Mapped' },
+                { key: 'partially_mapped', label: 'Partial' },
+                { key: 'needs_review', label: 'Needs review' },
+                { key: 'not_mapped', label: 'Not mapped' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.key}
+                type="button"
+                aria-pressed={coverageFilter === opt.key}
+                className={`ads-tab-pill ${
+                  coverageFilter === opt.key ? 'ads-tab-pill--active' : ''
+                }`}
+                onClick={() => setCoverageFilter(opt.key)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {filteredRequirements.length === 0 ? (
@@ -206,11 +274,14 @@ export const JiraTraceabilityPanel: React.FC<JiraTraceabilityPanelProps> = ({
             No requirements match the selected coverage filter.
           </p>
         ) : (
-          <div className="ads-item-list">
+          <div className="ads-jira2-hairline-list">
             {filteredRequirements.map((entry) => {
               const badge = COVERAGE_BADGE[entry.coverageState];
               return (
-                <article key={entry.requirementId} className="ads-item-row">
+                <article
+                  key={entry.requirementId}
+                  className="ads-jira2-hairline-row"
+                >
                   <div className="ads-item-row__header">
                     <div className="ads-item-row__title-group">
                       <AdsButton
@@ -289,12 +360,15 @@ export const JiraTraceabilityPanel: React.FC<JiraTraceabilityPanelProps> = ({
       {traceability.jiraIssues.length > 0 && (
         <div className="ads-surface ads-stack-md">
           <h4 className="ads-subsection-title">
-            Created Jira Issues & Originating Context (
+            Created Jira Issues &amp; Originating Context (
             {traceability.jiraIssues.length})
           </h4>
-          <div className="ads-item-list">
+          <div className="ads-jira2-hairline-list">
             {traceability.jiraIssues.map((issue) => (
-              <article key={`${issue.deliveryPlanId}-${issue.workItemId}`} className="ads-item-row">
+              <article
+                key={`${issue.deliveryPlanId}-${issue.workItemId}`}
+                className="ads-jira2-hairline-row"
+              >
                 <div className="ads-item-row__header">
                   <div className="ads-item-row__title-group">
                     {issue.jiraIssueUrl && onOpenExternalUrl ? (

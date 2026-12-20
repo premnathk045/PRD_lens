@@ -87,24 +87,44 @@ export const LensCrossReferencesPanel: React.FC<
   return (
     <AdsDisclosure
       title="Cross-Lens Intelligence & Dependencies"
+      badge={
+        designEngDeps.length +
+          qaEngineeringTestabilityGaps.length +
+          engOpenQuestions.length +
+          designOpenQuestions.length +
+          qaOpenQuestions.length || undefined
+      }
       defaultOpen={false}
     >
       <div className="ads-stack-md">
         <p className="ads-text-subtle">
-          Read-only cross-functional visibility across Engineering, Design, and
-          QA specifications for this PRD. Each team reviews and approves its own
-          specification independently.
+          Read-only alignment across Engineering, Design, and QA specifications.
+          Each team reviews and approves its own specification independently.
         </p>
 
-        <div className="ads-kv-grid">
+        <div className="ads-tl-cross-grid">
           {lenses.map((entry) => {
             const reviewMeta = entry.spec
               ? getReviewStatusPresentation(entry.spec.review.status)
               : null;
+            const openQ =
+              entry.id === 'engineering'
+                ? engOpenQuestions.length
+                : entry.id === 'design'
+                  ? designOpenQuestions.length
+                  : qaOpenQuestions.length;
+
             return (
-              <div key={entry.id}>
-                <dt>{entry.label}</dt>
-                <dd className="ads-inline-meta">
+              <div
+                key={entry.id}
+                className={`ads-tl-cross-card ${
+                  entry.id === currentLens ? 'ads-tl-cross-card--current' : ''
+                }`}
+              >
+                <div className="ads-tl-cross-card__head">
+                  <span className="ads-tl-cross-card__title">
+                    {entry.label}
+                  </span>
                   {reviewMeta ? (
                     <AdsLozenge
                       appearance={reviewMeta.appearance}
@@ -115,6 +135,13 @@ export const LensCrossReferencesPanel: React.FC<
                   ) : (
                     <AdsLozenge appearance="default">Not generated</AdsLozenge>
                   )}
+                </div>
+                <div className="ads-tl-cross-card__foot">
+                  <span className="ads-text-subtlest">
+                    {entry.spec
+                      ? `${openQ} open question${openQ === 1 ? '' : 's'}`
+                      : 'Not started yet'}
+                  </span>
                   {entry.id !== currentLens && onSwitchLens && (
                     <AdsButton
                       appearance="subtle"
@@ -124,7 +151,7 @@ export const LensCrossReferencesPanel: React.FC<
                       Open
                     </AdsButton>
                   )}
-                </dd>
+                </div>
               </div>
             );
           })}

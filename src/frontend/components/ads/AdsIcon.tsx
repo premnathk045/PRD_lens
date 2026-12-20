@@ -5,6 +5,7 @@ export type AdsIconName =
   | 'arrow-right'
   | 'check-circle'
   | 'chevron-down'
+  | 'chevron-left'
   | 'chevron-right'
   | 'clock'
   | 'close'
@@ -15,9 +16,11 @@ export type AdsIconName =
   | 'external-link'
   | 'filter'
   | 'history'
+  | 'home'
   | 'info'
   | 'layers'
   | 'list'
+  | 'list-rows'
   | 'overview'
   | 'page'
   | 'publish'
@@ -95,6 +98,31 @@ export const AdsIcon: React.FC<AdsIconProps> = ({
             <circle cx="8" cy="11" r="0.85" fill="currentColor" />
           </>
         );
+      case 'home':
+        return (
+          <>
+            <path
+              d="M2.25 7.25L8 2.5L13.75 7.25"
+              stroke="currentColor"
+              strokeWidth="1.45"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M3.75 6.5V12.75A0.75 0.75 0 0 0 4.5 13.5H11.5A0.75 0.75 0 0 0 12.25 12.75V6.5"
+              stroke="currentColor"
+              strokeWidth="1.45"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M6.5 13.5V9.75H9.5V13.5"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinejoin="round"
+            />
+          </>
+        );
       case 'info':
         return (
           <>
@@ -168,6 +196,16 @@ export const AdsIcon: React.FC<AdsIconProps> = ({
         return (
           <path
             d="M4.25 6.25L8 10L11.75 6.25"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        );
+      case 'chevron-left':
+        return (
+          <path
+            d="M9.75 4.25L6 8L9.75 11.75"
             stroke="currentColor"
             strokeWidth="1.5"
             strokeLinecap="round"
@@ -378,6 +416,25 @@ export const AdsIcon: React.FC<AdsIconProps> = ({
             strokeWidth="1.5"
             strokeLinecap="round"
           />
+        );
+      case 'list-rows':
+        return (
+          <>
+            <rect
+              x="2.25"
+              y="2.75"
+              width="11.5"
+              height="10.5"
+              rx="1.5"
+              stroke="currentColor"
+              strokeWidth="1.4"
+            />
+            <path
+              d="M2.25 6.25H13.75M2.25 9.75H13.75"
+              stroke="currentColor"
+              strokeWidth="1.35"
+            />
+          </>
         );
       case 'overview':
         return (

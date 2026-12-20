@@ -19,6 +19,7 @@ import {
   AdsConfirmDialog,
   AdsDisclosure,
   AdsEmptyState,
+  AdsIcon,
   AdsLozenge,
   AdsSectionMessage,
 } from './ads';
@@ -251,320 +252,461 @@ export const EngineeringPublishingPanel: React.FC<
       ? publication.specificationVersion + 1
       : 1);
 
+  const checklistSteps: Array<{
+    key: string;
+    label: string;
+    detail: string;
+    state: 'done' | 'warning' | 'pending';
+  }> = [
+    {
+      key: 'generated',
+      label: `${lensCopy.specName} generated`,
+      detail: specification ? specification.specificationId : 'Not generated yet',
+      state: specification ? 'done' : 'pending',
+    },
+    {
+      key: 'approved',
+      label: 'Explicitly approved',
+      detail: specification
+        ? getReviewLabel(specification)
+        : 'Waiting for draft',
+      state:
+        specification?.review.status === 'approved'
+          ? 'done'
+          : specification
+            ? 'warning'
+            : 'pending',
+    },
+    {
+      key: 'fresh',
+      label: 'Matches current PRD version',
+      detail: !specification
+        ? `Target: PRD v${sourceVersion}`
+        : eligibility?.isSpecStale
+          ? `Spec v${specification.pageVersion} vs PRD v${sourceVersion}`
+          : `Synced to PRD v${specification.pageVersion}`,
+      state: !specification
+        ? 'pending'
+        : eligibility?.isSpecStale
+          ? 'warning'
+          : 'done',
+    },
+    {
+      key: 'published',
+      label: hasPublishedPage
+        ? effectiveStatus === 'update_available'
+          ? 'Update available in Confluence'
+          : 'Published to Confluence'
+        : 'Ready to publish',
+      detail:
+        hasPublishedPage && publication
+          ? `Confluence v${publication.publishedPageVersion}`
+          : eligibility?.eligible && !viewingHistoricalVersion
+            ? 'Eligible to create child page'
+            : 'Complete previous checks',
+      state:
+        hasPublishedPage && effectiveStatus === 'published'
+          ? 'done'
+          : hasPublishedPage && effectiveStatus === 'update_available'
+            ? 'warning'
+            : hasPublishedPage && effectiveStatus === 'failed'
+              ? 'warning'
+              : 'pending',
+    },
+  ];
+
   return (
     <div
-      className="ads-publish-panel"
+      className="ads-pub-panel"
       aria-busy={isPublishing || isLoadingStatus}
     >
-      <div className="ads-publish-panel__head">
-        <div className="ads-publish-panel__title-group">
-          <h3 className="ads-section-title">Publish to Confluence</h3>
-          <AdsLozenge appearance={statusMeta.appearance} icon={statusMeta.icon}>
-            {statusMeta.label}
-          </AdsLozenge>
-          {eligibility?.eligible && !viewingHistoricalVersion ? (
-            <AdsLozenge appearance="success" icon="check-circle">
-              Eligible to Publish
-            </AdsLozenge>
-          ) : (
-            <AdsLozenge appearance="default">Not Eligible Yet</AdsLozenge>
-          )}
-        </div>
-
-        <div className="ads-button-row">
-          <AdsButton
-            appearance="subtle"
-            spacing="compact"
-            iconBefore="refresh"
-            disabled={isPublishing || isLoadingStatus}
-            isLoading={isLoadingStatus}
-            onClick={onRefreshStatus}
-          >
-            {isLoadingStatus ? 'Checking Status...' : 'Refresh Publish Status'}
-          </AdsButton>
-
-          {publication?.publishedPageUrl && (
-            <AdsButton
-              appearance="default"
-              spacing="compact"
-              iconAfter="external-link"
-              onClick={(e) =>
-                handleViewPublished(e, publication.publishedPageUrl!)
-              }
-            >
-              View Published Page
-            </AdsButton>
-          )}
-
-          {!hasPublishedPage ? (
-            <AdsButton
-              appearance="primary"
-              spacing="compact"
-              iconBefore="publish"
-              disabled={!canPublishNew}
-              isLoading={isPublishing}
-              onClick={() => handleOpenConfirm('create')}
-            >
-              {isPublishing ? 'Publishing...' : 'Publish to Confluence'}
-            </AdsButton>
-          ) : (
-            <AdsButton
-              appearance="primary"
-              spacing="compact"
-              iconBefore="publish"
-              disabled={!canUpdateExisting}
-              isLoading={isPublishing}
-              onClick={() => handleOpenConfirm('update')}
-            >
-              {isPublishing ? 'Updating...' : 'Update Published Page'}
-            </AdsButton>
-          )}
-        </div>
-      </div>
-
-      {/* Metadata Summary Grid */}
-      <dl className="ads-kv-grid ads-publish-kv">
-        <div>
-          <dt>Approval Status</dt>
-          <dd>
-            {specification ? (
-              <AdsLozenge
-                appearance={
-                  getReviewStatusPresentation(specification.review.status)
-                    .appearance
-                }
-                icon={
-                  getReviewStatusPresentation(specification.review.status).icon
-                }
-              >
-                {getReviewStatusPresentation(specification.review.status).label}
+      <div className="ads-pub-grid">
+        {/* Primary Left Column */}
+        <div className="ads-pub-main">
+          <div className="ads-pub-panel__head">
+            <div className="ads-publish-panel__title-group">
+              <h3 className="ads-section-title">Publish to Confluence</h3>
+              <AdsLozenge appearance={statusMeta.appearance} icon={statusMeta.icon}>
+                {statusMeta.label}
               </AdsLozenge>
-            ) : (
-              getReviewLabel(specification)
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt>Source PRD &amp; Freshness</dt>
-          <dd>
-            {sourceTitle} (<code>v{sourceVersion}</code>)
-            {eligibility?.isSpecStale && (
-              <>
-                {' · '}
-                <AdsLozenge appearance="moved" icon="warning">
-                  Stale
+              {eligibility?.eligible && !viewingHistoricalVersion ? (
+                <AdsLozenge appearance="success" icon="check-circle">
+                  Eligible to Publish
                 </AdsLozenge>
-              </>
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt>Specification Version</dt>
-          <dd>
-            {specification
-              ? `Rev v${targetSpecVersion} · ${specification.specificationId}`
-              : 'None'}
-          </dd>
-        </div>
-        <div>
-          <dt>Destination Child Title</dt>
-          <dd>{proposedTitle}</dd>
-        </div>
-      </dl>
+              ) : (
+                <AdsLozenge appearance="default">Not Eligible Yet</AdsLozenge>
+              )}
+            </div>
 
-      {!hasPublishedPage && !specification && !isPublishing && (
-        <AdsEmptyState
-          illustration="publish-confluence"
-          compact
-          heading="No specification published yet"
-          description={`Generate, review, and approve a ${lensCopy.specName} in ${lensCopy.lensName} before publishing a Confluence child page.`}
-        />
-      )}
-
-      {/* In-progress Banner */}
-      {isPublishing && (
-        <AdsSectionMessage
-          appearance="information"
-          title={
-            hasPublishedPage
-              ? 'Updating Published Confluence Page...'
-              : 'Publishing Child Page to Confluence...'
-          }
-        >
-          Rendering Atlassian Document Format (ADF) content, writing to
-          Confluence via REST API v2, verifying the page, and saving
-          publication metadata.
-        </AdsSectionMessage>
-      )}
-
-      {/* Success Banner */}
-      {!isPublishing && lastSuccessAction && publication?.publishedPageId && (
-        <AdsSectionMessage
-          appearance="success"
-          title={
-            lastSuccessAction === 'updated'
-              ? 'Published Confluence Page Updated'
-              : lastSuccessAction === 'recovered'
-                ? 'Existing PRD Lenses Publication Recovered'
-                : `${lensCopy.specName} Published to Confluence`
-          }
-        >
-          <p>
-            <AdsLozenge appearance="success">
-              Spec v{publication.specificationVersion} · Confluence Page v
-              {publication.publishedPageVersion}
-            </AdsLozenge>
-          </p>
-          <p>
-            Child page <strong>{publication.publishedPageTitle}</strong> (ID:{' '}
-            <code>{publication.publishedPageId}</code>) published on{' '}
-            {formatTimestamp(publication.lastUpdatedAt) ?? '—'}.
-          </p>
-          {publication.publishedPageUrl && (
-            <p>
-              <a
-                href={publication.publishedPageUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="ads-inline-link"
-                onClick={(e) =>
-                  handleViewPublished(e, publication.publishedPageUrl!)
-                }
+            <div className="ads-button-row">
+              <AdsButton
+                appearance="subtle"
+                spacing="compact"
+                iconBefore="refresh"
+                disabled={isPublishing || isLoadingStatus}
+                isLoading={isLoadingStatus}
+                onClick={onRefreshStatus}
               >
-                Open {publication.publishedPageTitle} in Confluence ↗
-              </a>
-            </p>
-          )}
-        </AdsSectionMessage>
-      )}
+                {isLoadingStatus ? 'Checking...' : 'Refresh'}
+              </AdsButton>
 
-      {/* Existing Publication Details */}
-      {hasPublishedPage && publication && !lastSuccessAction && (
-        <div className="ads-publish-existing">
-          <div className="ads-publish-existing__meta">
-            <span>
-              <strong>Published Child Page:</strong>{' '}
-              {publication.publishedPageUrl ? (
-                <a
-                  href={publication.publishedPageUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="ads-inline-link"
+              {publication?.publishedPageUrl && (
+                <AdsButton
+                  appearance="default"
+                  spacing="compact"
+                  iconAfter="external-link"
                   onClick={(e) =>
                     handleViewPublished(e, publication.publishedPageUrl!)
                   }
                 >
-                  {publication.publishedPageTitle} ↗
-                </a>
+                  View Published Page
+                </AdsButton>
+              )}
+
+              {!hasPublishedPage ? (
+                <AdsButton
+                  appearance="primary"
+                  spacing="compact"
+                  iconBefore="publish"
+                  disabled={!canPublishNew}
+                  isLoading={isPublishing}
+                  onClick={() => handleOpenConfirm('create')}
+                >
+                  {isPublishing ? 'Publishing...' : 'Publish to Confluence'}
+                </AdsButton>
               ) : (
-                publication.publishedPageTitle
-              )}{' '}
-              (<code>ID {publication.publishedPageId}</code> · Confluence v
-              {publication.publishedPageVersion})
-            </span>
-            <span>
-              <strong>Last Published Spec:</strong> v
-              {publication.specificationVersion} (
-              <code>{publication.specificationId}</code>) from PRD v
-              {publication.sourcePageVersion} on{' '}
-              {formatTimestamp(publication.lastUpdatedAt) ?? '—'}
-            </span>
+                <AdsButton
+                  appearance="primary"
+                  spacing="compact"
+                  iconBefore="publish"
+                  disabled={!canUpdateExisting}
+                  isLoading={isPublishing}
+                  onClick={() => handleOpenConfirm('update')}
+                >
+                  {isPublishing ? 'Updating...' : 'Update Published Page'}
+                </AdsButton>
+              )}
+            </div>
           </div>
-          {recoveredFromConfluence && (
-            <p className="ads-text-subtle">
-              Recovered existing PRD Lenses child page metadata directly from
-              Confluence.
-            </p>
+
+          {/* Destination & Revision Strip */}
+          <dl className="ads-pub-meta-grid">
+            <div className="ads-pub-meta-item">
+              <dt>Destination child title</dt>
+              <dd>{proposedTitle}</dd>
+            </div>
+            <div className="ads-pub-meta-item">
+              <dt>Approval status</dt>
+              <dd>
+                {specification ? (
+                  <AdsLozenge
+                    appearance={
+                      getReviewStatusPresentation(specification.review.status)
+                        .appearance
+                    }
+                    icon={
+                      getReviewStatusPresentation(specification.review.status).icon
+                    }
+                  >
+                    {getReviewStatusPresentation(specification.review.status).label}
+                  </AdsLozenge>
+                ) : (
+                  getReviewLabel(specification)
+                )}
+              </dd>
+            </div>
+            <div className="ads-pub-meta-item">
+              <dt>Source PRD &amp; freshness</dt>
+              <dd>
+                {sourceTitle} (<code>v{sourceVersion}</code>)
+                {eligibility?.isSpecStale && (
+                  <>
+                    {' · '}
+                    <AdsLozenge appearance="moved" icon="warning">
+                      Stale
+                    </AdsLozenge>
+                  </>
+                )}
+              </dd>
+            </div>
+            <div className="ads-pub-meta-item">
+              <dt>Specification revision</dt>
+              <dd>
+                {specification
+                  ? `Rev v${targetSpecVersion} · ${specification.specificationId}`
+                  : 'None'}
+              </dd>
+            </div>
+          </dl>
+
+          {!hasPublishedPage && !specification && !isPublishing && (
+            <AdsEmptyState
+              illustration="publish-confluence"
+              compact
+              heading="No specification published yet"
+              description={`Generate, review, and approve a ${lensCopy.specName} in ${lensCopy.lensName} before publishing a Confluence child page.`}
+            />
           )}
-          {effectiveStatus === 'update_available' && (
-            <p className="ads-text-subtle">
-              A newer approved {lensCopy.specName} is available. Click{' '}
-              <strong>Update Published Page</strong> to publish v
-              {targetSpecVersion}.
-            </p>
+
+          {/* In-progress Banner */}
+          {isPublishing && (
+            <AdsSectionMessage
+              appearance="information"
+              title={
+                hasPublishedPage
+                  ? 'Updating Published Confluence Page...'
+                  : 'Publishing Child Page to Confluence...'
+              }
+            >
+              Rendering Atlassian Document Format (ADF) content, writing to
+              Confluence via REST API v2, verifying the page, and saving
+              publication metadata.
+            </AdsSectionMessage>
+          )}
+
+          {/* Success Banner */}
+          {!isPublishing && lastSuccessAction && publication?.publishedPageId && (
+            <AdsSectionMessage
+              appearance="success"
+              title={
+                lastSuccessAction === 'updated'
+                  ? 'Published Confluence Page Updated'
+                  : lastSuccessAction === 'recovered'
+                    ? 'Existing PRD Lenses Publication Recovered'
+                    : `${lensCopy.specName} Published to Confluence`
+              }
+            >
+              <p>
+                <AdsLozenge appearance="success">
+                  Spec v{publication.specificationVersion} · Confluence Page v
+                  {publication.publishedPageVersion}
+                </AdsLozenge>
+              </p>
+              <p>
+                Child page <strong>{publication.publishedPageTitle}</strong> (ID:{' '}
+                <code>{publication.publishedPageId}</code>) published on{' '}
+                {formatTimestamp(publication.lastUpdatedAt) ?? '—'}.
+              </p>
+              {publication.publishedPageUrl && (
+                <p>
+                  <a
+                    href={publication.publishedPageUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ads-inline-link"
+                    onClick={(e) =>
+                      handleViewPublished(e, publication.publishedPageUrl!)
+                    }
+                  >
+                    Open {publication.publishedPageTitle} in Confluence ↗
+                  </a>
+                </p>
+              )}
+            </AdsSectionMessage>
+          )}
+
+          {/* Existing Publication Details */}
+          {hasPublishedPage && publication && !lastSuccessAction && (
+            <div className="ads-pub-live-card">
+              <div className="ads-pub-live-card__left">
+                <span className="ads-pub-live-card__badge" aria-hidden="true">
+                  <AdsIcon name="check-circle" size="small" />
+                </span>
+                <div className="ads-pub-live-card__info">
+                  <div className="ads-pub-live-card__title">
+                    {publication.publishedPageUrl ? (
+                      <a
+                        href={publication.publishedPageUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ads-inline-link"
+                        onClick={(e) =>
+                          handleViewPublished(e, publication.publishedPageUrl!)
+                        }
+                      >
+                        {publication.publishedPageTitle} ↗
+                      </a>
+                    ) : (
+                      publication.publishedPageTitle
+                    )}
+                  </div>
+                  <div className="ads-pub-live-card__meta">
+                    Page ID <code>{publication.publishedPageId}</code> ·
+                    Confluence v{publication.publishedPageVersion} · Spec v
+                    {publication.specificationVersion} · PRD v
+                    {publication.sourcePageVersion} ·{' '}
+                    {formatTimestamp(publication.lastUpdatedAt) ?? '—'}
+                  </div>
+                  {recoveredFromConfluence && (
+                    <div className="ads-text-subtle">
+                      Recovered existing PRD Lenses child page metadata directly
+                      from Confluence.
+                    </div>
+                  )}
+                  {effectiveStatus === 'update_available' && (
+                    <div className="ads-text-subtle">
+                      A newer approved {lensCopy.specName} is available. Click{' '}
+                      <strong>Update Published Page</strong> to publish v
+                      {targetSpecVersion}.
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Eligibility Blockers */}
+          {disabledReasons.length > 0 && (
+            <AdsSectionMessage
+              appearance="warning"
+              title="Why publishing is currently disabled:"
+              role="status"
+            >
+              <ul className="ads-bullet-list">
+                {disabledReasons.map((reason, idx) => (
+                  <li key={`${idx}-${reason.slice(0, 24)}`}>{reason}</li>
+                ))}
+              </ul>
+            </AdsSectionMessage>
+          )}
+
+          {/* Failure Alert */}
+          {error && (
+            <AdsSectionMessage
+              appearance="error"
+              title={ERROR_TITLES[error.code]}
+              onDismiss={onDismissError}
+              actions={
+                error.code === 'CONFLUENCE_VERSION_CONFLICT' &&
+                typeof error.latestPublishedPageVersion === 'number' &&
+                hasPublishedPage ? (
+                  <AdsButton
+                    appearance="warning"
+                    spacing="compact"
+                    disabled={isPublishing || !canUpdateExisting}
+                    onClick={() =>
+                      handleOpenConfirm(
+                        'overwrite_conflict',
+                        error.latestPublishedPageVersion,
+                      )
+                    }
+                  >
+                    Confirm Overwrite of Confluence v
+                    {error.latestPublishedPageVersion}
+                  </AdsButton>
+                ) : undefined
+              }
+            >
+              <p>{error.message}</p>
+              {typeof error.httpStatus === 'number' && (
+                <p>
+                  <AdsLozenge appearance="removed">
+                    HTTP {error.httpStatus}
+                  </AdsLozenge>
+                </p>
+              )}
+            </AdsSectionMessage>
           )}
         </div>
-      )}
 
-      {/* Eligibility Blockers */}
-      {disabledReasons.length > 0 && (
-        <AdsSectionMessage
-          appearance="warning"
-          title="Why publishing is currently disabled:"
-          role="status"
-        >
-          <ul className="ads-bullet-list">
-            {disabledReasons.map((reason, idx) => (
-              <li key={`${idx}-${reason.slice(0, 24)}`}>{reason}</li>
-            ))}
-          </ul>
-        </AdsSectionMessage>
-      )}
+        {/* Sticky Right Column: Visual Publish Readiness Checklist */}
+        <aside className="ads-pub-rail" aria-label="Publish readiness checklist">
+          <div className="ads-pub-checklist">
+            <h4 className="ads-pub-checklist__title">Publish checklist</h4>
+            <ol className="ads-pub-checklist__list">
+              {checklistSteps.map((step, idx) => (
+                <li
+                  key={step.key}
+                  className={`ads-pub-check ads-pub-check--${step.state}`}
+                >
+                  <span className="ads-pub-check__rail" aria-hidden="true">
+                    <span
+                      className={`ads-pub-check__node ads-pub-check__node--${step.state}`}
+                    >
+                      {step.state === 'done' ? (
+                        <svg
+                          width="10"
+                          height="10"
+                          viewBox="0 0 12 12"
+                          fill="none"
+                        >
+                          <path
+                            d="M2.5 6.2L4.9 8.6L9.5 3.6"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      ) : step.state === 'warning' ? (
+                        <AdsIcon name="warning" size="small" />
+                      ) : (
+                        idx + 1
+                      )}
+                    </span>
+                    {idx < checklistSteps.length - 1 && (
+                      <span
+                        className={`ads-pub-check__line ${
+                          step.state === 'done' ? 'ads-pub-check__line--done' : ''
+                        }`}
+                      />
+                    )}
+                  </span>
+                  <div className="ads-pub-check__body">
+                    <span className="ads-pub-check__label">{step.label}</span>
+                    <span className="ads-pub-check__detail">{step.detail}</span>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </aside>
+      </div>
 
-      {/* Failure Alert */}
-      {error && (
-        <AdsSectionMessage
-          appearance="error"
-          title={ERROR_TITLES[error.code]}
-          onDismiss={onDismissError}
-          actions={
-            error.code === 'CONFLUENCE_VERSION_CONFLICT' &&
-            typeof error.latestPublishedPageVersion === 'number' &&
-            hasPublishedPage ? (
-              <AdsButton
-                appearance="warning"
-                spacing="compact"
-                disabled={isPublishing || !canUpdateExisting}
-                onClick={() =>
-                  handleOpenConfirm(
-                    'overwrite_conflict',
-                    error.latestPublishedPageVersion,
-                  )
-                }
-              >
-                Confirm Overwrite of Confluence v
-                {error.latestPublishedPageVersion}
-              </AdsButton>
-            ) : undefined
-          }
-        >
-          <p>{error.message}</p>
-          {typeof error.httpStatus === 'number' && (
-            <p>
-              <AdsLozenge appearance="removed">HTTP {error.httpStatus}</AdsLozenge>
-            </p>
-          )}
-        </AdsSectionMessage>
-      )}
-
-      {/* Publication History */}
+      {/* Publication History Vertical Timeline */}
       {publication && publication.publicationHistory.length > 0 && (
         <AdsDisclosure
           title={`Confluence Publication History (${
             publication.publicationHistory.length
           } ${publication.publicationHistory.length === 1 ? 'event' : 'events'})`}
         >
-          <div className="ads-history-list">
-            {publication.publicationHistory.map((entry, idx) => (
-              <div
-                key={`${entry.publishedAt}-${entry.specificationVersion}-${idx}`}
-                className="ads-history-row"
-              >
-                <div className="ads-history-row__meta">
-                  <AdsLozenge appearance="default">
-                    {entry.action.toUpperCase()}
-                  </AdsLozenge>
-                  <strong>Spec v{entry.specificationVersion}</strong>
-                  <code>{entry.specificationId}</code>
-                  <span>Source PRD v{entry.sourcePageVersion}</span>
-                  <span>Confluence Page v{entry.publishedPageVersion}</span>
-                  <span className="ads-text-subtle">
-                    {formatTimestamp(entry.publishedAt) ?? '—'}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
+          <ul className="ads-ov-activity">
+            {publication.publicationHistory.map((entry, idx) => {
+              const isLast = idx === publication.publicationHistory.length - 1;
+              return (
+                <li
+                  key={`${entry.publishedAt}-${entry.specificationVersion}-${idx}`}
+                  className="ads-ov-activity__item"
+                >
+                  <div className="ads-ov-activity__rail" aria-hidden="true">
+                    <span className="ads-ov-activity__icon">
+                      <AdsIcon name="publish" size="small" />
+                    </span>
+                    {!isLast && <span className="ads-ov-activity__line" />}
+                  </div>
+                  <div className="ads-ov-activity__body">
+                    <span className="ads-ov-activity__label">
+                      <AdsLozenge appearance="default">
+                        {entry.action.toUpperCase()}
+                      </AdsLozenge>{' '}
+                      Spec v{entry.specificationVersion} → Confluence v
+                      {entry.publishedPageVersion}
+                    </span>
+                    <span className="ads-ov-activity__detail">
+                      <code>{entry.specificationId}</code> · Source PRD v
+                      {entry.sourcePageVersion}
+                    </span>
+                    <time
+                      className="ads-ov-activity__time"
+                      dateTime={entry.publishedAt}
+                    >
+                      {formatTimestamp(entry.publishedAt) ?? '—'}
+                    </time>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </AdsDisclosure>
       )}
 

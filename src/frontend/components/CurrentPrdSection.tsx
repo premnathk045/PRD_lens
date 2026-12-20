@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import type { CurrentPageStatus } from '../hooks/useCurrentPage';
 import type {
   ConfluenceContentBlock,
@@ -7,11 +7,12 @@ import type {
   ConfluencePageData,
   ConfluencePageError,
 } from '../types';
-import { formatSpaceName, formatTimestamp } from '../utils/statusPresentation';
+import { formatTimestamp } from '../utils/statusPresentation';
 import {
   AdsButton,
   AdsDisclosure,
   AdsEmptyState,
+  AdsIcon,
   AdsLozenge,
   AdsPageHeader,
   AdsSectionMessage,
@@ -67,25 +68,75 @@ function mapFreshnessPillToAppearance(
   return 'default';
 }
 
-const ConfluenceBlockItem: React.FC<{ block: ConfluenceContentBlock }> = ({
-  block,
-}) => {
+interface HeadingOutlineItem {
+  id: string;
+  blockIndex: number;
+  level: number;
+  text: string;
+}
+
+function slugifyHeading(text: string): string {
+  const cleaned = text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .slice(0, 48);
+  return cleaned || 'section';
+}
+
+function computeDocumentStats(page: ConfluencePageData | null): {
+  headings: number;
+  tables: number;
+  tasks: number;
+  words: number;
+  readMinutes: number;
+} {
+  if (!page) {
+    return { headings: 0, tables: 0, tasks: 0, words: 0, readMinutes: 1 };
+  }
+  let headings = 0;
+  let tables = 0;
+  let tasks = 0;
+  for (const block of page.body.blocks) {
+    if (block.type === 'heading') {
+      headings += 1;
+    } else if (block.type === 'table') {
+      tables += 1;
+    } else if (block.type === 'taskList') {
+      tasks += block.items.length;
+    }
+  }
+  const rawWords = page.body.plainText.trim();
+  const words = rawWords ? rawWords.split(/\s+/).length : 0;
+  const readMinutes = Math.max(1, Math.ceil(words / 220));
+  return { headings, tables, tasks, words, readMinutes };
+}
+
+const ConfluenceBlockItem: React.FC<{
+  block: ConfluenceContentBlock;
+  headingId?: string;
+}> = ({ block, headingId }) => {
   switch (block.type) {
     case 'heading': {
-      const levelClass = `prd-block__heading prd-block__heading--h${block.level}`;
-      return <p className={levelClass}>{block.text}</p>;
+      const levelClass = `prd-block__heading prd-block__heading--h${block.level} ads-prd-editorial-heading ads-prd-editorial-heading--h${block.level}`;
+      return (
+        <p id={headingId} tabIndex={headingId ? -1 : undefined} className={levelClass}>
+          {block.text}
+        </p>
+      );
     }
     case 'paragraph':
-      return <p className="prd-block__paragraph">{block.text}</p>;
+      return <p className="prd-block__paragraph ads-prd-measure">{block.text}</p>;
     case 'list':
       return block.ordered ? (
-        <ol className="prd-block__list">
+        <ol className="prd-block__list ads-prd-measure">
           {block.items.map((item, idx) => (
             <li key={`${idx}-${item.slice(0, 24)}`}>{item}</li>
           ))}
         </ol>
       ) : (
-        <ul className="prd-block__list">
+        <ul className="prd-block__list ads-prd-measure">
           {block.items.map((item, idx) => (
             <li key={`${idx}-${item.slice(0, 24)}`}>{item}</li>
           ))}
@@ -93,7 +144,7 @@ const ConfluenceBlockItem: React.FC<{ block: ConfluenceContentBlock }> = ({
       );
     case 'taskList':
       return (
-        <ul className="prd-block__tasks">
+        <ul className="prd-block__tasks ads-prd-measure">
           {block.items.map((item, idx) => (
             <li
               key={`${idx}-${item.text.slice(0, 24)}`}
@@ -105,13 +156,19 @@ const ConfluenceBlockItem: React.FC<{ block: ConfluenceContentBlock }> = ({
               >
                 {item.done ? '✓' : ''}
               </span>
-              <span>{item.text}</span>
+              <span className={item.done ? 'ads-prd-task-done' : undefined}>
+                {item.text}
+              </span>
             </li>
           ))}
         </ul>
       );
     case 'blockquote':
-      return <blockquote className="prd-block__quote">{block.text}</blockquote>;
+      return (
+        <blockquote className="prd-block__quote ads-prd-measure">
+          {block.text}
+        </blockquote>
+      );
     case 'code':
       return (
         <div className="prd-block__code-wrap">
@@ -126,7 +183,7 @@ const ConfluenceBlockItem: React.FC<{ block: ConfluenceContentBlock }> = ({
     case 'table':
       return (
         <div
-          className="ads-table-wrap"
+          className="ads-table-wrap ads-prd-table-wrap"
           role="region"
           tabIndex={0}
           aria-label="PRD table"
@@ -155,7 +212,7 @@ const ConfluenceBlockItem: React.FC<{ block: ConfluenceContentBlock }> = ({
       );
     case 'macro':
       return (
-        <div className="prd-block__macro">
+        <div className="prd-block__macro ads-prd-measure">
           <div className="prd-block__macro-header">
             <AdsLozenge appearance="inprogress">{block.name}</AdsLozenge>
             {block.title && (
@@ -185,6 +242,79 @@ export const CurrentPrdSection: React.FC<CurrentPrdSectionProps> = ({
   onOpenOriginalPage,
 }) => {
   const [showRawSource, setShowRawSource] = useState(false);
+  const [activeHeadingId, setActiveHeadingId] = useState<string | null>(null);
+  const idPrefix = useId().replace(/:/g, '');
+
+  const outlineItems = useMemo<HeadingOutlineItem[]>(() => {
+    if (!page) {
+      return [];
+    }
+    const items: HeadingOutlineItem[] = [];
+    page.body.blocks.forEach((block, blockIndex) => {
+      if (block.type === 'heading' && block.level <= 3 && block.text.trim()) {
+        items.push({
+          id: `${idPrefix}-h-${blockIndex}-${slugifyHeading(block.text)}`,
+          blockIndex,
+          level: block.level,
+          text: block.text.trim(),
+        });
+      }
+    });
+    return items;
+  }, [idPrefix, page]);
+
+  const headingIdByBlockIndex = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const item of outlineItems) {
+      map.set(item.blockIndex, item.id);
+    }
+    return map;
+  }, [outlineItems]);
+
+  const docStats = useMemo(() => computeDocumentStats(page), [page]);
+
+  useEffect(() => {
+    if (outlineItems.length === 0) {
+      setActiveHeadingId(null);
+      return;
+    }
+    setActiveHeadingId(outlineItems[0].id);
+
+    if (typeof IntersectionObserver === 'undefined') {
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort(
+            (a, b) => a.boundingClientRect.top - b.boundingClientRect.top,
+          );
+        if (visible[0]?.target.id) {
+          setActiveHeadingId(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-12% 0px -70% 0px', threshold: 0 },
+    );
+
+    for (const item of outlineItems) {
+      const el = document.getElementById(item.id);
+      if (el) {
+        observer.observe(el);
+      }
+    }
+
+    return () => observer.disconnect();
+  }, [outlineItems]);
+
+  const handleJumpToHeading = (headingId: string) => {
+    setActiveHeadingId(headingId);
+    const el = document.getElementById(headingId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.focus({ preventScroll: true });
+    }
+  };
 
   const statusConfig: Record<
     CurrentPageStatus,
@@ -193,11 +323,11 @@ export const CurrentPrdSection: React.FC<CurrentPrdSectionProps> = ({
     idle: { label: 'No PRD selected', appearance: 'default' },
     loading: { label: 'Loading', appearance: 'inprogress' },
     success: {
-      label: page ? `Version ${page.version.number}` : 'Loaded',
+      label: page ? `v${page.version.number}` : 'Loaded',
       appearance: 'success',
     },
     empty: {
-      label: page ? `Version ${page.version.number} · Empty` : 'Empty',
+      label: page ? `v${page.version.number} · Empty` : 'Empty',
       appearance: 'moved',
     },
     error: { label: 'Unavailable', appearance: 'removed' },
@@ -223,7 +353,7 @@ export const CurrentPrdSection: React.FC<CurrentPrdSectionProps> = ({
 
   return (
     <section
-      className="ads-workspace-section"
+      className="ads-workspace-section ads-prd-section"
       aria-labelledby="section-current-prd"
       aria-busy={status === 'loading' || isRefreshing}
     >
@@ -244,7 +374,7 @@ export const CurrentPrdSection: React.FC<CurrentPrdSectionProps> = ({
             )}
           </>
         }
-        subtitle="Read-only view of the live Confluence source document used for extraction and traceability."
+        subtitle="Read-only live Confluence source document used for extraction and traceability."
         actions={
           <>
             {page?.webUrl && (
@@ -252,11 +382,11 @@ export const CurrentPrdSection: React.FC<CurrentPrdSectionProps> = ({
                 href={page.webUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="ads-btn ads-btn--default ads-btn--spacing-compact ads-link-btn"
+                className="ads-btn ads-btn--subtle ads-btn--spacing-compact ads-link-btn"
                 onClick={(e) => handleOpenOriginal(e, page.webUrl!)}
               >
                 <span>Open in Confluence</span>
-                <span aria-hidden="true">↗</span>
+                <AdsIcon name="external-link" size="small" />
               </a>
             )}
             <AdsButton
@@ -335,7 +465,7 @@ export const CurrentPrdSection: React.FC<CurrentPrdSectionProps> = ({
       )}
 
       {(status === 'success' || status === 'empty') && page && (
-        <div className="ads-prd-document">
+        <div className="ads-prd-body">
           {isAnalysisStale && (
             <AdsSectionMessage
               appearance="warning"
@@ -361,24 +491,6 @@ export const CurrentPrdSection: React.FC<CurrentPrdSectionProps> = ({
             </AdsSectionMessage>
           )}
 
-          <div className="ads-prd-document__meta-header">
-            <h3 className="ads-prd-document__title">{page.title}</h3>
-            <div className="ads-inline-meta">
-              <span>{formatSpaceName(page.space)}</span>
-              <span aria-hidden="true">·</span>
-              <span>
-                Version <code>v{page.version.number}</code>
-                {versionUpdatedLabel ? ` (${versionUpdatedLabel})` : ''}
-              </span>
-              {retrievedLabel && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>Synced {retrievedLabel}</span>
-                </>
-              )}
-            </div>
-          </div>
-
           {status === 'empty' ? (
             <AdsEmptyState
               illustration="analyze-prd"
@@ -396,79 +508,175 @@ export const CurrentPrdSection: React.FC<CurrentPrdSectionProps> = ({
               }
             />
           ) : (
-            <article
-              className="ads-prd-document__reading-surface"
-              aria-label="Confluence page content"
-            >
-              {page.body.blocks.map((block, index) => (
-                <ConfluenceBlockItem key={index} block={block} />
-              ))}
-            </article>
+            <div className="ads-prd-layout">
+              <article
+                className="ads-prd-sheet"
+                aria-label="Confluence page content"
+              >
+                {page.body.blocks.map((block, index) => (
+                  <ConfluenceBlockItem
+                    key={index}
+                    block={block}
+                    headingId={headingIdByBlockIndex.get(index)}
+                  />
+                ))}
+              </article>
+
+              <aside className="ads-prd-rail" aria-label="Document outline and details">
+                {outlineItems.length > 0 && (
+                  <nav
+                    className="ads-prd-rail__card"
+                    aria-label="On this page"
+                  >
+                    <h3 className="ads-prd-rail__title">On this page</h3>
+                    <ul className="ads-prd-toc">
+                      {outlineItems.map((item) => {
+                        const isActive = activeHeadingId === item.id;
+                        return (
+                          <li key={item.id}>
+                            <button
+                              type="button"
+                              aria-current={isActive ? 'true' : undefined}
+                              className={`ads-prd-toc__link ads-prd-toc__link--l${item.level} ${isActive ? 'ads-prd-toc__link--active' : ''}`}
+                              onClick={() => handleJumpToHeading(item.id)}
+                            >
+                              {item.text}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </nav>
+                )}
+
+                <section
+                  className="ads-prd-rail__card"
+                  aria-label="Document info"
+                >
+                  <h3 className="ads-prd-rail__title">Document info</h3>
+                  <dl className="ads-prd-info-list">
+                    <div className="ads-prd-info-row">
+                      <dt>Sections</dt>
+                      <dd>{docStats.headings}</dd>
+                    </div>
+                    <div className="ads-prd-info-row">
+                      <dt>Tables</dt>
+                      <dd>{docStats.tables}</dd>
+                    </div>
+                    {docStats.tasks > 0 && (
+                      <div className="ads-prd-info-row">
+                        <dt>Tasks</dt>
+                        <dd>{docStats.tasks}</dd>
+                      </div>
+                    )}
+                    <div className="ads-prd-info-row">
+                      <dt>Words</dt>
+                      <dd>{docStats.words.toLocaleString()}</dd>
+                    </div>
+                    <div className="ads-prd-info-row">
+                      <dt>Read time</dt>
+                      <dd>~{docStats.readMinutes} min</dd>
+                    </div>
+                    {versionUpdatedLabel && (
+                      <div className="ads-prd-info-row ads-prd-info-row--stack">
+                        <dt>Updated in Confluence</dt>
+                        <dd>{versionUpdatedLabel}</dd>
+                      </div>
+                    )}
+                    {retrievedLabel && (
+                      <div className="ads-prd-info-row ads-prd-info-row--stack">
+                        <dt>Synced</dt>
+                        <dd>{retrievedLabel}</dd>
+                      </div>
+                    )}
+                  </dl>
+                </section>
+
+                <AdsDisclosure
+                  title="Technical details"
+                  defaultOpen={false}
+                  className="ads-prd-rail__disclosure"
+                >
+                  <dl className="ads-prd-info-list ads-prd-info-list--compact">
+                    <div className="ads-prd-info-row ads-prd-info-row--stack">
+                      <dt>Page ID</dt>
+                      <dd>
+                        <code>{page.id}</code>
+                      </dd>
+                    </div>
+                    <div className="ads-prd-info-row ads-prd-info-row--stack">
+                      <dt>Space ID</dt>
+                      <dd>
+                        <code>{page.space.id}</code>
+                      </dd>
+                    </div>
+                    <div className="ads-prd-info-row ads-prd-info-row--stack">
+                      <dt>Space Key</dt>
+                      <dd>
+                        <code>{page.space.key ?? 'N/A'}</code>
+                      </dd>
+                    </div>
+                    <div className="ads-prd-info-row ads-prd-info-row--stack">
+                      <dt>Content Type</dt>
+                      <dd>
+                        <code>
+                          {page.contentType}
+                          {page.contentSubtype ? ` (${page.contentSubtype})` : ''}
+                        </code>
+                      </dd>
+                    </div>
+                    <div className="ads-prd-info-row ads-prd-info-row--stack">
+                      <dt>Format</dt>
+                      <dd>
+                        <code>{page.body.representation}</code>
+                      </dd>
+                    </div>
+                    {context?.location && (
+                      <div className="ads-prd-info-row ads-prd-info-row--stack">
+                        <dt>Location</dt>
+                        <dd>
+                          <code>{context.location}</code>
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+
+                  {page.body.rawValue.length > 0 && (
+                    <div className="ads-prd-raw-toggle">
+                      <AdsButton
+                        appearance="link"
+                        spacing="compact"
+                        iconBefore="code"
+                        onClick={() => setShowRawSource((prev) => !prev)}
+                      >
+                        {showRawSource
+                          ? 'Hide raw storage body'
+                          : 'View raw storage body'}
+                      </AdsButton>
+                    </div>
+                  )}
+                </AdsDisclosure>
+              </aside>
+            </div>
           )}
 
-          <AdsDisclosure title="Page metadata & source body">
-            <dl className="ads-kv-grid">
-              <div>
-                <dt>Page ID</dt>
-                <dd>
-                  <code>{page.id}</code>
-                </dd>
-              </div>
-              <div>
-                <dt>Space ID</dt>
-                <dd>
-                  <code>{page.space.id}</code>
-                </dd>
-              </div>
-              <div>
-                <dt>Space Key</dt>
-                <dd>
-                  <code>{page.space.key ?? 'N/A'}</code>
-                </dd>
-              </div>
-              <div>
-                <dt>Content Type</dt>
-                <dd>
-                  <code>
-                    {page.contentType}
-                    {page.contentSubtype ? ` (${page.contentSubtype})` : ''}
-                  </code>
-                </dd>
-              </div>
-              <div>
-                <dt>Body Representation</dt>
-                <dd>
-                  <code>{page.body.representation}</code>
-                </dd>
-              </div>
-              <div>
-                <dt>Extension Location</dt>
-                <dd>
-                  <code>{context?.location ?? 'N/A'}</code>
-                </dd>
-              </div>
-            </dl>
-
-            {page.body.rawValue.length > 0 && (
-              <div className="ads-raw-source">
+          {showRawSource && page.body.rawValue.length > 0 && (
+            <div className="ads-raw-panel">
+              <div className="ads-raw-panel__head">
+                <strong>Raw Confluence Storage Body</strong>
                 <AdsButton
-                  appearance="link"
+                  appearance="subtle"
                   spacing="compact"
-                  iconBefore="code"
-                  onClick={() => setShowRawSource((prev) => !prev)}
+                  onClick={() => setShowRawSource(false)}
                 >
-                  {showRawSource
-                    ? 'Hide raw storage body'
-                    : 'Show raw storage body'}
+                  Close
                 </AdsButton>
-                {showRawSource && (
-                  <pre className="ads-code-block">
-                    <code>{page.body.rawValue}</code>
-                  </pre>
-                )}
               </div>
-            )}
-          </AdsDisclosure>
+              <pre className="ads-code-block">
+                <code>{page.body.rawValue}</code>
+              </pre>
+            </div>
+          )}
         </div>
       )}
     </section>

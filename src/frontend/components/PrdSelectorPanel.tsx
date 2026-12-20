@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import type {
   ConfluencePageError,
   ConfluenceSpaceInfo,
@@ -21,9 +21,12 @@ import {
   AdsSectionSkeleton,
 } from './ads';
 
+export type PrdCollectionViewMode = 'card' | 'list';
+
 export interface PrdSelectorPanelProps {
-  mode: 'welcome' | 'workspace' | 'switch';
+  mode: 'welcome' | 'workspace';
   currentPageId?: string | null;
+  defaultViewMode?: PrdCollectionViewMode;
   isLoading: boolean;
   recentPrds: SelectablePrdSummary[];
   accessiblePages: SelectablePrdSummary[];
@@ -33,7 +36,6 @@ export interface PrdSelectorPanelProps {
   error: ConfluencePageError | null;
   onSearch: (params: { query?: string; spaceId?: string }) => void;
   onSelectPage: (pageId: string) => void;
-  onCancel?: () => void;
   onOpenWelcome?: () => void;
   onOpenHelpCentre?: () => void;
 }
@@ -66,14 +68,34 @@ function validateDirectUrlInput(value: string): string | null {
   return null;
 }
 
-const RecentPrdRow: React.FC<{
+function buildRecentMetricsLabel(item: SelectablePrdSummary): string | null {
+  const parts: string[] = [];
+  if (typeof item.requirementCount === 'number') {
+    parts.push(
+      `${item.requirementCount} ${item.requirementCount === 1 ? 'req' : 'reqs'}`,
+    );
+  }
+  if (typeof item.findingCount === 'number') {
+    parts.push(
+      `${item.findingCount} ${item.findingCount === 1 ? 'finding' : 'findings'}`,
+    );
+  }
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+const PrdStatusBadges: React.FC<{
   item: SelectablePrdSummary;
   isCurrent: boolean;
-  onSelect: (pageId: string) => void;
-}> = ({ item, isCurrent, onSelect }) => {
-  const updatedLabel = formatTimestamp(
-    item.lastActivityAt ?? item.lastModifiedAt,
-  );
+  variant: 'recent' | 'accessible';
+}> = ({ item, isCurrent, variant }) => {
+  if (variant === 'accessible') {
+    return isCurrent ? (
+      <div className="ads-prd-badges">
+        <AdsLozenge appearance="inprogress">Current</AdsLozenge>
+      </div>
+    ) : null;
+  }
+
   const freshness = getFreshnessPresentation({
     hasAnalysis: item.hasSavedAnalysis,
     isStale: item.isAnalysisStale,
@@ -86,141 +108,353 @@ const RecentPrdRow: React.FC<{
       ? getPublicationStatusPresentation(item.publicationStatus)
       : null;
 
+  if (!isCurrent && !item.isAnalysisStale && !reviewMeta && !pubMeta) {
+    return null;
+  }
+
+  return (
+    <div className="ads-prd-badges">
+      {isCurrent && <AdsLozenge appearance="inprogress">Current</AdsLozenge>}
+      {item.isAnalysisStale && (
+        <AdsLozenge appearance={freshness.appearance} icon={freshness.icon}>
+          {`Stale · v${item.analyzedPageVersion}`}
+        </AdsLozenge>
+      )}
+      {reviewMeta && (
+        <AdsLozenge appearance={reviewMeta.appearance} icon={reviewMeta.icon}>
+          {`Spec: ${reviewMeta.label}`}
+        </AdsLozenge>
+      )}
+      {pubMeta && (
+        <AdsLozenge appearance={pubMeta.appearance} icon={pubMeta.icon}>
+          {pubMeta.label}
+        </AdsLozenge>
+      )}
+    </div>
+  );
+};
+
+const PrdViewToggle: React.FC<{
+  value: PrdCollectionViewMode;
+  controlsId: string;
+  onChange: (next: PrdCollectionViewMode) => void;
+}> = ({ value, controlsId, onChange }) => {
+  const cardBtnRef = useRef<HTMLButtonElement | null>(null);
+  const listBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (
+      typeof HTMLElement !== 'undefined' &&
+      'focusGroup' in HTMLElement.prototype
+    ) {
+      return;
+    }
+    const items = [cardBtnRef.current, listBtnRef.current].filter(
+      Boolean,
+    ) as HTMLButtonElement[];
+    if (items.length < 2) {
+      return;
+    }
+    const activeIndex = items.findIndex((el) => el === document.activeElement);
+    if (activeIndex === -1) {
+      return;
+    }
+    const isRtl =
+      typeof window !== 'undefined' &&
+      getComputedStyle(event.currentTarget).direction === 'rtl';
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight') {
+      nextIndex = (activeIndex + (isRtl ? -1 : 1) + items.length) % items.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (activeIndex + (isRtl ? 1 : -1) + items.length) % items.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = items.length - 1;
+    }
+    if (nextIndex !== null) {
+      event.preventDefault();
+      items[nextIndex].focus();
+    }
+  };
+
+  return (
+    <div
+      role="toolbar"
+      aria-label="PRD layout options"
+      aria-controls={controlsId}
+      className="ads-view-toolbar"
+      onKeyDown={handleKeyDown}
+      {...({ focusgroup: 'toolbar wrap' } as React.HTMLAttributes<HTMLDivElement>)}
+    >
+      <div role="group" aria-label="View mode" className="ads-view-toggle">
+        <button
+          ref={cardBtnRef}
+          type="button"
+          className="ads-view-toggle__btn"
+          aria-pressed={value === 'card'}
+          aria-label="Card view"
+          title="Card view"
+          onClick={() => onChange('card')}
+        >
+          <AdsIcon name="overview" size="medium" />
+        </button>
+        <button
+          ref={listBtnRef}
+          type="button"
+          className="ads-view-toggle__btn"
+          aria-pressed={value === 'list'}
+          aria-label="List view"
+          title="List view"
+          onClick={() => onChange('list')}
+        >
+          <AdsIcon name="list-rows" size="medium" />
+        </button>
+      </div>
+    </div>
+  );
+};
+
+const PrdDiscoveryCard: React.FC<{
+  item: SelectablePrdSummary;
+  variant: 'recent' | 'accessible';
+  isCurrent: boolean;
+  onSelect: (pageId: string) => void;
+}> = ({ item, variant, isCurrent, onSelect }) => {
+  const shortDate = formatShortDate(
+    variant === 'recent'
+      ? (item.lastActivityAt ?? item.lastModifiedAt)
+      : (item.lastModifiedAt ?? item.lastActivityAt),
+  );
+  const fullTimestamp = formatTimestamp(
+    variant === 'recent'
+      ? (item.lastActivityAt ?? item.lastModifiedAt)
+      : (item.lastModifiedAt ?? item.lastActivityAt),
+  );
+  const spaceLabel = formatSpaceName(item.space);
+  const metricsLabel =
+    variant === 'recent' ? buildRecentMetricsLabel(item) : null;
+  const actionLabel =
+    variant === 'recent'
+      ? isCurrent
+        ? 'Reload'
+        : 'Open workspace'
+      : isCurrent
+        ? 'Reload PRD'
+        : 'Open PRD';
+
   return (
     <article
-      className={`ads-workspace-card-row ${isCurrent ? 'ads-workspace-card-row--current' : ''
-        }`}
+      className={`ads-prd-card ${isCurrent ? 'ads-prd-card--current' : ''}`}
     >
-      <div className="ads-workspace-card-row__main">
-        <div className="ads-workspace-card-row__top">
-          <h4 className="ads-workspace-card-row__title">{item.title}</h4>
-          <div className="ads-workspace-card-row__statuses">
-            {isCurrent && (
-              <AdsLozenge appearance="inprogress">Current</AdsLozenge>
-            )}
-            {item.isAnalysisStale && (
-              <AdsLozenge
-                appearance={freshness.appearance}
-                icon={freshness.icon}
-              >
-                {`Stale · analysed v${item.analyzedPageVersion}`}
-              </AdsLozenge>
-            )}
-            {reviewMeta && (
-              <AdsLozenge
-                appearance={reviewMeta.appearance}
-                icon={reviewMeta.icon}
-              >
-                {`Spec: ${reviewMeta.label}`}
-              </AdsLozenge>
-            )}
-            {pubMeta && (
-              <AdsLozenge appearance={pubMeta.appearance} icon={pubMeta.icon}>
-                {pubMeta.label}
-              </AdsLozenge>
-            )}
-          </div>
-        </div>
-
-        <dl className="ads-workspace-card-row__facts">
-          <div className="ads-workspace-fact">
-            <dt>Space</dt>
-            <dd>{formatSpaceName(item.space)}</dd>
-          </div>
-          <div className="ads-workspace-fact">
-            <dt>Source</dt>
-            <dd>
-              <code>v{item.versionNumber}</code>
-            </dd>
-          </div>
-          {typeof item.requirementCount === 'number' && (
-            <div className="ads-workspace-fact">
-              <dt>Requirements</dt>
-              <dd>{item.requirementCount}</dd>
-            </div>
-          )}
-          {typeof item.findingCount === 'number' && (
-            <div className="ads-workspace-fact">
-              <dt>Findings</dt>
-              <dd>{item.findingCount}</dd>
-            </div>
-          )}
-          {updatedLabel && (
-            <div className="ads-workspace-fact">
-              <dt>Updated</dt>
-              <dd>{updatedLabel}</dd>
-            </div>
-          )}
-        </dl>
+      <div className="ads-prd-card__top">
+        <span
+          className={`ads-prd-card__icon-box ${
+            variant === 'recent' ? 'ads-prd-card__icon-box--workspace' : ''
+          }`}
+          aria-hidden="true"
+        >
+          <AdsIcon name="page" size="small" />
+        </span>
+        <span className="ads-prd-card__version">
+          {variant === 'recent' ? `v${item.versionNumber}` : `PRD v${item.versionNumber}`}
+        </span>
       </div>
 
-      <div className="ads-workspace-card-row__action">
+      <div className="ads-prd-card__body">
+        <h4 className="ads-prd-card__title" title={item.title}>
+          {item.title}
+        </h4>
+        <p className="ads-prd-card__space" title={spaceLabel}>
+          {spaceLabel}
+        </p>
+
+        <PrdStatusBadges
+          item={item}
+          isCurrent={isCurrent}
+          variant={variant}
+        />
+
+        {metricsLabel && (
+          <p className="ads-prd-card__metrics">{metricsLabel}</p>
+        )}
+      </div>
+
+      <div className="ads-prd-card__footer">
+        <span
+          className="ads-prd-card__updated"
+          title={fullTimestamp ? `Updated ${fullTimestamp}` : undefined}
+        >
+          {shortDate ? `Updated ${shortDate}` : 'Confluence page'}
+        </span>
         <AdsButton
-          appearance={isCurrent ? 'default' : 'primary'}
+          appearance={variant === 'recent' && !isCurrent ? 'primary' : 'default'}
           spacing="compact"
-          iconAfter={isCurrent ? undefined : 'arrow-right'}
+          iconAfter={
+            variant === 'recent' && !isCurrent ? 'arrow-right' : undefined
+          }
           onClick={() => onSelect(item.pageId)}
         >
-          {isCurrent ? 'Reload workspace' : 'Open workspace'}
+          {actionLabel}
         </AdsButton>
       </div>
     </article>
   );
 };
 
-const AccessiblePageRow: React.FC<{
-  item: SelectablePrdSummary;
-  isCurrent: boolean;
+const PrdDiscoveryTable: React.FC<{
+  items: SelectablePrdSummary[];
+  variant: 'recent' | 'accessible';
+  currentPageId?: string | null;
+  headingId: string;
+  caption: string;
   onSelect: (pageId: string) => void;
-}> = ({ item, isCurrent, onSelect }) => {
-  const modifiedLabel = formatShortDate(
-    item.lastModifiedAt ?? item.lastActivityAt,
-  );
+}> = ({ items, variant, currentPageId, headingId, caption, onSelect }) => {
+  const showDetailsCol = variant === 'recent';
 
   return (
-    <article
-      className={`ads-directory-row ${isCurrent ? 'ads-directory-row--current' : ''
-        }`}
+    <div
+      className="ads-prd-table-wrap"
+      role="region"
+      tabIndex={0}
+      aria-labelledby={headingId}
     >
-      <div className="ads-directory-row__main">
-        <div className="ads-directory-row__title-line">
-          <AdsIcon
-            name="page"
-            size="small"
-            className="ads-directory-row__icon"
-          />
-          <h4 className="ads-directory-row__title">{item.title}</h4>
-          {isCurrent && (
-            <AdsLozenge appearance="inprogress">Current</AdsLozenge>
-          )}
-        </div>
-        <div className="ads-directory-row__meta">
-          <span>{formatSpaceName(item.space)}</span>
-          <span aria-hidden="true">·</span>
-          <span>PRD v{item.versionNumber}</span>
-          {modifiedLabel && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>Updated {modifiedLabel}</span>
-            </>
-          )}
-        </div>
-      </div>
-
-      <AdsButton
-        appearance={isCurrent ? 'default' : 'default'}
-        spacing="compact"
-        onClick={() => onSelect(item.pageId)}
+      <table
+        className={`ads-prd-table ${
+          showDetailsCol ? 'ads-prd-table--recent' : 'ads-prd-table--accessible'
+        }`}
       >
-        {isCurrent ? 'Reload PRD' : 'Open PRD'}
-      </AdsButton>
-    </article>
+        <caption className="ads-sr-only">{caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col" className="ads-prd-table__col-page">
+              Page
+            </th>
+            <th scope="col" className="ads-prd-table__col-space">
+              Space
+            </th>
+            <th scope="col" className="ads-prd-table__col-version">
+              Version
+            </th>
+            {showDetailsCol && (
+              <th scope="col" className="ads-prd-table__col-details">
+                Details
+              </th>
+            )}
+            <th scope="col" className="ads-prd-table__col-updated">
+              Updated
+            </th>
+            <th scope="col" className="ads-prd-table__col-action">
+              <span className="ads-sr-only">Action</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => {
+            const isCurrent = currentPageId === item.pageId;
+            const spaceLabel = formatSpaceName(item.space);
+            const metricsLabel = showDetailsCol
+              ? buildRecentMetricsLabel(item)
+              : null;
+            const dateLabel =
+              variant === 'recent'
+                ? formatShortDate(item.lastActivityAt ?? item.lastModifiedAt)
+                : formatShortDate(item.lastModifiedAt ?? item.lastActivityAt);
+            const fullTimestamp = formatTimestamp(
+              variant === 'recent'
+                ? (item.lastActivityAt ?? item.lastModifiedAt)
+                : (item.lastModifiedAt ?? item.lastActivityAt),
+            );
+            const actionLabel =
+              variant === 'recent'
+                ? isCurrent
+                  ? 'Reload workspace'
+                  : 'Open workspace'
+                : isCurrent
+                  ? 'Reload PRD'
+                  : 'Open PRD';
+
+            return (
+              <tr
+                key={`${variant}-${item.pageId}`}
+                className={isCurrent ? 'ads-prd-table__row--current' : undefined}
+              >
+                <th scope="row" className="ads-prd-table__page-cell">
+                  <div className="ads-prd-table__page-inner">
+                    <AdsIcon
+                      name="page"
+                      size="small"
+                      className="ads-prd-table__icon"
+                    />
+                    <div className="ads-prd-table__page-text">
+                      <span className="ads-prd-table__title" title={item.title}>
+                        {item.title}
+                      </span>
+                      <PrdStatusBadges
+                        item={item}
+                        isCurrent={isCurrent}
+                        variant={variant}
+                      />
+                    </div>
+                  </div>
+                </th>
+                <td
+                  data-label="Space"
+                  className="ads-prd-table__meta-cell ads-prd-table__space-cell"
+                  title={spaceLabel}
+                >
+                  {spaceLabel}
+                </td>
+                <td
+                  data-label="Version"
+                  className="ads-prd-table__meta-cell ads-prd-table__version-cell"
+                >
+                  <code>v{item.versionNumber}</code>
+                </td>
+                {showDetailsCol && (
+                  <td
+                    data-label="Details"
+                    className="ads-prd-table__meta-cell ads-prd-table__details-cell"
+                  >
+                    {metricsLabel ?? '—'}
+                  </td>
+                )}
+                <td
+                  data-label="Updated"
+                  className="ads-prd-table__meta-cell ads-prd-table__updated-cell"
+                  title={fullTimestamp ?? undefined}
+                >
+                  {dateLabel ?? '—'}
+                </td>
+                <td className="ads-prd-table__action-cell">
+                  <AdsButton
+                    appearance={
+                      variant === 'recent' && !isCurrent ? 'primary' : 'default'
+                    }
+                    spacing="compact"
+                    iconAfter={
+                      variant === 'recent' && !isCurrent
+                        ? 'arrow-right'
+                        : undefined
+                    }
+                    onClick={() => onSelect(item.pageId)}
+                  >
+                    {actionLabel}
+                  </AdsButton>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 };
 
 export const PrdSelectorPanel: React.FC<PrdSelectorPanelProps> = ({
   mode,
   currentPageId,
+  defaultViewMode = 'card',
   isLoading,
   recentPrds,
   accessiblePages,
@@ -230,18 +464,20 @@ export const PrdSelectorPanel: React.FC<PrdSelectorPanelProps> = ({
   error,
   onSearch,
   onSelectPage,
-  onCancel,
   onOpenWelcome,
   onOpenHelpCentre,
 }) => {
   const [queryInput, setQueryInput] = useState('');
   const [selectedSpaceId, setSelectedSpaceId] = useState('');
+  const [viewMode, setViewMode] =
+    useState<PrdCollectionViewMode>(defaultViewMode);
   const [validationMessage, setValidationMessage] = useState<string | null>(
     null,
   );
   const searchInputId = useId();
   const spaceSelectId = useId();
   const searchHelpId = useId();
+  const sectionsContainerId = useId();
 
   const deduplicatedAccessiblePages = useMemo(() => {
     const recentIds = new Set(recentPrds.map((item) => item.pageId));
@@ -249,10 +485,10 @@ export const PrdSelectorPanel: React.FC<PrdSelectorPanelProps> = ({
   }, [accessiblePages, recentPrds]);
 
   const hasFilters = Boolean(queryInput.trim() || selectedSpaceId);
+  const totalVisiblePages =
+    recentPrds.length + deduplicatedAccessiblePages.length;
   const hasAnyResults =
-    recentPrds.length > 0 ||
-    deduplicatedAccessiblePages.length > 0 ||
-    Boolean(resolvedDirectPage);
+    totalVisiblePages > 0 || Boolean(resolvedDirectPage);
   const isInitialLoading = isLoading && !hasAnyResults;
   const isRefreshingExisting = isLoading && hasAnyResults;
 
@@ -301,7 +537,7 @@ export const PrdSelectorPanel: React.FC<PrdSelectorPanelProps> = ({
             </p>
           </div>
         </section>
-      ) : mode === 'workspace' ? (
+      ) : (
         <section
           className="ads-selector-intro"
           aria-labelledby="workspace-selector-heading"
@@ -342,25 +578,6 @@ export const PrdSelectorPanel: React.FC<PrdSelectorPanelProps> = ({
             </div>
           )}
         </section>
-      ) : (
-        <div className="ads-dialog-subhead">
-          <div>
-            <h2 className="ads-dialog-subhead__title">Switch PRD workspace</h2>
-            <p className="ads-text-subtle">
-              Choose another Confluence PRD or search by title, URL, or page ID.
-            </p>
-          </div>
-          {onCancel && (
-            <AdsButton
-              appearance="subtle"
-              spacing="compact"
-              iconBefore="close"
-              onClick={onCancel}
-            >
-              Close
-            </AdsButton>
-          )}
-        </div>
       )}
 
       {/* 2. PRD search and discovery */}
@@ -391,9 +608,9 @@ export const PrdSelectorPanel: React.FC<PrdSelectorPanelProps> = ({
           </AdsButton>
         </div>
 
-        <form className="ads-selector__search" onSubmit={handleSubmit} noValidate>
-          <div className="ads-field ads-selector__search-field">
-            <label htmlFor={searchInputId} className="ads-field__label">
+        <form className="ads-discovery-bar" onSubmit={handleSubmit} noValidate>
+          <div className="ads-discovery-bar__search">
+            <label htmlFor={searchInputId} className="ads-sr-only">
               Page title, Confluence URL, or numeric page ID
             </label>
             <div className="ads-input-with-icon">
@@ -403,12 +620,13 @@ export const PrdSelectorPanel: React.FC<PrdSelectorPanelProps> = ({
               <input
                 id={searchInputId}
                 type="text"
-                className={`ads-input ads-input--with-icon ${queryInput ? 'ads-input--has-clear' : ''
-                  }`}
+                className={`ads-input ads-input--with-icon ${
+                  queryInput ? 'ads-input--has-clear' : ''
+                }`}
                 aria-label="Search Confluence PRDs or paste Page URL / ID"
                 aria-describedby={searchHelpId}
                 aria-invalid={Boolean(validationMessage)}
-                placeholder="Search by PRD title, paste a Confluence URL, or enter a page ID..."
+                placeholder="Search by title, paste a Confluence URL, or enter a page ID..."
                 value={queryInput}
                 onChange={(e) => {
                   setQueryInput(e.target.value);
@@ -434,13 +652,10 @@ export const PrdSelectorPanel: React.FC<PrdSelectorPanelProps> = ({
                 </button>
               )}
             </div>
-            <span id={searchHelpId} className="ads-field__helper">
-              Supports title search, full Confluence page URLs, or numeric IDs.
-            </span>
           </div>
 
-          <div className="ads-field ads-selector__space-field">
-            <label htmlFor={spaceSelectId} className="ads-field__label">
+          <div className="ads-discovery-bar__space">
+            <label htmlFor={spaceSelectId} className="ads-sr-only">
               Confluence space
             </label>
             <select
@@ -463,7 +678,7 @@ export const PrdSelectorPanel: React.FC<PrdSelectorPanelProps> = ({
             </select>
           </div>
 
-          <div className="ads-selector__submit-wrap">
+          <div className="ads-discovery-bar__actions">
             <AdsButton
               type="submit"
               appearance="primary"
@@ -474,6 +689,10 @@ export const PrdSelectorPanel: React.FC<PrdSelectorPanelProps> = ({
             </AdsButton>
           </div>
         </form>
+
+        <span id={searchHelpId} className="ads-discovery-bar__helper">
+          Supports title search, full Confluence page URLs, or numeric page IDs.
+        </span>
 
         {validationMessage && (
           <AdsSectionMessage appearance="warning" title="Check your page link">
@@ -493,25 +712,36 @@ export const PrdSelectorPanel: React.FC<PrdSelectorPanelProps> = ({
         {resolvedDirectPage && (
           <div className="ads-selector__group">
             <div className="ads-selector__group-head">
-              <h3 className="ads-selector__group-title">
+              <h3
+                id="matched-page-heading"
+                className="ads-selector__group-title"
+              >
                 Matched Confluence page
               </h3>
             </div>
-            <div className="ads-workspace-list">
-              {resolvedDirectPage.hasSavedAnalysis ? (
-                <RecentPrdRow
+            {viewMode === 'card' ? (
+              <div className="ads-prd-grid ads-prd-grid--single">
+                <PrdDiscoveryCard
                   item={resolvedDirectPage}
+                  variant={
+                    resolvedDirectPage.hasSavedAnalysis ? 'recent' : 'accessible'
+                  }
                   isCurrent={currentPageId === resolvedDirectPage.pageId}
                   onSelect={onSelectPage}
                 />
-              ) : (
-                <AccessiblePageRow
-                  item={resolvedDirectPage}
-                  isCurrent={currentPageId === resolvedDirectPage.pageId}
-                  onSelect={onSelectPage}
-                />
-              )}
-            </div>
+              </div>
+            ) : (
+              <PrdDiscoveryTable
+                items={[resolvedDirectPage]}
+                variant={
+                  resolvedDirectPage.hasSavedAnalysis ? 'recent' : 'accessible'
+                }
+                currentPageId={currentPageId}
+                headingId="matched-page-heading"
+                caption="Matched Confluence page"
+                onSelect={onSelectPage}
+              />
+            )}
           </div>
         )}
       </section>
@@ -548,9 +778,32 @@ export const PrdSelectorPanel: React.FC<PrdSelectorPanelProps> = ({
         </div>
       )}
 
-      {/* 3. Recently opened / analysed PRD workspaces & Accessible Confluence pages */}
+      {/* 3. Shared view toggle + Recently opened PRDs & Accessible Confluence pages */}
       {!isInitialLoading && (
-        <div className="ads-selector-sections">
+        <div id={sectionsContainerId} className="ads-selector-sections">
+          <div className="ads-discovery-controls">
+            <div className="ads-discovery-controls__summary">
+              <span>
+                Showing {totalVisiblePages}{' '}
+                {totalVisiblePages === 1 ? 'page' : 'pages'}
+              </span>
+              {hasFilters && (
+                <AdsButton
+                  appearance="subtle"
+                  spacing="compact"
+                  onClick={handleClearFilters}
+                >
+                  Clear filters
+                </AdsButton>
+              )}
+            </div>
+            <PrdViewToggle
+              value={viewMode}
+              controlsId={sectionsContainerId}
+              onChange={setViewMode}
+            />
+          </div>
+
           {/* Recently opened PRDs */}
           {(recentPrds.length > 0 || (!hasFilters && !error)) && (
             <section
@@ -575,16 +828,28 @@ export const PrdSelectorPanel: React.FC<PrdSelectorPanelProps> = ({
               </div>
 
               {recentPrds.length > 0 ? (
-                <div className="ads-workspace-list">
-                  {recentPrds.map((item) => (
-                    <RecentPrdRow
-                      key={`recent-${item.pageId}`}
-                      item={item}
-                      isCurrent={currentPageId === item.pageId}
-                      onSelect={onSelectPage}
-                    />
-                  ))}
-                </div>
+                viewMode === 'card' ? (
+                  <div className="ads-prd-grid">
+                    {recentPrds.map((item) => (
+                      <PrdDiscoveryCard
+                        key={`recent-${item.pageId}`}
+                        item={item}
+                        variant="recent"
+                        isCurrent={currentPageId === item.pageId}
+                        onSelect={onSelectPage}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <PrdDiscoveryTable
+                    items={recentPrds}
+                    variant="recent"
+                    currentPageId={currentPageId}
+                    headingId="recent-prds-heading"
+                    caption="Recently opened PRDs"
+                    onSelect={onSelectPage}
+                  />
+                )
               ) : (
                 <div className="ads-inline-empty-note">
                   <span>
@@ -613,15 +878,6 @@ export const PrdSelectorPanel: React.FC<PrdSelectorPanelProps> = ({
                   Recently modified pages you can view in Confluence.
                 </p>
               </div>
-              {hasFilters && (
-                <AdsButton
-                  appearance="subtle"
-                  spacing="compact"
-                  onClick={handleClearFilters}
-                >
-                  Clear filters
-                </AdsButton>
-              )}
             </div>
 
             {deduplicatedAccessiblePages.length === 0 ? (
@@ -673,17 +929,27 @@ export const PrdSelectorPanel: React.FC<PrdSelectorPanelProps> = ({
                   }
                 />
               )
-            ) : (
-              <div className="ads-directory-list">
+            ) : viewMode === 'card' ? (
+              <div className="ads-prd-grid">
                 {deduplicatedAccessiblePages.map((item) => (
-                  <AccessiblePageRow
+                  <PrdDiscoveryCard
                     key={`page-${item.pageId}`}
                     item={item}
+                    variant="accessible"
                     isCurrent={currentPageId === item.pageId}
                     onSelect={onSelectPage}
                   />
                 ))}
               </div>
+            ) : (
+              <PrdDiscoveryTable
+                items={deduplicatedAccessiblePages}
+                variant="accessible"
+                currentPageId={currentPageId}
+                headingId="accessible-pages-heading"
+                caption="Accessible Confluence pages"
+                onSelect={onSelectPage}
+              />
             )}
           </section>
         </div>

@@ -16,13 +16,24 @@ import {
   AdsToastRegion,
   AdsWorkspaceSkeleton,
 } from '../src/frontend/components/ads';
+import { CurrentPrdSection } from '../src/frontend/components/CurrentPrdSection';
 import { PrdSelectorPanel } from '../src/frontend/components/PrdSelectorPanel';
 import { RequirementsExtractionSection } from '../src/frontend/components/RequirementsExtractionSection';
 import { RequirementsIntelligenceSection } from '../src/frontend/components/RequirementsIntelligenceSection';
 import { TeamLensesSection } from '../src/frontend/components/TeamLensesSection';
 import { WorkspaceOverviewSection } from '../src/frontend/components/WorkspaceOverviewSection';
 import { WorkspacePrdHeader } from '../src/frontend/components/WorkspacePrdHeader';
-import type { ConfluencePageData, StoredPrdAnalysis } from '../src/shared/types';
+import {
+  WorkspaceSidebar,
+  getScrollParent,
+  isEmbeddedInIframe,
+  type SidebarNavGroup,
+} from '../src/frontend/components/WorkspaceSidebar';
+import type {
+  ConfluencePageData,
+  StoredPrdAnalysis,
+  StoredRequirementsIntelligence,
+} from '../src/shared/types';
 
 function createSamplePage(): ConfluencePageData {
   return {
@@ -180,6 +191,9 @@ test('RequirementsExtractionSection, RequirementsIntelligenceSection, and TeamLe
   assert.ok(extractionHtml.includes('Requirements Extraction'));
   assert.ok(extractionHtml.includes('REQ-F-001'));
   assert.ok(extractionHtml.includes('Send email confirmation'));
+  assert.ok(extractionHtml.includes('PRD Brief &amp; Context'));
+  assert.ok(extractionHtml.includes('ads-tab-pills'));
+  assert.ok(extractionHtml.includes('role="tablist"'));
 
   const intelligenceEmptyHtml = renderToStaticMarkup(
     React.createElement(RequirementsIntelligenceSection, {
@@ -255,6 +269,9 @@ test('RequirementsExtractionSection, RequirementsIntelligenceSection, and TeamLe
   assert.ok(teamLensesHtml.includes('Engineering Lens'));
   assert.ok(teamLensesHtml.includes('Design Lens'));
   assert.ok(teamLensesHtml.includes('QA Lens'));
+  assert.ok(teamLensesHtml.includes('ads-tl-switcher'));
+  assert.ok(teamLensesHtml.includes('role="tablist"'));
+  assert.ok(teamLensesHtml.includes('ads-tl-readiness'));
   assert.equal(teamLensesHtml.includes('ads-lens-directory'), false);
   assert.equal(teamLensesHtml.includes('ads-lens-tile'), false);
 });
@@ -312,7 +329,7 @@ test('Redesigned Workspace UI deduplicates recent PRDs, renders WorkspacePrdHead
   assert.ok(selectorHtml.includes('Premnath K · Personal'));
   assert.equal(selectorHtml.includes('~7120204cf3f17d2b814'), false);
   assert.equal(
-    selectorHtml.split('Checkout Notifications PRD').length - 1,
+    selectorHtml.split('>Checkout Notifications PRD<').length - 1,
     1,
   );
 
@@ -357,6 +374,16 @@ test('Redesigned Workspace UI deduplicates recent PRDs, renders WorkspacePrdHead
   assert.ok(overviewHtml.includes('Workflow progress'));
   assert.ok(overviewHtml.includes('Recent activity'));
   assert.ok(overviewHtml.includes('Requirements extracted'));
+  assert.ok(overviewHtml.includes('Readiness snapshot'));
+  assert.ok(overviewHtml.includes('Understand'));
+  assert.ok(overviewHtml.includes('Specify · Team Lenses'));
+  assert.ok(overviewHtml.includes('Deliver'));
+  assert.ok(overviewHtml.includes('1 of 7 complete'));
+  assert.ok(overviewHtml.includes('<progress'));
+  assert.ok(overviewHtml.includes('value="1"'));
+  assert.ok(overviewHtml.includes('max="7"'));
+  assert.ok(overviewHtml.includes('Up next'));
+  assert.equal(overviewHtml.includes('View source in Confluence'), false);
 
   // 4. Contextual Help Hint renders accessible trigger
   const helpHtml = renderToStaticMarkup(
@@ -368,4 +395,195 @@ test('Redesigned Workspace UI deduplicates recent PRDs, renders WorkspacePrdHead
   );
   assert.ok(helpHtml.includes('Derived requirement'));
   assert.ok(helpHtml.includes('aria-expanded="false"'));
+
+  // 5. CurrentPrdSection renders editorial outline and document info rail
+  const prdWithHeadings: ConfluencePageData = {
+    ...page,
+    body: {
+      ...page.body,
+      blocks: [
+        { type: 'heading', level: 2, text: 'Problem Statement' },
+        { type: 'paragraph', text: 'Users need timely notifications.' },
+        { type: 'heading', level: 2, text: 'Functional Scope' },
+        { type: 'paragraph', text: 'Support email confirmations.' },
+      ],
+      plainText: 'Problem Statement Users need timely notifications. Functional Scope Support email confirmations.',
+    },
+  };
+  const currentPrdHtml = renderToStaticMarkup(
+    React.createElement(CurrentPrdSection, {
+      status: 'success',
+      page: prdWithHeadings,
+      context: null,
+      error: null,
+      isRefreshing: false,
+      onRefresh: () => {},
+    }),
+  );
+  assert.ok(currentPrdHtml.includes('On this page'));
+  assert.ok(currentPrdHtml.includes('Problem Statement'));
+  assert.ok(currentPrdHtml.includes('Document info'));
+  assert.ok(currentPrdHtml.includes('Read time'));
+  assert.equal(currentPrdHtml.includes('ads-prd-document__meta-header'), false);
+
+  // 6. RequirementsIntelligenceSection renders triage progress bar, severity tiles, and advisory note
+  const sampleIntel: StoredRequirementsIntelligence = {
+    schemaVersion: '1.0',
+    analysisId: 'intel-1',
+    pageTitle: page.title,
+    spaceId: page.space.id,
+    provider: 'mock',
+    model: 'mock',
+    isMock: true,
+    generatedAt: '2026-12-10T11:00:00.000Z',
+    source: {
+      pageId: page.id,
+      pageVersion: page.version.number,
+      extractionId: 'ext-1',
+    },
+    analysisSummary: {
+      overview: 'One critical gap and one resolved ambiguity detected.',
+      totalFindings: 2,
+      criticalFindings: 1,
+      highFindings: 0,
+      mediumFindings: 1,
+      lowFindings: 0,
+    },
+    categorySummary: {
+      missing_requirements: 1,
+      ambiguities: 1,
+      conflicts: 0,
+      incomplete_acceptance_criteria: 0,
+      unanswered_questions: 0,
+      risks: 0,
+    },
+    findings: [
+      {
+        id: 'INT-001',
+        category: 'missing_requirement',
+        title: 'Missing retry policy',
+        description: 'Email delivery retries are unspecified.',
+        severity: 'critical',
+        confidence: 'high',
+        status: 'open',
+        whyItMatters: 'Transient errors could drop alerts.',
+        impact: 'Users miss checkout receipts.',
+        recommendation: 'Define backoff and retry count.',
+        clarificationQuestion: 'How many retries should we perform?',
+        relatedRequirementIds: ['REQ-F-001'],
+        sourceEvidence: [
+          {
+            requirementId: 'REQ-F-001',
+            section: 'Notifications',
+            quote: 'Email sent on checkout completion.',
+          },
+        ],
+      },
+      {
+        id: 'INT-002',
+        category: 'ambiguity',
+        title: 'Unclear sender address',
+        description: 'From-address domain is omitted.',
+        severity: 'medium',
+        confidence: 'medium',
+        status: 'resolved',
+        whyItMatters: 'Affects deliverability.',
+        impact: 'Emails may hit spam.',
+        recommendation: 'Specify verified sender.',
+        clarificationQuestion: 'Which domain should send alerts?',
+        relatedRequirementIds: [],
+        sourceEvidence: [],
+      },
+    ],
+  };
+  const intelHtml = renderToStaticMarkup(
+    React.createElement(RequirementsIntelligenceSection, {
+      pageStatus: 'success',
+      page,
+      extractionAnalysis: analysis,
+      intelligence: sampleIntel,
+      history: [],
+      currentExtractionId: 'ext-1',
+      isLoadingSaved: false,
+      isAnalysing: false,
+      isRefreshingPage: false,
+      updatingFindingId: null,
+      viewingHistoricalVersion: false,
+      reusedCached: false,
+      error: null,
+      onAnalyse: () => {},
+      onRefreshSource: () => {},
+      onUpdateFindingStatus: async () => true,
+      onNavigateToRequirement: () => {},
+      onViewVersion: () => {},
+      onDismissError: () => {},
+    }),
+  );
+  assert.ok(intelHtml.includes('1/2 triaged (50%)'));
+  assert.ok(intelHtml.includes('aria-label="Finding triage progress"'));
+  assert.ok(intelHtml.includes('ads-intel-stats'));
+  assert.ok(intelHtml.includes('Missing retry policy'));
+  assert.ok(intelHtml.includes('never edit your Confluence PRD automatically'));
+});
+
+test('WorkspaceSidebar renders expanded default, collapsed icon rail, accessible labels, and sticky sentinel', () => {
+  const groups: SidebarNavGroup[] = [
+    {
+      heading: 'Workspace',
+      items: [
+        { key: 'overview', section: 'overview', label: 'Overview', icon: 'overview' },
+        { key: 'current-prd', section: 'current-prd', label: 'Current PRD', icon: 'page', badge: 'v2' },
+        { key: 'requirements', section: 'requirements', label: 'Requirements', icon: 'list', badge: '12' },
+      ],
+    },
+    {
+      heading: 'Output',
+      items: [
+        { key: 'publications', section: 'publications', label: 'Publications', icon: 'publish', badge: 'Published' },
+        { key: 'jira', section: 'jira', label: 'Jira', icon: 'layers', badge: 'Impact' },
+      ],
+    },
+  ];
+
+  const expandedHtml = renderToStaticMarkup(
+    React.createElement(WorkspaceSidebar, {
+      groups,
+      activeSection: 'requirements',
+      isCollapsed: false,
+      onToggleCollapse: () => {},
+      onSelectSection: () => {},
+    }),
+  );
+
+  assert.ok(expandedHtml.includes('ads-sidebar-column'));
+  assert.ok(expandedHtml.includes('ads-sidebar-sentinel'));
+  assert.ok(expandedHtml.includes('ads-sidebar__panel'));
+  assert.ok(expandedHtml.includes('data-collapsed="false"'));
+  assert.ok(expandedHtml.includes('aria-expanded="true"'));
+  assert.ok(expandedHtml.includes('aria-label="Collapse workspace sidebar"'));
+  assert.ok(expandedHtml.includes('aria-current="page"'));
+  assert.ok(expandedHtml.includes('ads-nav-item__badge'));
+  assert.ok(!expandedHtml.includes('ads-sidebar--collapsed'));
+  assert.ok(!expandedHtml.includes('ads-nav-item__dot'));
+
+  const collapsedHtml = renderToStaticMarkup(
+    React.createElement(WorkspaceSidebar, {
+      groups,
+      activeSection: 'requirements',
+      isCollapsed: true,
+      onToggleCollapse: () => {},
+      onSelectSection: () => {},
+    }),
+  );
+
+  assert.ok(collapsedHtml.includes('ads-sidebar--collapsed'));
+  assert.ok(collapsedHtml.includes('data-collapsed="true"'));
+  assert.ok(collapsedHtml.includes('aria-expanded="false"'));
+  assert.ok(collapsedHtml.includes('aria-label="Expand workspace sidebar"'));
+  assert.ok(collapsedHtml.includes('aria-label="Requirements (12)"'));
+  assert.ok(collapsedHtml.includes('aria-label="Overview"'));
+  assert.ok(collapsedHtml.includes('ads-nav-item__dot--success'));
+  assert.ok(collapsedHtml.includes('ads-nav-item__dot--warning'));
+  assert.equal(getScrollParent(null), null);
+  assert.equal(isEmbeddedInIframe(), false);
 });

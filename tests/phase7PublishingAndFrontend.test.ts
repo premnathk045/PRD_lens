@@ -835,6 +835,11 @@ test('DesignLensSection, QaLensSection, TeamLensesSection, LensCrossReferencesPa
   assert.ok(designLoadedHtml.includes('Simulated regeneration failure'));
   assert.ok(designLoadedHtml.includes('Outdated'));
   assert.ok(designLoadedHtml.includes('Cross-Lens Intelligence'));
+  assert.ok(designLoadedHtml.includes('ads-tl-legend'));
+  assert.ok(designLoadedHtml.includes('ads-tl-rail'));
+  assert.ok(designLoadedHtml.includes('ads-tl-review-bar'));
+  assert.ok(designLoadedHtml.includes('Source evidence ('));
+  assert.equal(designLoadedHtml.includes('Optional note...'), false);
 
   const qaLoadedHtml = renderToStaticMarkup(
     React.createElement(QaLensSection, {
@@ -885,6 +890,8 @@ test('DesignLensSection, QaLensSection, TeamLensesSection, LensCrossReferencesPa
   assert.ok(qaLoadedHtml.includes('Functional Test Scenarios'));
   assert.ok(qaLoadedHtml.includes('H. Test Coverage &amp; Gaps'));
   assert.ok(qaLoadedHtml.includes('Cross-Lens Intelligence'));
+  assert.ok(qaLoadedHtml.includes('ads-tl-workspace'));
+  assert.ok(qaLoadedHtml.includes('ads-tl-legend'));
 
   const teamDesignTabHtml = renderToStaticMarkup(
     React.createElement(TeamLensesSection, {
@@ -947,6 +954,7 @@ test('DesignLensSection, QaLensSection, TeamLensesSection, LensCrossReferencesPa
   );
   assert.ok(crossLensHtml.includes('Engineering Lens'));
   assert.ok(crossLensHtml.includes('Design Lens'));
+  assert.ok(crossLensHtml.includes('ads-tl-cross-grid'));
 
   const multiPubHtml = renderToStaticMarkup(
     React.createElement(PublicationsSection, {
@@ -1002,4 +1010,6 @@ test('DesignLensSection, QaLensSection, TeamLensesSection, LensCrossReferencesPa
   );
   assert.ok(multiPubHtml.includes('Design'));
   assert.ok(multiPubHtml.includes('QA'));
+  assert.ok(multiPubHtml.includes('ads-tl-switcher'));
+  assert.ok(multiPubHtml.includes('0/3 Published'));
 });
