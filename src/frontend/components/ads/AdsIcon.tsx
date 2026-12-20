@@ -15,14 +15,18 @@ export type AdsIconName =
   | 'error'
   | 'external-link'
   | 'filter'
+  | 'fit-screen'
   | 'history'
   | 'home'
   | 'info'
   | 'layers'
   | 'list'
   | 'list-rows'
+  | 'minus'
+  | 'network'
   | 'overview'
   | 'page'
+  | 'plus'
   | 'publish'
   | 'refresh'
   | 'search'
@@ -476,6 +480,49 @@ export const AdsIcon: React.FC<AdsIconProps> = ({
               strokeWidth="1.4"
             />
           </>
+        );
+      case 'network':
+        return (
+          <>
+            <rect x="1.5" y="6" width="3.5" height="4" rx="1" stroke="currentColor" strokeWidth="1.35" />
+            <rect x="6.25" y="2" width="3.5" height="4" rx="1" stroke="currentColor" strokeWidth="1.35" />
+            <rect x="6.25" y="10" width="3.5" height="4" rx="1" stroke="currentColor" strokeWidth="1.35" />
+            <rect x="11" y="6" width="3.5" height="4" rx="1" stroke="currentColor" strokeWidth="1.35" />
+            <path
+              d="M5 8H5.6C6 8 6.25 4 6.25 4M5 8H5.6C6 8 6.25 12 6.25 12M9.75 4C10.35 4 10.4 8 11 8M9.75 12C10.35 12 10.4 8 11 8"
+              stroke="currentColor"
+              strokeWidth="1.25"
+              strokeLinecap="round"
+            />
+          </>
+        );
+      case 'plus':
+        return (
+          <path
+            d="M8 3.25V12.75M3.25 8H12.75"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        );
+      case 'minus':
+        return (
+          <path
+            d="M3.25 8H12.75"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        );
+      case 'fit-screen':
+        return (
+          <path
+            d="M2.5 5.75V3.5A1 1 0 0 1 3.5 2.5H5.75M10.25 2.5H12.5A1 1 0 0 1 13.5 3.5V5.75M13.5 10.25V12.5A1 1 0 0 1 12.5 13.5H10.25M5.75 13.5H3.5A1 1 0 0 1 2.5 12.5V10.25"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         );
     }
   };

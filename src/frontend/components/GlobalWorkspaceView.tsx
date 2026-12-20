@@ -33,8 +33,9 @@ import {
   AdsWorkspaceSkeleton,
 } from './ads';
 import { CurrentPrdSection } from './CurrentPrdSection';
+import { PrdExecutionMapSection } from './execution-map/PrdExecutionMapSection';
 import { GlobalAppBar } from './GlobalAppBar';
-import { JiraDeliverySection } from './JiraDeliverySection';
+import { JiraDeliverySection, type JiraSubTabId } from './JiraDeliverySection';
 import { PrdSelectorPanel } from './PrdSelectorPanel';
 import { PublicationsSection } from './PublicationsSection';
 import { RequirementsExtractionSection } from './RequirementsExtractionSection';
@@ -95,6 +96,10 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
   const [focusedFindingId, setFocusedFindingId] = useState<string | null>(null);
   const [selectedTeamLens, setSelectedTeamLens] =
     useState<ActiveTeamLens>('engineering');
+  const [requestedJiraTab, setRequestedJiraTab] = useState<{
+    tab: JiraSubTabId;
+    nonce: number;
+  } | null>(null);
 
   const {
     status: pageStatus,
@@ -388,6 +393,64 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     [onChangeSection],
   );
 
+  const handleExecutionMapNavigate = useCallback(
+    (
+      target: WorkspaceSectionId,
+      options?: {
+        teamLens?: 'engineering' | 'design' | 'qa';
+        requirementId?: string;
+        findingId?: string;
+        jiraSubTab?: JiraSubTabId;
+      },
+    ) => {
+      if (target === 'requirements' && options?.requirementId) {
+        setFocusedRequirementId(options.requirementId);
+      }
+      if (target === 'intelligence' && options?.findingId) {
+        setFocusedFindingId(options.findingId);
+      }
+      if (target === 'team-lenses' && options?.teamLens) {
+        setSelectedTeamLens(options.teamLens);
+      }
+      if (target === 'jira' && options?.jiraSubTab) {
+        setRequestedJiraTab((prev) => ({
+          tab: options.jiraSubTab!,
+          nonce: (prev?.nonce ?? 0) + 1,
+        }));
+      }
+      onChangeSection(target);
+    },
+    [onChangeSection],
+  );
+
+  const executionMapRefreshSignature = [
+    page?.id ?? '',
+    page?.version.number ?? '',
+    analysis?.analyzedAt ?? '',
+    latestIntelligence?.analysisId ?? '',
+    latestIntelligence?.findings.map((f) => `${f.id}:${f.status}`).join(',') ?? '',
+    engineeringSpec?.specificationId ?? '',
+    engineeringSpec?.lastUpdatedAt ?? '',
+    engineeringSpec?.review.status ?? '',
+    designSpec?.specificationId ?? '',
+    designSpec?.lastUpdatedAt ?? '',
+    designSpec?.review.status ?? '',
+    qaSpec?.specificationId ?? '',
+    qaSpec?.lastUpdatedAt ?? '',
+    qaSpec?.review.status ?? '',
+    engPublicationStatus,
+    engPublication?.publishedPageVersion ?? '',
+    designPublicationStatus,
+    designPublication?.publishedPageVersion ?? '',
+    qaPublicationStatus,
+    qaPublication?.publishedPageVersion ?? '',
+    jiraIntegration.association?.updatedAt ?? '',
+    jiraIntegration.deliveryPlan?.lastUpdatedAt ?? '',
+    jiraIntegration.traceability?.summary.createdIssuesCount ?? 0,
+    jiraIntegration.traceability?.lastStatusRefreshAt ?? '',
+    jiraIntegration.impactSnapshot?.snapshotId ?? '',
+  ].join('|');
+
   if (pageStatus === 'loading' || pageStatus === 'idle') {
     return (
       <AdsWorkspaceSkeleton
@@ -519,6 +582,18 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
       ],
     },
     {
+      heading: 'Insights',
+      items: [
+        {
+          key: 'execution-map',
+          section: 'execution-map',
+          label: 'PRD Execution Map',
+          icon: 'network',
+          badge: jiraIntegration.hasSourceChanges ? 'Impact' : null,
+        },
+      ],
+    },
+    {
       heading: 'Specification',
       items: [
         {
@@ -569,7 +644,7 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
       />
 
       <div className="ads-workspace-content">
-        {page && (
+        {page && section !== 'execution-map' && (
           <WorkspacePrdHeader
             page={page}
             context={pageContext}
@@ -690,6 +765,30 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
             onNotify={onNotify}
           />
         </div>
+
+        {section === 'execution-map' && (
+          <PrdExecutionMapSection
+            pageId={page?.id ?? pageId}
+            isActive={section === 'execution-map'}
+            refreshSignature={executionMapRefreshSignature}
+            sources={{
+              page,
+              analysis,
+              intelligence: latestIntelligence,
+              engineeringSpec,
+              designSpec,
+              qaSpec,
+              engPublication,
+              designPublication,
+              qaPublication,
+              deliveryPlan: jiraIntegration.deliveryPlan,
+              traceability: jiraIntegration.traceability,
+              impactSnapshot: jiraIntegration.impactSnapshot,
+            }}
+            onNavigateSection={handleExecutionMapNavigate}
+            onOpenExternalUrl={(url) => void openPublishedConfluencePage(url)}
+          />
+        )}
 
         <div hidden={section !== 'team-lenses'}>
           <TeamLensesSection
@@ -960,6 +1059,7 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
             onAnalyzeChangeImpact={jiraIntegration.analyzeChangeImpact}
             onDecideProposal={jiraIntegration.decideImpactProposal}
             onApplyApprovedUpdates={jiraIntegration.applyApprovedUpdates}
+            requestedTab={requestedJiraTab}
           />
         </div>
       </div>
@@ -988,9 +1088,32 @@ export const GlobalWorkspaceView: React.FC = () => {
 
   const [hasUnsavedDrafts, setHasUnsavedDrafts] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const sidebarBeforeMapRef = React.useRef<boolean | null>(null);
+  const prevSectionRef = React.useRef<WorkspaceSectionId | null>(null);
   const [pendingPrdNavigation, setPendingPrdNavigation] = useState<
     string | null | undefined
   >(undefined);
+
+  // Auto-collapse the main sidebar on entering PRD Execution Map to maximize canvas space;
+  // allow manual expansion while on the map, and restore prior state when leaving.
+  useEffect(() => {
+    if (!isReady || view !== 'workspace' || !pageId) {
+      return;
+    }
+    const prev = prevSectionRef.current;
+    if (section === 'execution-map' && prev !== 'execution-map') {
+      if (sidebarBeforeMapRef.current === null) {
+        sidebarBeforeMapRef.current = isSidebarCollapsed;
+      }
+      setIsSidebarCollapsed(true);
+    } else if (section !== 'execution-map' && prev === 'execution-map') {
+      if (sidebarBeforeMapRef.current !== null) {
+        setIsSidebarCollapsed(sidebarBeforeMapRef.current);
+        sidebarBeforeMapRef.current = null;
+      }
+    }
+    prevSectionRef.current = section;
+  }, [isReady, view, pageId, section, isSidebarCollapsed]);
 
   const {
     isLoading: isLoadingDirectory,
@@ -1046,8 +1169,15 @@ export const GlobalWorkspaceView: React.FC = () => {
     selectPrd(target ?? null, 'overview');
   };
 
+  const isCanvasMode =
+    isReady && view === 'workspace' && Boolean(pageId) && section === 'execution-map';
+
   return (
-    <div className="ads-global-shell">
+    <div
+      className={`ads-global-shell${
+        isCanvasMode ? ' ads-global-shell--canvas' : ''
+      }`}
+    >
       <GlobalAppBar
         view={view}
         pageId={pageId}

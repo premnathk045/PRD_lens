@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { getWorkspaceBundle } from '../services/workspaceBundleService';
+import {
+  prdExecutionGraphService,
+} from '../services/PrdExecutionGraphService';
 import { Queue } from '@forge/events';
+import { z } from 'zod';
 import { makeResolver } from '@forge/resolver';
 import {
   getEngineeringSpecVersionRequestSchema,
@@ -88,6 +92,7 @@ import {
   type GetIntelligenceVersionRequest,
   type GetIntelligenceVersionResult,
   type GetLauncherSummaryResult,
+  type GetPrdExecutionGraphResult,
   type IntelligenceError,
   type IntelligenceErrorCode,
   type IntelligenceHistoryEntry,
@@ -2590,6 +2595,85 @@ export async function resolveListSelectablePrds(
   return listSelectablePrds(resolverContext, payload, deps);
 }
 
+const prdTargetPayloadSchema = z
+  .object({
+    pageId: z.string().optional(),
+  })
+  .strict()
+  .optional();
+
+export async function resolveGetPrdExecutionGraph(
+  resolverContext: ForgeResolverContext | undefined,
+  payload?: PrdTargetRequest,
+  deps?: {
+    confluence?: ConfluenceService;
+    graphService?: Pick<typeof prdExecutionGraphService, 'getGraph'>;
+  },
+): Promise<GetPrdExecutionGraphResult> {
+  const confluence = deps?.confluence ?? confluenceService;
+  const graphService = deps?.graphService ?? prdExecutionGraphService;
+
+  const parsedPayload = prdTargetPayloadSchema.safeParse(payload);
+  if (!parsedPayload.success) {
+    return {
+      ok: false,
+      context: confluence.extractContext(resolverContext?.extension, {
+        siteUrl: resolverContext?.siteUrl,
+        moduleKey: resolverContext?.moduleKey,
+      }),
+      error: {
+        code: 'INVALID_PAGE_ID',
+        retryable: false,
+        message: 'Invalid request payload for PRD Execution Map.',
+      },
+    };
+  }
+
+  const auth = resolveAuthorizedContext(
+    resolverContext,
+    parsedPayload.data,
+    confluence,
+  );
+  if ('error' in auth) {
+    return {
+      ok: false,
+      error: auth.error,
+      context: auth.context,
+    };
+  }
+
+  const pageResult = await confluence.getCurrentPage(auth.context);
+  if ('error' in pageResult) {
+    return {
+      ok: false,
+      error: pageResult.error,
+      context: pageResult.context ?? null,
+    };
+  }
+
+  try {
+    const graph = await graphService.getGraph(pageResult.page);
+    return {
+      ok: true,
+      graph,
+      context: pageResult.context,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      context: pageResult.context,
+      error: {
+        code: 'NETWORK_ERROR',
+        retryable: true,
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to assemble PRD Execution Map from persisted records.',
+      },
+    };
+  }
+}
+
 export const handler = makeResolver<PrdLensesResolverDefs>({
   healthCheck: () => buildHealthStatus(),
   getWorkspaceBundle: async (req) => {
@@ -2866,5 +2950,9 @@ export const handler = makeResolver<PrdLensesResolverDefs>({
   applyApprovedJiraUpdates: async (req) => {
     const context = req.context as ForgeResolverContext | undefined;
     return resolveApplyApprovedJiraUpdates(context, req.payload);
+  },
+  getPrdExecutionGraph: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveGetPrdExecutionGraph(context, req.payload);
   },
 });

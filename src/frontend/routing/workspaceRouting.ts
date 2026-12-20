@@ -16,6 +16,7 @@ export const VALID_WORKSPACE_SECTIONS: readonly WorkspaceSectionId[] = [
   'current-prd',
   'requirements',
   'intelligence',
+  'execution-map',
   'team-lenses',
   'publications',
   'jira',

@@ -153,6 +153,7 @@ export interface JiraDeliverySectionProps {
     proposalIds?: string[];
     forceOverwriteOnConflict?: boolean;
   }) => Promise<boolean>;
+  requestedTab?: { tab: JiraSubTabId; nonce: number } | null;
 }
 
 const READINESS_META: Record<
@@ -242,8 +243,15 @@ export const JiraDeliverySection: React.FC<JiraDeliverySectionProps> = ({
   onAnalyzeChangeImpact = async () => false,
   onDecideProposal = async () => false,
   onApplyApprovedUpdates = async () => false,
+  requestedTab = null,
 }) => {
   const [activeTab, setActiveTab] = useState<JiraSubTabId>('overview');
+
+  useEffect(() => {
+    if (requestedTab) {
+      setActiveTab(requestedTab.tab);
+    }
+  }, [requestedTab?.nonce, requestedTab?.tab]);
   const [isSelectingProject, setIsSelectingProject] = useState(false);
   const [projectSearch, setProjectSearch] = useState('');
   const [draftProjectKey, setDraftProjectKey] = useState<string>('');

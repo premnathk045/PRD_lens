@@ -353,6 +353,17 @@ test('workspaceRouting parses, serializes, and preserves pageId and section acro
     buildWorkspaceSearch('42001', 'publications'),
     '?pageId=42001&section=publications',
   );
+  assert.deepEqual(
+    parseWorkspaceLocation({
+      pathname: '/',
+      search: '?pageId=42001&section=execution-map',
+    }),
+    { pageId: '42001', section: 'execution-map' },
+  );
+  assert.equal(
+    buildWorkspaceSearch('42001', 'execution-map'),
+    '?pageId=42001&section=execution-map',
+  );
   assert.equal(buildWorkspaceSearch(null, 'overview'), '');
   assert.equal(buildGlobalPageModulePath('42001'), '?pageId=42001');
 

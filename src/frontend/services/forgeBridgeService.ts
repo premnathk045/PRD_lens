@@ -59,6 +59,7 @@ import {
   type GetJiraProjectMetadataResult,
   type GetJiraTraceabilityResult,
   type GetLauncherSummaryResult,
+  type GetPrdExecutionGraphResult,
   type GetQaSpecVersionResult,
   type GetSavedDeliveryPlanResult,
   type IntelligenceStatusResult,
@@ -2051,6 +2052,29 @@ export async function applyApprovedJiraUpdates(
           error instanceof Error
             ? error.message
             : 'Unable to apply approved updates to Jira.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function fetchPrdExecutionGraph(
+  request?: PrdTargetRequest,
+): Promise<GetPrdExecutionGraphResult> {
+  try {
+    return await invoke('getPrdExecutionGraph', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to load PRD Execution Map from Forge resolver.',
         retryable: !isOutsideForgeHostError(error),
       },
     };

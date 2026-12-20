@@ -12,6 +12,7 @@ export type WorkspaceSectionId =
   | 'current-prd'
   | 'requirements'
   | 'intelligence'
+  | 'execution-map'
   | 'team-lenses'
   | 'publications'
   | 'jira';
@@ -716,6 +717,10 @@ export type PrdLensesResolverDefs = {
   applyApprovedJiraUpdates: (
     payload: ApplyApprovedJiraUpdatesRequest,
   ) => ApplyApprovedJiraUpdatesResult;
+  // PRD Execution Map (interactive traceability graph)
+  getPrdExecutionGraph: (
+    payload?: PrdTargetRequest,
+  ) => GetPrdExecutionGraphResult;
 };
 
 // ============================================================================
@@ -3569,5 +3574,273 @@ export type ApplyApprovedJiraUpdatesResult =
   | {
       ok: false;
       error: JiraError;
+      context: ConfluencePageContext | null;
+    };
+
+// ============================================================================
+// PRD Execution Map — Interactive Requirement Traceability Graph Types
+// ============================================================================
+
+export type ExecutionGraphStageId =
+  | 'source-prd'
+  | 'requirements'
+  | 'intelligence'
+  | 'specifications'
+  | 'publications'
+  | 'jira';
+
+export type ExecutionGraphGroupId =
+  | 'requirements'
+  | 'intelligence'
+  | 'spec-engineering'
+  | 'spec-design'
+  | 'spec-qa'
+  | 'publications'
+  | 'jira';
+
+export type ExecutionGraphNodeType =
+  | 'prd'
+  | 'group'
+  | 'requirement'
+  | 'finding'
+  | 'clarification'
+  | 'spec_item'
+  | 'publication'
+  | 'jira_item';
+
+export type ExecutionGraphEdgeRelation =
+  | 'extracted_from'
+  | 'identified_by'
+  | 'clarified_by'
+  | 'specified_by'
+  | 'related_eng_item'
+  | 'validates_ac'
+  | 'published_as'
+  | 'implemented_by'
+  | 'parent_of'
+  | 'depends_on';
+
+export type ExecutionGraphEdgeConfidence =
+  | 'confirmed'
+  | 'suggested'
+  | 'dependency';
+
+export type ExecutionGraphStageHealth = 'ready' | 'empty' | 'unavailable';
+
+export type ExecutionGraphNodeTone =
+  | 'neutral'
+  | 'info'
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'discovery';
+
+export type ExecutionGraphNodeStatus =
+  | 'current'
+  | 'up_to_date'
+  | 'pending'
+  | 'draft'
+  | 'in_review'
+  | 'approved'
+  | 'published'
+  | 'update_available'
+  | 'publishing'
+  | 'resolved'
+  | 'accepted'
+  | 'dismissed'
+  | 'open'
+  | 'needs_review'
+  | 'stale'
+  | 'failed'
+  | 'not_published'
+  | 'not_created'
+  | 'missing_coverage'
+  | 'unavailable';
+
+export interface ExecutionGraphNodeCounts {
+  findings?: number;
+  specs?: number;
+  engineeringSpecs?: number;
+  designSpecs?: number;
+  qaSpecs?: number;
+  clarifications?: number;
+  publications?: number;
+  jiraItems?: number;
+  upstream?: number;
+  downstream?: number;
+}
+
+export interface ExecutionGraphNode {
+  id: string;
+  nodeType: ExecutionGraphNodeType;
+  stage: ExecutionGraphStageId;
+  groupId?: ExecutionGraphGroupId;
+  code?: string;
+  title: string;
+  subtitle?: string;
+  lens?: TeamLensId;
+  status: ExecutionGraphNodeStatus;
+  statusLabel: string;
+  statusTone: ExecutionGraphNodeTone;
+  freshness?: WorkflowFreshnessStatus;
+  isStale: boolean;
+  needsReview: boolean;
+  hasMissingCoverage: boolean;
+  coverageWarnings: string[];
+  evidenceClassification?: EngineeringEvidenceClassification;
+  extractionEvidence?: EvidenceClassification;
+  requirementCategory?: RequirementCategory;
+  requirementPriority?: RequirementPriority;
+  severity?: FindingSeverity;
+  findingCategory?: FindingCategory;
+  findingStatus?: FindingStatus;
+  findingConfidence?: FindingConfidence;
+  evidenceVerification?: FindingEvidenceVerification;
+  clarificationStatus?: ClarificationApprovalStatus;
+  specSectionKey?: string;
+  isEdited?: boolean;
+  recommendationDecision?: RecommendationDecisionStatus;
+  reviewStatus?: EngineeringReviewStatus;
+  publicationStatus?: ConfluencePublicationStatus;
+  publishedPageId?: string;
+  publishedPageVersion?: number;
+  jiraIssueKey?: string;
+  jiraWorkItemKind?: JiraWorkItemKind;
+  jiraIssueTypeName?: string;
+  jiraCreationStatus?: WorkItemJiraCreationStatus;
+  jiraStatus?: string;
+  jiraStatusCategory?: 'new' | 'indeterminate' | 'done' | 'unknown';
+  jiraAssignee?: string;
+  jiraPriority?: string;
+  jiraCoverageState?: RequirementJiraCoverageState;
+  isActiveOrTerminalJira?: boolean;
+  isPlannedOnly?: boolean;
+  isHistoricalPlanMapping?: boolean;
+  deliveryPlanId?: string;
+  sourceSpecVersion?: number;
+  sourcePrdVersion?: number;
+  updatedAt?: string;
+  externalUrl?: string;
+  targetSection: WorkspaceSectionId;
+  targetRefId?: string;
+  targetSubTab?: 'overview' | 'delivery-plan' | 'traceability' | 'change-impact';
+  counts: ExecutionGraphNodeCounts;
+  previewText?: string;
+}
+
+export interface ExecutionGraphEdge {
+  id: string;
+  source: string;
+  target: string;
+  relation: ExecutionGraphEdgeRelation;
+  confidence: ExecutionGraphEdgeConfidence;
+  isWarning: boolean;
+  warningReason?: string;
+  sourceGroupId?: ExecutionGraphGroupId;
+  targetGroupId?: ExecutionGraphGroupId;
+  lens?: TeamLensId;
+  isCrossLens?: boolean;
+  label?: string;
+}
+
+export interface ExecutionGraphGroup {
+  id: ExecutionGraphGroupId;
+  stage: ExecutionGraphStageId;
+  title: string;
+  subtitle?: string;
+  lens?: TeamLensId;
+  totalCount: number;
+  memberIds: string[];
+  statusCounts: Record<string, number>;
+  warningCount: number;
+  stageHealth: ExecutionGraphStageHealth;
+  emptyReason?: string;
+  reviewStatus?: EngineeringReviewStatus;
+  publicationStatus?: ConfluencePublicationStatus;
+  isStale?: boolean;
+}
+
+export interface ExecutionGraphSummaryMetrics {
+  totalRequirements: number;
+  openFindings: number;
+  totalFindings: number;
+  approvedTeamSpecs: number;
+  totalTeamSpecsGenerated: number;
+  publishedPages: number;
+  totalSpecLenses: number;
+  jiraWorkItemsCreated: number;
+  jiraPlannedItemsNotCreated: number;
+  requirementsMappedToJira: number;
+  requirementsPartiallyMappedToJira: number;
+  requirementsNotMappedToJira: number;
+  requirementsNeedsReviewJira: number;
+  requirementsMissingSpecCoverage: number;
+  requirementsMissingQaCoverage: number;
+  staleSpecsCount: number;
+  unpublishedSpecsCount: number;
+  approvedSpecsWithoutJiraCount: number;
+  unmappedJiraIssuesCount: number;
+  hasSourceChanges: boolean;
+}
+
+export interface ExecutionGraphUnavailableStage {
+  stage: ExecutionGraphStageId;
+  key: string;
+  message: string;
+  retryable: boolean;
+}
+
+export interface ExecutionGraphSourceChangeSummary {
+  hasSourceChanges: boolean;
+  baselinePageVersion?: number;
+  currentPageVersion: number;
+  sourceChanges: JiraSourceChangeDetail[];
+  affectedRequirementIds: string[];
+  pendingProposalsCount: number;
+  analyzedAt?: string;
+}
+
+export interface PrdExecutionGraph {
+  schemaVersion: '1.0';
+  pageId: string;
+  pageTitle: string;
+  pageVersion: number;
+  pageStatus: string;
+  space: {
+    id: string;
+    key?: string;
+    name?: string;
+  };
+  sourceWebUrl?: string;
+  sourceUpdatedAt?: string;
+  sourceRetrievedAt: string;
+  extractionId: string | null;
+  intelligenceAnalysisId: string | null;
+  hasAnalysis: boolean;
+  hasIntelligence: boolean;
+  hasAnyTeamSpec: boolean;
+  hasJiraProject: boolean;
+  hasDeliveryPlan: boolean;
+  isPartial: boolean;
+  refreshedAt: string;
+  unavailableStages: ExecutionGraphUnavailableStage[];
+  stageHealth: Record<ExecutionGraphStageId, ExecutionGraphStageHealth>;
+  summary: ExecutionGraphSummaryMetrics;
+  sourceImpact: ExecutionGraphSourceChangeSummary;
+  groups: ExecutionGraphGroup[];
+  nodes: ExecutionGraphNode[];
+  edges: ExecutionGraphEdge[];
+  unrepresentableRelationships: string[];
+}
+
+export type GetPrdExecutionGraphResult =
+  | {
+      ok: true;
+      graph: PrdExecutionGraph;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: ConfluencePageError;
       context: ConfluencePageContext | null;
     };

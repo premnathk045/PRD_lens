@@ -16772,9 +16772,12 @@ exports.resolveUpdatePublishedDesignSpec = resolveUpdatePublishedDesignSpec;
 exports.resolveUpdatePublishedQaSpec = resolveUpdatePublishedQaSpec;
 exports.resolveLauncherSummary = resolveLauncherSummary;
 exports.resolveListSelectablePrds = resolveListSelectablePrds;
+exports.resolveGetPrdExecutionGraph = resolveGetPrdExecutionGraph;
 var node_crypto_1 = __webpack_require__(7598);
 var workspaceBundleService_1 = __webpack_require__(1474);
+var PrdExecutionGraphService_1 = __webpack_require__(3469);
 var events_1 = __webpack_require__(7957);
+var zod_1 = __webpack_require__(7552);
 var resolver_1 = __webpack_require__(2382);
 var engineeringSpecificationSchema_1 = __webpack_require__(182);
 var intelligenceSchema_1 = __webpack_require__(1105);
@@ -19089,6 +19092,83 @@ function resolveListSelectablePrds(resolverContext_1, payload_1) {
         });
     });
 }
+var prdTargetPayloadSchema = zod_1.z
+    .object({
+    pageId: zod_1.z.string().optional(),
+})
+    .strict()
+    .optional();
+function resolveGetPrdExecutionGraph(resolverContext, payload, deps) {
+    return __awaiter(this, void 0, void 0, function () {
+        var confluence, graphService, parsedPayload, auth, pageResult, graph, error_20;
+        var _a, _b, _c;
+        return __generator(this, function (_d) {
+            switch (_d.label) {
+                case 0:
+                    confluence = (_a = deps === null || deps === void 0 ? void 0 : deps.confluence) !== null && _a !== void 0 ? _a : confluenceService_1.confluenceService;
+                    graphService = (_b = deps === null || deps === void 0 ? void 0 : deps.graphService) !== null && _b !== void 0 ? _b : PrdExecutionGraphService_1.prdExecutionGraphService;
+                    parsedPayload = prdTargetPayloadSchema.safeParse(payload);
+                    if (!parsedPayload.success) {
+                        return [2 /*return*/, {
+                                ok: false,
+                                context: confluence.extractContext(resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.extension, {
+                                    siteUrl: resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.siteUrl,
+                                    moduleKey: resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.moduleKey,
+                                }),
+                                error: {
+                                    code: 'INVALID_PAGE_ID',
+                                    retryable: false,
+                                    message: 'Invalid request payload for PRD Execution Map.',
+                                },
+                            }];
+                    }
+                    auth = resolveAuthorizedContext(resolverContext, parsedPayload.data, confluence);
+                    if ('error' in auth) {
+                        return [2 /*return*/, {
+                                ok: false,
+                                error: auth.error,
+                                context: auth.context,
+                            }];
+                    }
+                    return [4 /*yield*/, confluence.getCurrentPage(auth.context)];
+                case 1:
+                    pageResult = _d.sent();
+                    if ('error' in pageResult) {
+                        return [2 /*return*/, {
+                                ok: false,
+                                error: pageResult.error,
+                                context: (_c = pageResult.context) !== null && _c !== void 0 ? _c : null,
+                            }];
+                    }
+                    _d.label = 2;
+                case 2:
+                    _d.trys.push([2, 4, , 5]);
+                    return [4 /*yield*/, graphService.getGraph(pageResult.page)];
+                case 3:
+                    graph = _d.sent();
+                    return [2 /*return*/, {
+                            ok: true,
+                            graph: graph,
+                            context: pageResult.context,
+                        }];
+                case 4:
+                    error_20 = _d.sent();
+                    return [2 /*return*/, {
+                            ok: false,
+                            context: pageResult.context,
+                            error: {
+                                code: 'NETWORK_ERROR',
+                                retryable: true,
+                                message: error_20 instanceof Error
+                                    ? error_20.message
+                                    : 'Unable to assemble PRD Execution Map from persisted records.',
+                            },
+                        }];
+                case 5: return [2 /*return*/];
+            }
+        });
+    });
+}
 exports.handler = (0, resolver_1.makeResolver)({
     healthCheck: function () { return buildHealthStatus(); },
     getWorkspaceBundle: function (req) { return __awaiter(void 0, void 0, void 0, function () {
@@ -19558,6 +19638,13 @@ exports.handler = (0, resolver_1.makeResolver)({
         return __generator(this, function (_a) {
             context = req.context;
             return [2 /*return*/, (0, jiraResolvers_1.resolveApplyApprovedJiraUpdates)(context, req.payload)];
+        });
+    }); },
+    getPrdExecutionGraph: function (req) { return __awaiter(void 0, void 0, void 0, function () {
+        var context;
+        return __generator(this, function (_a) {
+            context = req.context;
+            return [2 /*return*/, resolveGetPrdExecutionGraph(context, req.payload)];
         });
     }); },
 });
@@ -29200,6 +29287,1489 @@ function createJiraSyncService(deps) {
     };
 }
 exports.jiraSyncService = createJiraSyncService();
+
+
+/***/ },
+
+/***/ 3469
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
+    if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+        if (ar || !(i in from)) {
+            if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+            ar[i] = from[i];
+        }
+    }
+    return to.concat(ar || Array.prototype.slice.call(from));
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.prdExecutionGraphService = void 0;
+exports.assemblePrdExecutionGraph = assemblePrdExecutionGraph;
+exports.createPrdExecutionGraphService = createPrdExecutionGraphService;
+var RequirementsIntelligenceService_1 = __webpack_require__(7149);
+var analysisRepository_1 = __webpack_require__(4536);
+var ConfluencePublicationRepository_1 = __webpack_require__(8580);
+var DeliveryPlanRepository_1 = __webpack_require__(1997);
+var DesignSpecificationRepository_1 = __webpack_require__(8307);
+var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
+var JiraIssueMappingRepository_1 = __webpack_require__(4049);
+var JiraProjectRepository_1 = __webpack_require__(2117);
+var JiraSyncRepository_1 = __webpack_require__(6153);
+var QaSpecificationRepository_1 = __webpack_require__(8439);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
+var ChangeImpactService_1 = __webpack_require__(3605);
+var TraceabilityService_1 = __webpack_require__(5748);
+var ENGINEERING_SECTION_KEYS = [
+    'engineeringObjectives',
+    'functionalRequirements',
+    'nonFunctionalRequirements',
+    'systemComponents',
+    'architectureConsiderations',
+    'apiRequirements',
+    'dataRequirements',
+    'businessLogic',
+    'securityRequirements',
+    'performanceRequirements',
+    'errorHandling',
+    'integrationRequirements',
+    'technicalConstraints',
+    'dependencies',
+    'engineeringAssumptions',
+    'engineeringRisks',
+    'openQuestions',
+    'engineeringAcceptanceCriteria',
+    'implementationConsiderations',
+];
+var DESIGN_SECTION_KEYS = [
+    'userJourneys',
+    'screenRequirements',
+    'uiStatesAndInteractions',
+    'uxAndAccessibilityConsiderations',
+    'designDependencies',
+    'openDesignQuestions',
+];
+var QA_SECTION_KEYS = [
+    'acceptanceCriteria',
+    'functionalTestScenarios',
+    'edgeCasesAndNegativeTests',
+    'validationAndErrorHandling',
+    'nonFunctionalTesting',
+    'regressionTesting',
+    'openQaQuestions',
+];
+var UNREPRESENTABLE_RELATIONSHIPS = [
+    'Direct Design item to QA item links are not persisted; cross-lens links exist only from Design/QA items to Engineering items (or indirectly via shared requirements).',
+    'Confluence publications link at the team specification level, not to individual requirements, specification items, or Jira issues.',
+    'Clarifications link to requirements, findings, and spec items, not directly to individual Jira delivery work items.',
+    'Jira issue link records (such as Blocks or Relates IDs) are not persisted after issue creation; parent-child and dependency edges are available only for the latest delivery plan.',
+    'Change-impact proposals persist linked requirement IDs rather than per-finding or per-spec-item trigger references.',
+    'Source PRD references store section titles and quotes rather than stable Confluence heading anchor IDs.',
+];
+var MAX_PREVIEW_LENGTH = 180;
+var LENS_LABEL = {
+    engineering: 'Engineering',
+    design: 'Design',
+    qa: 'QA',
+};
+var LENS_GROUP_ID = {
+    engineering: 'spec-engineering',
+    design: 'spec-design',
+    qa: 'spec-qa',
+};
+var REVIEW_STATUS_LABEL = {
+    draft: 'Draft',
+    in_review: 'In review',
+    approved: 'Approved',
+};
+var REVIEW_STATUS_TONE = {
+    draft: 'neutral',
+    in_review: 'info',
+    approved: 'success',
+};
+var PUB_STATUS_LABEL = {
+    not_published: 'Not published',
+    publishing: 'Publishing',
+    published: 'Published',
+    update_available: 'Update available',
+    failed: 'Failed',
+};
+var PUB_STATUS_TONE = {
+    not_published: 'neutral',
+    publishing: 'info',
+    published: 'success',
+    update_available: 'warning',
+    failed: 'danger',
+};
+var FINDING_STATUS_LABEL = {
+    open: 'Open',
+    accepted: 'Accepted',
+    dismissed: 'Dismissed',
+    resolved: 'Resolved',
+};
+var FINDING_STATUS_TONE = {
+    open: 'warning',
+    accepted: 'info',
+    dismissed: 'neutral',
+    resolved: 'success',
+};
+var CLARIFICATION_STATUS_LABEL = {
+    pending_approval: 'Pending approval',
+    approved: 'Approved',
+    rejected: 'Rejected',
+};
+var CLARIFICATION_STATUS_TONE = {
+    pending_approval: 'warning',
+    approved: 'success',
+    rejected: 'neutral',
+};
+var COVERAGE_LABEL = {
+    not_mapped: 'Not mapped',
+    partially_mapped: 'Partially mapped',
+    mapped: 'Mapped to Jira',
+    needs_review: 'Needs review',
+};
+var SUGGESTED_CLASSIFICATIONS = new Set([
+    'recommended_approach',
+    'assumption',
+    'unresolved_question',
+]);
+function truncatePreview(value) {
+    if (!value) {
+        return undefined;
+    }
+    var normalized = value.replace(/\s+/g, ' ').trim();
+    if (!normalized) {
+        return undefined;
+    }
+    if (normalized.length <= MAX_PREVIEW_LENGTH) {
+        return normalized;
+    }
+    return "".concat(normalized.slice(0, MAX_PREVIEW_LENGTH - 1).trimEnd(), "\u2026");
+}
+function getEdgeConfidenceForClassification(classification, isPlannedOnly) {
+    if (isPlannedOnly === void 0) { isPlannedOnly = false; }
+    if (isPlannedOnly) {
+        return 'suggested';
+    }
+    if (classification && SUGGESTED_CLASSIFICATIONS.has(classification)) {
+        return 'suggested';
+    }
+    return 'confirmed';
+}
+function formatErrorMessage(reason) {
+    if (reason instanceof Error && reason.message.trim().length > 0) {
+        return reason.message.trim();
+    }
+    return 'Unable to read persisted records for this stage.';
+}
+function incrementCount(map, key) {
+    var _a;
+    map[key] = ((_a = map[key]) !== null && _a !== void 0 ? _a : 0) + 1;
+}
+function extractWorkItemNumericPrefix(workItem) {
+    var _a;
+    return (_a = workItem.jiraIssueKey) !== null && _a !== void 0 ? _a : workItem.workItemId;
+}
+function computePublicationEffectiveStatus(pub, spec, isSpecStale) {
+    if (!pub) {
+        return 'not_published';
+    }
+    if (pub.publicationStatus === 'publishing') {
+        return 'publishing';
+    }
+    if (pub.publishedPageId) {
+        var hasApprovedFreshSpec = Boolean(spec) && spec.review.status === 'approved' && !isSpecStale;
+        var isSpecNewer = hasApprovedFreshSpec &&
+            (spec.specificationId !== pub.specificationId ||
+                spec.lastUpdatedAt !== pub.approvedSpecificationUpdatedAt);
+        return isSpecNewer ? 'update_available' : 'published';
+    }
+    if (pub.publicationStatus === 'failed') {
+        return 'failed';
+    }
+    return 'not_published';
+}
+function normalizeJiraStatusCategory(raw) {
+    if (!raw) {
+        return undefined;
+    }
+    var normalized = raw.trim().toLowerCase();
+    if (normalized === 'new' || normalized === 'todo' || normalized === 'to do') {
+        return 'new';
+    }
+    if (normalized === 'indeterminate' || normalized === 'in progress') {
+        return 'indeterminate';
+    }
+    if (normalized === 'done') {
+        return 'done';
+    }
+    return 'unknown';
+}
+function jiraStatusCategoryToTone(category) {
+    switch (category) {
+        case 'done':
+            return 'success';
+        case 'indeterminate':
+            return 'info';
+        case 'new':
+            return 'neutral';
+        default:
+            return 'neutral';
+    }
+}
+function mapJiraStatusToNodeStatus(category, creationStatus, isPlannedOnly, needsReview) {
+    if (creationStatus === 'failed') {
+        return { status: 'failed', label: 'Creation failed', tone: 'danger' };
+    }
+    if (isPlannedOnly) {
+        return { status: 'not_created', label: 'Planned', tone: 'neutral' };
+    }
+    if (needsReview) {
+        return { status: 'needs_review', label: 'Needs review', tone: 'warning' };
+    }
+    if (category === 'done') {
+        return { status: 'resolved', label: 'Done', tone: 'success' };
+    }
+    if (category === 'indeterminate') {
+        return { status: 'in_review', label: 'In progress', tone: 'info' };
+    }
+    return { status: 'current', label: 'Created', tone: jiraStatusCategoryToTone(category) };
+}
+function isSpecStaleAgainstSources(spec, pageVersion, currentExtractionId, currentIntelligenceAnalysisId) {
+    if (!spec) {
+        return false;
+    }
+    if (spec.pageVersion !== pageVersion) {
+        return true;
+    }
+    if (currentExtractionId && spec.extractionId !== currentExtractionId) {
+        return true;
+    }
+    if (currentIntelligenceAnalysisId &&
+        spec.intelligenceAnalysisId !== currentIntelligenceAnalysisId) {
+        return true;
+    }
+    return false;
+}
+function collectEngineeringItems(spec) {
+    if (!spec) {
+        return [];
+    }
+    var results = [];
+    for (var _i = 0, ENGINEERING_SECTION_KEYS_1 = ENGINEERING_SECTION_KEYS; _i < ENGINEERING_SECTION_KEYS_1.length; _i++) {
+        var sectionKey = ENGINEERING_SECTION_KEYS_1[_i];
+        var items = spec.editedSpecification[sectionKey];
+        if (Array.isArray(items)) {
+            for (var _a = 0, items_1 = items; _a < items_1.length; _a++) {
+                var item = items_1[_a];
+                results.push({ sectionKey: sectionKey, item: item });
+            }
+        }
+    }
+    return results;
+}
+function collectDesignItems(spec) {
+    if (!spec) {
+        return [];
+    }
+    var results = [];
+    for (var _i = 0, DESIGN_SECTION_KEYS_1 = DESIGN_SECTION_KEYS; _i < DESIGN_SECTION_KEYS_1.length; _i++) {
+        var sectionKey = DESIGN_SECTION_KEYS_1[_i];
+        var items = spec.editedSpecification[sectionKey];
+        if (Array.isArray(items)) {
+            for (var _a = 0, items_2 = items; _a < items_2.length; _a++) {
+                var item = items_2[_a];
+                results.push({ sectionKey: sectionKey, item: item });
+            }
+        }
+    }
+    return results;
+}
+function collectQaItems(spec) {
+    if (!spec) {
+        return [];
+    }
+    var results = [];
+    for (var _i = 0, QA_SECTION_KEYS_1 = QA_SECTION_KEYS; _i < QA_SECTION_KEYS_1.length; _i++) {
+        var sectionKey = QA_SECTION_KEYS_1[_i];
+        var items = spec.editedSpecification[sectionKey];
+        if (Array.isArray(items)) {
+            for (var _a = 0, items_3 = items; _a < items_3.length; _a++) {
+                var item = items_3[_a];
+                results.push({ sectionKey: sectionKey, item: item });
+            }
+        }
+    }
+    return results;
+}
+function assemblePrdExecutionGraph(input) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8;
+    var page = input.page, savedExtraction = input.savedExtraction, savedIntelligence = input.savedIntelligence, savedEngSpec = input.savedEngSpec, savedDesignSpec = input.savedDesignSpec, savedQaSpec = input.savedQaSpec, engPublication = input.engPublication, designPublication = input.designPublication, qaPublication = input.qaPublication, jiraAssociation = input.jiraAssociation, deliveryPlan = input.deliveryPlan, jiraMappings = input.jiraMappings, impactSnapshot = input.impactSnapshot;
+    var refreshedAt = (_a = input.refreshedAt) !== null && _a !== void 0 ? _a : new Date().toISOString();
+    var unavailableStages = (_b = input.unavailableStages) !== null && _b !== void 0 ? _b : [];
+    var unavailableKeys = new Set(unavailableStages.map(function (s) { return s.key; }));
+    var currentExtractionId = savedExtraction
+        ? (0, RequirementsIntelligenceService_1.deriveExtractionId)(savedExtraction)
+        : null;
+    var currentIntelligenceAnalysisId = (_c = savedIntelligence === null || savedIntelligence === void 0 ? void 0 : savedIntelligence.analysisId) !== null && _c !== void 0 ? _c : null;
+    var currentEngSpecId = (_d = savedEngSpec === null || savedEngSpec === void 0 ? void 0 : savedEngSpec.specificationId) !== null && _d !== void 0 ? _d : null;
+    var requirements = (_e = savedExtraction === null || savedExtraction === void 0 ? void 0 : savedExtraction.extraction.requirements) !== null && _e !== void 0 ? _e : [];
+    var findings = (_f = savedIntelligence === null || savedIntelligence === void 0 ? void 0 : savedIntelligence.findings) !== null && _f !== void 0 ? _f : [];
+    var extractionHealth = unavailableKeys.has('extraction')
+        ? 'unavailable'
+        : savedExtraction
+            ? 'ready'
+            : 'empty';
+    var intelligenceHealth = unavailableKeys.has('intelligence')
+        ? 'unavailable'
+        : savedIntelligence
+            ? 'ready'
+            : 'empty';
+    var engHealth = unavailableKeys.has('spec:engineering')
+        ? 'unavailable'
+        : savedEngSpec
+            ? 'ready'
+            : 'empty';
+    var designHealth = unavailableKeys.has('spec:design')
+        ? 'unavailable'
+        : savedDesignSpec
+            ? 'ready'
+            : 'empty';
+    var qaHealth = unavailableKeys.has('spec:qa')
+        ? 'unavailable'
+        : savedQaSpec
+            ? 'ready'
+            : 'empty';
+    var pubEngHealth = unavailableKeys.has('pub:engineering')
+        ? 'unavailable'
+        : (engPublication === null || engPublication === void 0 ? void 0 : engPublication.publishedPageId) || (engPublication === null || engPublication === void 0 ? void 0 : engPublication.publicationStatus) === 'failed'
+            ? 'ready'
+            : 'empty';
+    var pubDesignHealth = unavailableKeys.has('pub:design')
+        ? 'unavailable'
+        : (designPublication === null || designPublication === void 0 ? void 0 : designPublication.publishedPageId) ||
+            (designPublication === null || designPublication === void 0 ? void 0 : designPublication.publicationStatus) === 'failed'
+            ? 'ready'
+            : 'empty';
+    var pubQaHealth = unavailableKeys.has('pub:qa')
+        ? 'unavailable'
+        : (qaPublication === null || qaPublication === void 0 ? void 0 : qaPublication.publishedPageId) || (qaPublication === null || qaPublication === void 0 ? void 0 : qaPublication.publicationStatus) === 'failed'
+            ? 'ready'
+            : 'empty';
+    var jiraPlanUnavailable = unavailableKeys.has('jira:plan');
+    var jiraMappingsUnavailable = unavailableKeys.has('jira:mappings');
+    var jiraProjectUnavailable = unavailableKeys.has('jira:project');
+    var jiraImpactUnavailable = unavailableKeys.has('jira:impact');
+    var anySpecUnavailable = engHealth === 'unavailable' ||
+        designHealth === 'unavailable' ||
+        qaHealth === 'unavailable';
+    var anyPubUnavailable = pubEngHealth === 'unavailable' ||
+        pubDesignHealth === 'unavailable' ||
+        pubQaHealth === 'unavailable';
+    var jiraStageUnavailable = jiraPlanUnavailable || jiraMappingsUnavailable || jiraProjectUnavailable;
+    var isExtractionStale = Boolean(savedExtraction && savedExtraction.pageVersion !== page.version.number);
+    var extractionFreshness = page.body.isEmpty
+        ? 'empty_source'
+        : !savedExtraction
+            ? 'not_started'
+            : isExtractionStale
+                ? 'stale'
+                : 'up_to_date';
+    var isIntelligenceStale = Boolean(savedIntelligence &&
+        (savedIntelligence.source.pageVersion !== page.version.number ||
+            (currentExtractionId &&
+                savedIntelligence.source.extractionId !== currentExtractionId)));
+    var engIsStale = isSpecStaleAgainstSources(savedEngSpec, page.version.number, currentExtractionId, currentIntelligenceAnalysisId);
+    var designIsStale = isSpecStaleAgainstSources(savedDesignSpec, page.version.number, currentExtractionId, currentIntelligenceAnalysisId);
+    var qaIsStale = isSpecStaleAgainstSources(savedQaSpec, page.version.number, currentExtractionId, currentIntelligenceAnalysisId);
+    var lensEntries = [
+        {
+            lens: 'engineering',
+            spec: savedEngSpec,
+            sectionItems: collectEngineeringItems(savedEngSpec),
+            isStale: engIsStale,
+            stageHealth: engHealth,
+            pub: engPublication,
+            effectivePubStatus: computePublicationEffectiveStatus(engPublication, savedEngSpec, engIsStale),
+            pubStageHealth: pubEngHealth,
+            specVersion: savedEngSpec ? 1 : undefined,
+            engineeringSpecMismatch: false,
+        },
+        {
+            lens: 'design',
+            spec: savedDesignSpec,
+            sectionItems: collectDesignItems(savedDesignSpec),
+            isStale: designIsStale,
+            stageHealth: designHealth,
+            pub: designPublication,
+            effectivePubStatus: computePublicationEffectiveStatus(designPublication, savedDesignSpec, designIsStale),
+            pubStageHealth: pubDesignHealth,
+            specVersion: savedDesignSpec === null || savedDesignSpec === void 0 ? void 0 : savedDesignSpec.specificationVersion,
+            engineeringSpecMismatch: Boolean((savedDesignSpec === null || savedDesignSpec === void 0 ? void 0 : savedDesignSpec.engineeringSpecificationId) &&
+                currentEngSpecId &&
+                savedDesignSpec.engineeringSpecificationId !== currentEngSpecId),
+        },
+        {
+            lens: 'qa',
+            spec: savedQaSpec,
+            sectionItems: collectQaItems(savedQaSpec),
+            isStale: qaIsStale,
+            stageHealth: qaHealth,
+            pub: qaPublication,
+            effectivePubStatus: computePublicationEffectiveStatus(qaPublication, savedQaSpec, qaIsStale),
+            pubStageHealth: pubQaHealth,
+            specVersion: savedQaSpec === null || savedQaSpec === void 0 ? void 0 : savedQaSpec.specificationVersion,
+            engineeringSpecMismatch: Boolean((savedQaSpec === null || savedQaSpec === void 0 ? void 0 : savedQaSpec.engineeringSpecificationId) &&
+                currentEngSpecId &&
+                savedQaSpec.engineeringSpecificationId !== currentEngSpecId),
+        },
+    ];
+    // Reuse TraceabilityService for exact requirement-to-Jira coverage states
+    var traceabilitySnapshot = (0, TraceabilityService_1.computeTraceabilitySnapshot)({
+        page: page,
+        plan: deliveryPlan,
+        mappings: jiraMappings,
+        requirements: requirements,
+        findings: findings,
+        currentExtractionId: currentExtractionId,
+        currentIntelligenceAnalysisId: currentIntelligenceAnalysisId,
+    });
+    var reqJiraCoverageById = new Map();
+    for (var _i = 0, _9 = traceabilitySnapshot.requirementCoverage; _i < _9.length; _i++) {
+        var covEntry = _9[_i];
+        reqJiraCoverageById.set(covEntry.requirementId, covEntry);
+    }
+    // Reuse ChangeImpactService for source drift detection
+    var liveChangeDetection = deliveryPlan
+        ? (0, ChangeImpactService_1.detectSourceChangesAgainstPlan)({
+            page: page,
+            plan: deliveryPlan,
+            extraction: savedExtraction,
+            intelligence: savedIntelligence,
+            engineeringSpec: savedEngSpec,
+            designSpec: savedDesignSpec,
+            qaSpec: savedQaSpec,
+        })
+        : { sourceChanges: [], affectedRequirementIds: [] };
+    var snapshotMatchesCurrentPlan = Boolean(impactSnapshot &&
+        deliveryPlan &&
+        impactSnapshot.deliveryPlanId === deliveryPlan.deliveryPlanId);
+    var pendingProposals = snapshotMatchesCurrentPlan
+        ? ((_g = impactSnapshot === null || impactSnapshot === void 0 ? void 0 : impactSnapshot.proposals.filter(function (p) { return p.reviewStatus === 'pending_review' || p.reviewStatus === 'conflict'; })) !== null && _g !== void 0 ? _g : [])
+        : [];
+    var proposalByJiraKey = new Map();
+    if (snapshotMatchesCurrentPlan && impactSnapshot) {
+        for (var _10 = 0, _11 = impactSnapshot.proposals; _10 < _11.length; _10++) {
+            var proposal = _11[_10];
+            proposalByJiraKey.set(proposal.jiraIssueKey, proposal);
+        }
+    }
+    var affectedRequirementIdSet = new Set(__spreadArray(__spreadArray([], liveChangeDetection.affectedRequirementIds, true), (snapshotMatchesCurrentPlan
+        ? (_h = impactSnapshot === null || impactSnapshot === void 0 ? void 0 : impactSnapshot.affectedRequirementIds) !== null && _h !== void 0 ? _h : []
+        : []), true));
+    var hasSourceChanges = liveChangeDetection.sourceChanges.length > 0 ||
+        (snapshotMatchesCurrentPlan && Boolean(impactSnapshot === null || impactSnapshot === void 0 ? void 0 : impactSnapshot.hasSourceChanges));
+    var sourceImpact = __assign(__assign(__assign({ hasSourceChanges: hasSourceChanges }, (deliveryPlan ? { baselinePageVersion: deliveryPlan.pageVersion } : {})), { currentPageVersion: page.version.number, sourceChanges: liveChangeDetection.sourceChanges, affectedRequirementIds: Array.from(affectedRequirementIdSet), pendingProposalsCount: pendingProposals.length }), (snapshotMatchesCurrentPlan && (impactSnapshot === null || impactSnapshot === void 0 ? void 0 : impactSnapshot.analyzedAt)
+        ? { analyzedAt: impactSnapshot.analyzedAt }
+        : {}));
+    var nodes = [];
+    var nodeById = new Map();
+    var edges = [];
+    var edgeKeys = new Set();
+    var registerNode = function (node) {
+        nodes.push(node);
+        nodeById.set(node.id, node);
+    };
+    var addEdge = function (params) {
+        if (params.source === params.target) {
+            return;
+        }
+        var sourceNode = nodeById.get(params.source);
+        var targetNode = nodeById.get(params.target);
+        if (!sourceNode || !targetNode) {
+            return;
+        }
+        var key = "".concat(params.source, "=>").concat(params.target, ":").concat(params.relation);
+        if (edgeKeys.has(key)) {
+            return;
+        }
+        edgeKeys.add(key);
+        edges.push(__assign(__assign(__assign(__assign(__assign(__assign({ id: "edge:".concat(key), source: params.source, target: params.target, relation: params.relation, confidence: params.confidence, isWarning: Boolean(params.isWarning) }, (params.warningReason ? { warningReason: params.warningReason } : {})), (sourceNode.groupId ? { sourceGroupId: sourceNode.groupId } : {})), (targetNode.groupId ? { targetGroupId: targetNode.groupId } : {})), (params.lens ? { lens: params.lens } : {})), (params.isCrossLens ? { isCrossLens: true } : {})), (params.label ? { label: params.label } : {})));
+    };
+    // Stage 1: Source PRD node
+    var prdNodeId = "prd:".concat(page.id);
+    var prdStaleWarning = isExtractionStale || isIntelligenceStale || engIsStale || designIsStale || qaIsStale;
+    var prdStatus = extractionFreshness === 'not_started'
+        ? 'pending'
+        : extractionFreshness === 'empty_source'
+            ? 'missing_coverage'
+            : prdStaleWarning
+                ? 'stale'
+                : 'current';
+    var prdStatusLabel = extractionFreshness === 'not_started'
+        ? 'Not analyzed'
+        : extractionFreshness === 'empty_source'
+            ? 'Empty PRD'
+            : prdStaleWarning
+                ? 'Updates pending review'
+                : 'Current';
+    var prdStatusTone = extractionFreshness === 'not_started'
+        ? 'neutral'
+        : extractionFreshness === 'empty_source' || prdStaleWarning
+            ? 'warning'
+            : 'success';
+    registerNode(__assign(__assign({ id: prdNodeId, nodeType: 'prd', stage: 'source-prd', code: "v".concat(page.version.number), title: page.title, subtitle: (_k = (_j = page.space.name) !== null && _j !== void 0 ? _j : page.space.key) !== null && _k !== void 0 ? _k : "Space ".concat(page.space.id), status: prdStatus, statusLabel: prdStatusLabel, statusTone: prdStatusTone, freshness: extractionFreshness, isStale: prdStaleWarning, needsReview: prdStaleWarning, hasMissingCoverage: extractionFreshness === 'empty_source', coverageWarnings: prdStaleWarning
+            ? ['Downstream artifacts reference an older PRD version or analysis.']
+            : [], sourcePrdVersion: page.version.number, updatedAt: (_l = page.version.createdAt) !== null && _l !== void 0 ? _l : page.retrievedAt }, (page.webUrl ? { externalUrl: page.webUrl } : {})), { targetSection: 'current-prd', counts: {
+            downstream: requirements.length,
+            findings: findings.length,
+        } }));
+    // Stage 2: Requirements nodes
+    var reqNodeIds = [];
+    for (var _12 = 0, requirements_1 = requirements; _12 < requirements_1.length; _12++) {
+        var req = requirements_1[_12];
+        var nodeId = "req:".concat(req.id);
+        reqNodeIds.push(nodeId);
+        var jiraCov = reqJiraCoverageById.get(req.id);
+        var isAffectedBySourceChange = affectedRequirementIdSet.has(req.id);
+        var reqCoverageState = jiraCov === null || jiraCov === void 0 ? void 0 : jiraCov.coverageState;
+        var isNeedsReview = isExtractionStale || isAffectedBySourceChange || reqCoverageState === 'needs_review';
+        registerNode(__assign(__assign({ id: nodeId, nodeType: 'requirement', stage: 'requirements', groupId: 'requirements', code: req.id, title: req.title, subtitle: req.type.replace(/_/g, ' '), status: isExtractionStale
+                ? 'stale'
+                : isAffectedBySourceChange
+                    ? 'needs_review'
+                    : reqCoverageState === 'mapped'
+                        ? 'current'
+                        : reqCoverageState === 'needs_review'
+                            ? 'needs_review'
+                            : 'current', statusLabel: isExtractionStale
+                ? 'Stale extraction'
+                : isAffectedBySourceChange
+                    ? 'Changed / review'
+                    : reqCoverageState
+                        ? COVERAGE_LABEL[reqCoverageState]
+                        : 'Extracted', statusTone: isExtractionStale || isAffectedBySourceChange || reqCoverageState === 'needs_review'
+                ? 'warning'
+                : reqCoverageState === 'mapped'
+                    ? 'success'
+                    : reqCoverageState === 'partially_mapped'
+                        ? 'info'
+                        : 'neutral', freshness: extractionFreshness, isStale: isExtractionStale, needsReview: isNeedsReview, hasMissingCoverage: false, coverageWarnings: [], evidenceClassification: req.evidenceClassification === 'explicit'
+                ? 'confirmed_requirement'
+                : 'derived_requirement', extractionEvidence: req.evidenceClassification, requirementCategory: req.type, requirementPriority: req.priority }, (deliveryPlan ? { jiraCoverageState: reqCoverageState } : {})), { sourcePrdVersion: savedExtraction === null || savedExtraction === void 0 ? void 0 : savedExtraction.pageVersion, updatedAt: savedExtraction === null || savedExtraction === void 0 ? void 0 : savedExtraction.analyzedAt, targetSection: 'requirements', targetRefId: req.id, counts: {}, previewText: truncatePreview(req.description) }));
+        addEdge(__assign({ source: prdNodeId, target: nodeId, relation: 'extracted_from', confidence: 'confirmed', isWarning: isExtractionStale }, (isExtractionStale
+            ? { warningReason: 'Extraction references an older PRD version.' }
+            : {})));
+    }
+    // Stage 3: Intelligence findings & team clarifications
+    var intelligenceNodeIds = [];
+    for (var _13 = 0, findings_1 = findings; _13 < findings_1.length; _13++) {
+        var finding = findings_1[_13];
+        var nodeId = "finding:".concat(finding.id);
+        intelligenceNodeIds.push(nodeId);
+        var findingStatus = finding.status;
+        var isOpen = findingStatus === 'open';
+        var isHighOrCriticalOpen = isOpen && (finding.severity === 'critical' || finding.severity === 'high');
+        registerNode({
+            id: nodeId,
+            nodeType: 'finding',
+            stage: 'intelligence',
+            groupId: 'intelligence',
+            code: finding.id,
+            title: finding.title,
+            subtitle: finding.category.replace(/_/g, ' '),
+            status: isIntelligenceStale
+                ? 'stale'
+                : findingStatus === 'open'
+                    ? 'open'
+                    : findingStatus === 'accepted'
+                        ? 'accepted'
+                        : findingStatus === 'dismissed'
+                            ? 'dismissed'
+                            : 'resolved',
+            statusLabel: isIntelligenceStale
+                ? 'Stale'
+                : (_m = FINDING_STATUS_LABEL[findingStatus]) !== null && _m !== void 0 ? _m : findingStatus,
+            statusTone: isIntelligenceStale
+                ? 'warning'
+                : isHighOrCriticalOpen
+                    ? 'danger'
+                    : (_o = FINDING_STATUS_TONE[findingStatus]) !== null && _o !== void 0 ? _o : 'neutral',
+            freshness: isIntelligenceStale ? 'stale' : 'up_to_date',
+            isStale: isIntelligenceStale,
+            needsReview: isIntelligenceStale || isHighOrCriticalOpen,
+            hasMissingCoverage: false,
+            coverageWarnings: finding.evidenceVerification === 'unverified'
+                ? ['Evidence verification is unverified.']
+                : [],
+            severity: finding.severity,
+            findingCategory: finding.category,
+            findingStatus: findingStatus,
+            findingConfidence: finding.confidence,
+            evidenceVerification: finding.evidenceVerification,
+            sourcePrdVersion: savedIntelligence === null || savedIntelligence === void 0 ? void 0 : savedIntelligence.source.pageVersion,
+            updatedAt: (_p = finding.statusUpdatedAt) !== null && _p !== void 0 ? _p : savedIntelligence === null || savedIntelligence === void 0 ? void 0 : savedIntelligence.generatedAt,
+            targetSection: 'intelligence',
+            targetRefId: finding.id,
+            counts: {},
+            previewText: truncatePreview(finding.description),
+        });
+        var relatedReqIds = new Set(finding.relatedRequirementIds);
+        for (var _14 = 0, _15 = finding.sourceEvidence; _14 < _15.length; _14++) {
+            var ev = _15[_14];
+            if (ev.requirementId) {
+                relatedReqIds.add(ev.requirementId);
+            }
+        }
+        for (var _16 = 0, _17 = Array.from(relatedReqIds); _16 < _17.length; _16++) {
+            var reqId = _17[_16];
+            addEdge(__assign({ source: "req:".concat(reqId), target: nodeId, relation: 'identified_by', confidence: 'confirmed', isWarning: isIntelligenceStale || isHighOrCriticalOpen }, (isIntelligenceStale
+                ? { warningReason: 'Intelligence finding references an older extraction.' }
+                : isHighOrCriticalOpen
+                    ? { warningReason: "Open ".concat(finding.severity, " finding.") }
+                    : {})));
+        }
+    }
+    for (var _18 = 0, lensEntries_1 = lensEntries; _18 < lensEntries_1.length; _18++) {
+        var entry = lensEntries_1[_18];
+        if (!entry.spec) {
+            continue;
+        }
+        for (var _19 = 0, _20 = entry.spec.clarifications; _19 < _20.length; _19++) {
+            var clr = _20[_19];
+            var nodeId = "clr:".concat(entry.lens, ":").concat(clr.id);
+            intelligenceNodeIds.push(nodeId);
+            var isPending = clr.approvalStatus === 'pending_approval';
+            registerNode({
+                id: nodeId,
+                nodeType: 'clarification',
+                stage: 'intelligence',
+                groupId: 'intelligence',
+                code: clr.id,
+                title: clr.title,
+                subtitle: "".concat(LENS_LABEL[entry.lens], " clarification"),
+                lens: entry.lens,
+                status: entry.isStale
+                    ? 'stale'
+                    : isPending
+                        ? 'pending'
+                        : clr.approvalStatus === 'approved'
+                            ? 'approved'
+                            : 'dismissed',
+                statusLabel: entry.isStale
+                    ? 'Stale'
+                    : CLARIFICATION_STATUS_LABEL[clr.approvalStatus],
+                statusTone: entry.isStale
+                    ? 'warning'
+                    : CLARIFICATION_STATUS_TONE[clr.approvalStatus],
+                freshness: entry.isStale ? 'stale' : 'up_to_date',
+                isStale: entry.isStale,
+                needsReview: entry.isStale || isPending,
+                hasMissingCoverage: false,
+                coverageWarnings: [],
+                clarificationStatus: clr.approvalStatus,
+                sourcePrdVersion: entry.spec.pageVersion,
+                updatedAt: clr.updatedAt,
+                targetSection: 'team-lenses',
+                targetRefId: clr.id,
+                counts: {},
+                previewText: truncatePreview(clr.answer || clr.question),
+            });
+            for (var _21 = 0, _22 = clr.relatedRequirementIds; _21 < _22.length; _21++) {
+                var reqId = _22[_21];
+                addEdge({
+                    source: "req:".concat(reqId),
+                    target: nodeId,
+                    relation: 'clarified_by',
+                    confidence: clr.approvalStatus === 'approved' ? 'confirmed' : 'suggested',
+                    lens: entry.lens,
+                    isWarning: isPending || entry.isStale,
+                });
+            }
+            for (var _23 = 0, _24 = clr.relatedFindingIds; _23 < _24.length; _23++) {
+                var findingId = _24[_23];
+                addEdge({
+                    source: "finding:".concat(findingId),
+                    target: nodeId,
+                    relation: 'clarified_by',
+                    confidence: clr.approvalStatus === 'approved' ? 'confirmed' : 'suggested',
+                    lens: entry.lens,
+                    isWarning: isPending || entry.isStale,
+                });
+            }
+        }
+    }
+    // Stage 4: Team Specification items (Engineering, Design, QA)
+    var specMemberIds = {
+        engineering: [],
+        design: [],
+        qa: [],
+    };
+    var specItemNodeIdLookup = new Map(); // `${lens}:${itemId}` -> nodeId
+    for (var _25 = 0, lensEntries_2 = lensEntries; _25 < lensEntries_2.length; _25++) {
+        var entry = lensEntries_2[_25];
+        if (!entry.spec) {
+            continue;
+        }
+        var editedIds = new Set();
+        for (var _26 = 0, _27 = entry.spec.itemEdits; _26 < _27.length; _26++) {
+            var edit = _27[_26];
+            editedIds.add(edit.itemId);
+        }
+        var decisionById = new Map();
+        for (var _28 = 0, _29 = entry.spec.recommendationDecisions; _28 < _29.length; _28++) {
+            var dec = _29[_28];
+            decisionById.set(dec.itemId, dec.status);
+        }
+        var groupId = LENS_GROUP_ID[entry.lens];
+        var reviewStatus = entry.spec.review.status;
+        for (var _30 = 0, _31 = entry.sectionItems; _30 < _31.length; _30++) {
+            var _32 = _31[_30], sectionKey = _32.sectionKey, item = _32.item;
+            var nodeId = "spec:".concat(entry.lens, ":").concat(item.id);
+            specMemberIds[entry.lens].push(nodeId);
+            specItemNodeIdLookup.set("".concat(entry.lens, ":").concat(item.id), nodeId);
+            var decision = decisionById.get(item.id);
+            var isEdited = editedIds.has(item.id);
+            var warnings = [];
+            if (entry.isStale) {
+                warnings.push('Specification is stale relative to the current PRD or analysis.');
+            }
+            if (entry.engineeringSpecMismatch) {
+                warnings.push('References an older Engineering Specification version.');
+            }
+            if (item.evidenceClassification === 'unresolved_question' && !item.resolved) {
+                warnings.push('Unresolved question remains open.');
+            }
+            if (item.evidenceClassification === 'recommended_approach' &&
+                decision === 'pending') {
+                warnings.push('Recommendation decision is pending.');
+            }
+            var nodeStatus = entry.isStale
+                ? 'stale'
+                : reviewStatus === 'approved'
+                    ? 'approved'
+                    : reviewStatus === 'in_review'
+                        ? 'in_review'
+                        : 'draft';
+            registerNode(__assign(__assign(__assign(__assign({ id: nodeId, nodeType: 'spec_item', stage: 'specifications', groupId: groupId, code: item.id, title: item.title, subtitle: "".concat(LENS_LABEL[entry.lens], " \u00B7 ").concat(sectionKey.replace(/([A-Z])/g, ' $1').trim()), lens: entry.lens, status: nodeStatus, statusLabel: entry.isStale ? 'Stale' : REVIEW_STATUS_LABEL[reviewStatus], statusTone: entry.isStale ? 'warning' : REVIEW_STATUS_TONE[reviewStatus], freshness: entry.isStale ? 'stale' : 'up_to_date', isStale: entry.isStale, needsReview: entry.isStale ||
+                    (item.evidenceClassification === 'unresolved_question' && !item.resolved) ||
+                    decision === 'pending', hasMissingCoverage: false, coverageWarnings: warnings, evidenceClassification: item.evidenceClassification, specSectionKey: sectionKey, isEdited: isEdited }, (decision ? { recommendationDecision: decision } : {})), { reviewStatus: reviewStatus }), (entry.specVersion !== undefined
+                ? { sourceSpecVersion: entry.specVersion }
+                : {})), { sourcePrdVersion: entry.spec.pageVersion, updatedAt: entry.spec.lastUpdatedAt, targetSection: 'team-lenses', targetRefId: item.id, counts: {}, previewText: truncatePreview(item.description) }));
+        }
+    }
+    // Wire Stage 4 edges after all spec item nodes exist so cross-lens and AC links resolve cleanly
+    for (var _33 = 0, lensEntries_3 = lensEntries; _33 < lensEntries_3.length; _33++) {
+        var entry = lensEntries_3[_33];
+        if (!entry.spec) {
+            continue;
+        }
+        for (var _34 = 0, _35 = entry.sectionItems; _34 < _35.length; _34++) {
+            var item = _35[_34].item;
+            var targetId = "spec:".concat(entry.lens, ":").concat(item.id);
+            var confidence = getEdgeConfidenceForClassification(item.evidenceClassification);
+            var reqIds = new Set(item.relatedRequirementIds);
+            if (item.originalRequirementId) {
+                reqIds.add(item.originalRequirementId);
+            }
+            for (var _36 = 0, _37 = item.sourceEvidence; _36 < _37.length; _36++) {
+                var ev = _37[_36];
+                if (ev.requirementId) {
+                    reqIds.add(ev.requirementId);
+                }
+            }
+            for (var _38 = 0, _39 = Array.from(reqIds); _38 < _39.length; _38++) {
+                var reqId = _39[_38];
+                addEdge(__assign({ source: "req:".concat(reqId), target: targetId, relation: 'specified_by', confidence: confidence, lens: entry.lens, isWarning: entry.isStale }, (entry.isStale
+                    ? { warningReason: "".concat(LENS_LABEL[entry.lens], " specification is stale.") }
+                    : {})));
+            }
+            for (var _40 = 0, _41 = item.relatedFindingIds; _40 < _41.length; _40++) {
+                var findingId = _41[_40];
+                addEdge({
+                    source: "finding:".concat(findingId),
+                    target: targetId,
+                    relation: 'specified_by',
+                    confidence: confidence,
+                    lens: entry.lens,
+                    isWarning: entry.isStale,
+                });
+            }
+            if (item.clarificationIds) {
+                for (var _42 = 0, _43 = item.clarificationIds; _42 < _43.length; _42++) {
+                    var clrId = _43[_42];
+                    addEdge({
+                        source: "clr:".concat(entry.lens, ":").concat(clrId),
+                        target: targetId,
+                        relation: 'clarified_by',
+                        confidence: 'confirmed',
+                        lens: entry.lens,
+                    });
+                }
+            }
+            // Cross-lens links: Design/QA -> Engineering (the only persisted cross-lens link direction)
+            if ((entry.lens === 'design' || entry.lens === 'qa') &&
+                item.relatedEngineeringItemIds) {
+                for (var _44 = 0, _45 = item.relatedEngineeringItemIds; _44 < _45.length; _44++) {
+                    var engItemId = _45[_44];
+                    var engNodeId = specItemNodeIdLookup.get("engineering:".concat(engItemId));
+                    if (engNodeId) {
+                        addEdge(__assign({ source: engNodeId, target: targetId, relation: 'related_eng_item', confidence: 'suggested', lens: entry.lens, isCrossLens: true, isWarning: entry.engineeringSpecMismatch }, (entry.engineeringSpecMismatch
+                            ? {
+                                warningReason: 'Linked Engineering specification may have been regenerated since this item was created.',
+                            }
+                            : {})));
+                    }
+                }
+            }
+            // QA functional test scenario -> QA acceptance criterion
+            if (entry.lens === 'qa' && item.relatedAcceptanceCriteriaIds) {
+                for (var _46 = 0, _47 = item.relatedAcceptanceCriteriaIds; _46 < _47.length; _46++) {
+                    var acId = _47[_46];
+                    var acNodeId = specItemNodeIdLookup.get("qa:".concat(acId));
+                    if (acNodeId) {
+                        addEdge({
+                            source: acNodeId,
+                            target: targetId,
+                            relation: 'validates_ac',
+                            confidence: 'confirmed',
+                            lens: 'qa',
+                        });
+                    }
+                }
+            }
+        }
+    }
+    // Stage 5: Confluence Publications (spec-level published child pages)
+    var publicationMemberIds = [];
+    for (var _48 = 0, lensEntries_4 = lensEntries; _48 < lensEntries_4.length; _48++) {
+        var entry = lensEntries_4[_48];
+        var pub = entry.pub;
+        if (!pub || (!pub.publishedPageId && pub.publicationStatus !== 'failed')) {
+            continue;
+        }
+        var pubNodeId = "pub:".concat(entry.lens);
+        publicationMemberIds.push(pubNodeId);
+        var status_1 = entry.effectivePubStatus;
+        var isWarning = status_1 === 'update_available' || entry.isStale;
+        var isFailed = status_1 === 'failed';
+        var warnings = [];
+        if (status_1 === 'update_available') {
+            warnings.push('A newer approved specification is available to publish.');
+        }
+        if (isFailed) {
+            warnings.push((_r = (_q = pub.lastError) === null || _q === void 0 ? void 0 : _q.message) !== null && _r !== void 0 ? _r : 'Last Confluence publish attempt failed.');
+        }
+        if (entry.isStale && pub.publishedPageId) {
+            warnings.push('Published page is based on an older PRD version or analysis.');
+        }
+        registerNode(__assign(__assign(__assign(__assign(__assign({ id: pubNodeId, nodeType: 'publication', stage: 'publications', groupId: 'publications', code: "".concat(LENS_LABEL[entry.lens], " v").concat((_s = pub.publishedPageVersion) !== null && _s !== void 0 ? _s : pub.specificationVersion), title: pub.publishedPageTitle, subtitle: "".concat(LENS_LABEL[entry.lens], " Confluence child page"), lens: entry.lens, status: status_1 === 'published'
+                ? 'published'
+                : status_1 === 'update_available'
+                    ? 'update_available'
+                    : status_1 === 'publishing'
+                        ? 'publishing'
+                        : status_1 === 'failed'
+                            ? 'failed'
+                            : 'not_published', statusLabel: PUB_STATUS_LABEL[status_1], statusTone: PUB_STATUS_TONE[status_1], isStale: entry.isStale, needsReview: isWarning, hasMissingCoverage: isFailed, coverageWarnings: warnings, publicationStatus: status_1 }, (pub.publishedPageId ? { publishedPageId: pub.publishedPageId } : {})), (pub.publishedPageVersion !== undefined
+            ? { publishedPageVersion: pub.publishedPageVersion }
+            : {})), { sourcePrdVersion: pub.sourcePageVersion, sourceSpecVersion: pub.specificationVersion, updatedAt: pub.lastUpdatedAt }), (pub.publishedPageUrl ? { externalUrl: pub.publishedPageUrl } : {})), { targetSection: 'publications', targetRefId: entry.lens, counts: {
+                upstream: specMemberIds[entry.lens].length,
+            } }));
+        // Link representative spec items (or all if small) to publication? Wait: publication is
+        // strictly a spec-level artifact; link via persisted `published_as` from every spec item
+        // OR from the spec's first anchor? Linking from every item would make huge edge noise on
+        // collapse! Actually when collapsed, group aggregation collapses them into 1 clean edge
+        // `spec-engineering -> publications`. When expanded, connecting spec items directly falsely
+        // implies item-level anchors exist — so we connect the *first* representative? NO, never
+        // imply item #1 owns the page! Instead keep `sourceGroupId: spec-<lens>` on a dedicated
+        // spec-level edge ONLY when collapsed? Even cleaner: store publication edge referencing
+        // a real persisted `spec` anchor? Better: add `published_as` edge from every spec item? No,
+        // `ConfluencePublicationRecord` stores `specificationId`, not `itemIds`.
+        // In Stage 4 -> 5, we explicitly attach a spec-level `published_as` edge whose `source` is
+        // the spec group ID (`group:spec-<lens>`) — handled in `executionMapViewModel.ts`!
+    }
+    // Stage 6: Jira Execution (latest Delivery Plan items + persisted Jira issue mappings)
+    var jiraMemberIds = [];
+    var workItemIdToNodeId = new Map();
+    var latestPlanId = (_t = deliveryPlan === null || deliveryPlan === void 0 ? void 0 : deliveryPlan.deliveryPlanId) !== null && _t !== void 0 ? _t : null;
+    var mappingByPlanAndWorkItem = new Map();
+    for (var _49 = 0, jiraMappings_1 = jiraMappings; _49 < jiraMappings_1.length; _49++) {
+        var m = jiraMappings_1[_49];
+        mappingByPlanAndWorkItem.set("".concat(m.deliveryPlanId, ":").concat(m.workItemId), m);
+    }
+    var jiraWorkItemsCreated = 0;
+    var jiraPlannedItemsNotCreated = 0;
+    var unmappedJiraIssuesCount = 0;
+    var activeWorkItems = ((_u = deliveryPlan === null || deliveryPlan === void 0 ? void 0 : deliveryPlan.workItems) !== null && _u !== void 0 ? _u : []).filter(function (w) { return w.reviewStatus !== 'excluded'; });
+    var activeWorkItemKeys = new Set();
+    for (var _50 = 0, activeWorkItems_1 = activeWorkItems; _50 < activeWorkItems_1.length; _50++) {
+        var w = activeWorkItems_1[_50];
+        var mappingKey = "".concat(deliveryPlan.deliveryPlanId, ":").concat(w.workItemId);
+        activeWorkItemKeys.add(mappingKey);
+        var mapping = mappingByPlanAndWorkItem.get(mappingKey);
+        var jiraKey = (_v = w.jiraIssueKey) !== null && _v !== void 0 ? _v : mapping === null || mapping === void 0 ? void 0 : mapping.jiraIssueKey;
+        var jiraUrl = (_w = w.jiraIssueUrl) !== null && _w !== void 0 ? _w : mapping === null || mapping === void 0 ? void 0 : mapping.jiraIssueUrl;
+        var isCreated = (w.jiraCreationStatus === 'created' || (mapping === null || mapping === void 0 ? void 0 : mapping.mappingStatus) === 'created') &&
+            Boolean(jiraKey);
+        var isPlannedOnly = !isCreated;
+        var creationStatus = isCreated ? 'created' : w.jiraCreationStatus;
+        if (isCreated) {
+            jiraWorkItemsCreated += 1;
+        }
+        else {
+            jiraPlannedItemsNotCreated += 1;
+        }
+        var reqIds = w.sourceRequirementIds.length > 0
+            ? w.sourceRequirementIds
+            : (_x = mapping === null || mapping === void 0 ? void 0 : mapping.sourceRequirementIds) !== null && _x !== void 0 ? _x : [];
+        if (isCreated && reqIds.length === 0) {
+            unmappedJiraIssuesCount += 1;
+        }
+        var proposal = jiraKey ? proposalByJiraKey.get(jiraKey) : undefined;
+        var statusCategory = normalizeJiraStatusCategory(mapping === null || mapping === void 0 ? void 0 : mapping.jiraStatusCategory);
+        var activeCheck = isCreated
+            ? (0, ChangeImpactService_1.isJiraIssueActiveOrTerminal)(mapping === null || mapping === void 0 ? void 0 : mapping.jiraStatus, mapping === null || mapping === void 0 ? void 0 : mapping.jiraStatusCategory)
+            : { flagged: false };
+        var isActiveOrTerminal = activeCheck.flagged;
+        var needsReview = Boolean(proposal && (proposal.reviewStatus === 'pending_review' || proposal.reviewStatus === 'conflict')) ||
+            (isCreated && hasSourceChanges && reqIds.some(function (r) { return affectedRequirementIdSet.has(r); })) ||
+            (isCreated && reqIds.length === 0);
+        var statusMeta = mapJiraStatusToNodeStatus(statusCategory, creationStatus, isPlannedOnly, needsReview);
+        var warnings = [];
+        if (isCreated && reqIds.length === 0) {
+            warnings.push('No mapped source requirements recorded for this Jira issue.');
+        }
+        if ((proposal === null || proposal === void 0 ? void 0 : proposal.reviewStatus) === 'pending_review') {
+            warnings.push('Change-impact proposal awaits manual review.');
+        }
+        else if ((proposal === null || proposal === void 0 ? void 0 : proposal.reviewStatus) === 'conflict') {
+            warnings.push('Change-impact update hit a conflict with Jira.');
+        }
+        else if (isCreated && hasSourceChanges && reqIds.some(function (r) { return affectedRequirementIdSet.has(r); })) {
+            warnings.push('Upstream PRD or specification changed after plan generation.');
+        }
+        if (w.jiraLastError) {
+            warnings.push(w.jiraLastError);
+        }
+        var nodeId = "jira:".concat(deliveryPlan.deliveryPlanId, ":").concat(w.workItemId);
+        jiraMemberIds.push(nodeId);
+        workItemIdToNodeId.set(w.workItemId, nodeId);
+        registerNode(__assign(__assign(__assign(__assign(__assign(__assign({ id: nodeId, nodeType: 'jira_item', stage: 'jira', groupId: 'jira', code: extractWorkItemNumericPrefix(w), title: w.summary, subtitle: "".concat(w.proposedIssueTypeName, " \u00B7 ").concat(LENS_LABEL[w.responsibleTeam]), lens: w.responsibleTeam, status: statusMeta.status, statusLabel: isCreated && (mapping === null || mapping === void 0 ? void 0 : mapping.jiraStatus) && !needsReview
+                ? mapping.jiraStatus
+                : statusMeta.label, statusTone: statusMeta.tone, isStale: Boolean(isCreated && traceabilitySnapshot.isPlanStale), needsReview: needsReview, hasMissingCoverage: isCreated && reqIds.length === 0, coverageWarnings: warnings, evidenceClassification: w.evidenceClassification, jiraIssueKey: jiraKey, jiraWorkItemKind: w.workItemKind, jiraIssueTypeName: w.proposedIssueTypeName, jiraCreationStatus: creationStatus }, ((mapping === null || mapping === void 0 ? void 0 : mapping.jiraStatus) ? { jiraStatus: mapping.jiraStatus } : {})), (statusCategory ? { jiraStatusCategory: statusCategory } : {})), ((mapping === null || mapping === void 0 ? void 0 : mapping.jiraAssignee) ? { jiraAssignee: mapping.jiraAssignee } : {})), { jiraPriority: (_y = mapping === null || mapping === void 0 ? void 0 : mapping.jiraPriority) !== null && _y !== void 0 ? _y : w.priority, isActiveOrTerminalJira: isActiveOrTerminal, isPlannedOnly: isPlannedOnly, isHistoricalPlanMapping: false, deliveryPlanId: deliveryPlan.deliveryPlanId, sourcePrdVersion: deliveryPlan.pageVersion, updatedAt: (_1 = (_0 = (_z = mapping === null || mapping === void 0 ? void 0 : mapping.lastRetrievedAt) !== null && _z !== void 0 ? _z : w.lastEditedAt) !== null && _0 !== void 0 ? _0 : w.jiraCreatedAt) !== null && _1 !== void 0 ? _1 : deliveryPlan.lastUpdatedAt }), (jiraUrl ? { externalUrl: jiraUrl } : {})), { targetSection: 'jira', targetRefId: jiraKey !== null && jiraKey !== void 0 ? jiraKey : w.workItemId, targetSubTab: proposal && (proposal.reviewStatus === 'pending_review' || proposal.reviewStatus === 'conflict')
+                ? 'change-impact'
+                : isCreated
+                    ? 'traceability'
+                    : 'delivery-plan', counts: {}, previewText: truncatePreview(w.description) }));
+    }
+    // Also include persisted created Jira mappings from older/superseded delivery plans
+    for (var _51 = 0, jiraMappings_2 = jiraMappings; _51 < jiraMappings_2.length; _51++) {
+        var m = jiraMappings_2[_51];
+        var key = "".concat(m.deliveryPlanId, ":").concat(m.workItemId);
+        if (activeWorkItemKeys.has(key)) {
+            continue;
+        }
+        if (m.mappingStatus !== 'created' || !m.jiraIssueKey) {
+            continue;
+        }
+        jiraWorkItemsCreated += 1;
+        if (m.sourceRequirementIds.length === 0) {
+            unmappedJiraIssuesCount += 1;
+        }
+        var histStatusCategory = normalizeJiraStatusCategory(m.jiraStatusCategory);
+        var histActiveCheck = (0, ChangeImpactService_1.isJiraIssueActiveOrTerminal)(m.jiraStatus, m.jiraStatusCategory);
+        var statusMeta = mapJiraStatusToNodeStatus(histStatusCategory, 'created', false, m.sourceRequirementIds.length === 0);
+        var nodeId = "jira:".concat(m.deliveryPlanId, ":").concat(m.workItemId);
+        jiraMemberIds.push(nodeId);
+        registerNode(__assign(__assign(__assign(__assign({ id: nodeId, nodeType: 'jira_item', stage: 'jira', groupId: 'jira', code: m.jiraIssueKey, title: m.summary, subtitle: "".concat(m.issueTypeName, " \u00B7 Prior plan"), lens: m.responsibleTeam, status: statusMeta.status, statusLabel: (_2 = m.jiraStatus) !== null && _2 !== void 0 ? _2 : statusMeta.label, statusTone: statusMeta.tone, isStale: true, needsReview: true, hasMissingCoverage: m.sourceRequirementIds.length === 0, coverageWarnings: [
+                'Created from a previous delivery plan; parent-child hierarchy and finding links are not stored on historical mapping records.',
+            ], jiraIssueKey: m.jiraIssueKey, jiraIssueTypeName: m.issueTypeName, jiraCreationStatus: 'created' }, (m.jiraStatus ? { jiraStatus: m.jiraStatus } : {})), (histStatusCategory ? { jiraStatusCategory: histStatusCategory } : {})), (m.jiraAssignee ? { jiraAssignee: m.jiraAssignee } : {})), { jiraPriority: (_3 = m.jiraPriority) !== null && _3 !== void 0 ? _3 : m.priority, isActiveOrTerminalJira: histActiveCheck.flagged, isPlannedOnly: false, isHistoricalPlanMapping: true, deliveryPlanId: m.deliveryPlanId, updatedAt: (_4 = m.lastRetrievedAt) !== null && _4 !== void 0 ? _4 : m.createdAt, externalUrl: m.jiraIssueUrl, targetSection: 'jira', targetRefId: m.jiraIssueKey, targetSubTab: 'traceability', counts: {} }));
+    }
+    // Wire Stage 6 edges (persisted req/finding/spec-item links + parent_of + depends_on)
+    for (var _52 = 0, activeWorkItems_2 = activeWorkItems; _52 < activeWorkItems_2.length; _52++) {
+        var w = activeWorkItems_2[_52];
+        var targetNodeId = workItemIdToNodeId.get(w.workItemId);
+        if (!targetNodeId) {
+            continue;
+        }
+        var targetNode = nodeById.get(targetNodeId);
+        var isPlannedOnly = Boolean(targetNode === null || targetNode === void 0 ? void 0 : targetNode.isPlannedOnly);
+        var isWarning = Boolean((targetNode === null || targetNode === void 0 ? void 0 : targetNode.needsReview) || traceabilitySnapshot.isPlanStale);
+        var edgeConfidence = getEdgeConfidenceForClassification(w.evidenceClassification, isPlannedOnly);
+        for (var _53 = 0, _54 = w.sourceRequirementIds; _53 < _54.length; _53++) {
+            var reqId = _54[_53];
+            addEdge(__assign({ source: "req:".concat(reqId), target: targetNodeId, relation: 'implemented_by', confidence: edgeConfidence, lens: w.responsibleTeam, isWarning: isWarning }, (isWarning
+                ? {
+                    warningReason: traceabilitySnapshot.isPlanStale
+                        ? 'Delivery plan predates the latest PRD or analysis.'
+                        : 'Linked Jira item requires review.',
+                }
+                : {})));
+        }
+        for (var _55 = 0, _56 = w.sourceFindingIds; _55 < _56.length; _55++) {
+            var findingId = _56[_55];
+            addEdge({
+                source: "finding:".concat(findingId),
+                target: targetNodeId,
+                relation: 'implemented_by',
+                confidence: isPlannedOnly ? 'suggested' : 'confirmed',
+                lens: w.responsibleTeam,
+                isWarning: isWarning,
+            });
+        }
+        var _loop_1 = function (ref) {
+            var currentSpec = (_6 = (_5 = lensEntries.find(function (e) { return e.lens === ref.lens; })) === null || _5 === void 0 ? void 0 : _5.spec) !== null && _6 !== void 0 ? _6 : null;
+            var specChanged = Boolean(currentSpec && currentSpec.specificationId !== ref.specificationId);
+            for (var _71 = 0, _72 = ref.itemIds; _71 < _72.length; _71++) {
+                var itemId = _72[_71];
+                var specNodeId = specItemNodeIdLookup.get("".concat(ref.lens, ":").concat(itemId));
+                if (specNodeId) {
+                    addEdge(__assign({ source: specNodeId, target: targetNodeId, relation: 'implemented_by', confidence: edgeConfidence, lens: ref.lens, isWarning: isWarning || specChanged }, (specChanged
+                        ? { warningReason: 'Source specification was regenerated after this work item was planned.' }
+                        : {})));
+                }
+            }
+        };
+        for (var _57 = 0, _58 = w.sourceSpecRefs; _57 < _58.length; _57++) {
+            var ref = _58[_57];
+            _loop_1(ref);
+        }
+        if (w.parentWorkItemId) {
+            var parentNodeId = workItemIdToNodeId.get(w.parentWorkItemId);
+            if (parentNodeId) {
+                addEdge({
+                    source: parentNodeId,
+                    target: targetNodeId,
+                    relation: 'parent_of',
+                    confidence: 'confirmed',
+                });
+            }
+        }
+        for (var _59 = 0, _60 = w.dependencyWorkItemIds; _59 < _60.length; _59++) {
+            var depId = _60[_59];
+            var depNodeId = workItemIdToNodeId.get(depId);
+            if (depNodeId) {
+                addEdge({
+                    source: depNodeId,
+                    target: targetNodeId,
+                    relation: 'depends_on',
+                    confidence: 'dependency',
+                    label: 'Blocks / depends',
+                });
+            }
+        }
+    }
+    for (var _61 = 0, jiraMappings_3 = jiraMappings; _61 < jiraMappings_3.length; _61++) {
+        var m = jiraMappings_3[_61];
+        if (latestPlanId && m.deliveryPlanId === latestPlanId) {
+            continue;
+        }
+        if (m.mappingStatus !== 'created' || !m.jiraIssueKey) {
+            continue;
+        }
+        var targetNodeId = "jira:".concat(m.deliveryPlanId, ":").concat(m.workItemId);
+        for (var _62 = 0, _63 = m.sourceRequirementIds; _62 < _63.length; _62++) {
+            var reqId = _63[_62];
+            addEdge({
+                source: "req:".concat(reqId),
+                target: targetNodeId,
+                relation: 'implemented_by',
+                confidence: 'confirmed',
+                lens: m.responsibleTeam,
+                isWarning: true,
+                warningReason: 'Mapped from a previous delivery plan.',
+            });
+        }
+        for (var _64 = 0, _65 = m.sourceSpecRefs; _64 < _65.length; _64++) {
+            var ref = _65[_64];
+            for (var _66 = 0, _67 = ref.itemIds; _66 < _67.length; _66++) {
+                var itemId = _67[_66];
+                var specNodeId = specItemNodeIdLookup.get("".concat(ref.lens, ":").concat(itemId));
+                if (specNodeId) {
+                    addEdge({
+                        source: specNodeId,
+                        target: targetNodeId,
+                        relation: 'implemented_by',
+                        confidence: 'confirmed',
+                        lens: ref.lens,
+                        isWarning: true,
+                    });
+                }
+            }
+        }
+    }
+    // Build adjacency summaries & coverage gap flags on nodes (never inventing missing work if stage read failed!)
+    var incomingByNode = new Map();
+    var outgoingByNode = new Map();
+    for (var _68 = 0, edges_1 = edges; _68 < edges_1.length; _68++) {
+        var edge = edges_1[_68];
+        if (!incomingByNode.has(edge.target)) {
+            incomingByNode.set(edge.target, []);
+        }
+        incomingByNode.get(edge.target).push(edge);
+        if (!outgoingByNode.has(edge.source)) {
+            outgoingByNode.set(edge.source, []);
+        }
+        outgoingByNode.get(edge.source).push(edge);
+    }
+    var requirementsMissingSpecCoverage = 0;
+    var requirementsMissingQaCoverage = 0;
+    var anyTeamSpecGenerated = lensEntries.some(function (e) { return e.spec !== null; });
+    for (var _69 = 0, nodes_1 = nodes; _69 < nodes_1.length; _69++) {
+        var node = nodes_1[_69];
+        var incoming = (_7 = incomingByNode.get(node.id)) !== null && _7 !== void 0 ? _7 : [];
+        var outgoing = (_8 = outgoingByNode.get(node.id)) !== null && _8 !== void 0 ? _8 : [];
+        node.counts.upstream = incoming.length;
+        node.counts.downstream = outgoing.length;
+        if (node.nodeType === 'requirement') {
+            var findingTargets = outgoing.filter(function (e) { var _a; return ((_a = nodeById.get(e.target)) === null || _a === void 0 ? void 0 : _a.nodeType) === 'finding'; });
+            var clrTargets = outgoing.filter(function (e) { var _a; return ((_a = nodeById.get(e.target)) === null || _a === void 0 ? void 0 : _a.nodeType) === 'clarification'; });
+            var engTargets = outgoing.filter(function (e) {
+                var _a, _b;
+                return ((_a = nodeById.get(e.target)) === null || _a === void 0 ? void 0 : _a.nodeType) === 'spec_item' &&
+                    ((_b = nodeById.get(e.target)) === null || _b === void 0 ? void 0 : _b.lens) === 'engineering';
+            });
+            var designTargets = outgoing.filter(function (e) {
+                var _a, _b;
+                return ((_a = nodeById.get(e.target)) === null || _a === void 0 ? void 0 : _a.nodeType) === 'spec_item' &&
+                    ((_b = nodeById.get(e.target)) === null || _b === void 0 ? void 0 : _b.lens) === 'design';
+            });
+            var qaTargets = outgoing.filter(function (e) {
+                var _a, _b;
+                return ((_a = nodeById.get(e.target)) === null || _a === void 0 ? void 0 : _a.nodeType) === 'spec_item' &&
+                    ((_b = nodeById.get(e.target)) === null || _b === void 0 ? void 0 : _b.lens) === 'qa';
+            });
+            var jiraTargets = outgoing.filter(function (e) { var _a; return ((_a = nodeById.get(e.target)) === null || _a === void 0 ? void 0 : _a.nodeType) === 'jira_item'; });
+            var totalSpecLinks = engTargets.length + designTargets.length + qaTargets.length;
+            node.counts.findings = findingTargets.length;
+            node.counts.clarifications = clrTargets.length;
+            node.counts.engineeringSpecs = engTargets.length;
+            node.counts.designSpecs = designTargets.length;
+            node.counts.qaSpecs = qaTargets.length;
+            node.counts.specs = totalSpecLinks;
+            node.counts.jiraItems = jiraTargets.length;
+            var warnings = [];
+            if (anyTeamSpecGenerated && !anySpecUnavailable && totalSpecLinks === 0) {
+                requirementsMissingSpecCoverage += 1;
+                warnings.push('No linked Engineering, Design, or QA specification items.');
+                node.hasMissingCoverage = true;
+            }
+            if (savedQaSpec && qaHealth === 'ready' && qaTargets.length === 0) {
+                requirementsMissingQaCoverage += 1;
+                warnings.push('No linked QA specification items.');
+                node.hasMissingCoverage = true;
+            }
+            if (deliveryPlan && !jiraPlanUnavailable && node.jiraCoverageState === 'not_mapped') {
+                warnings.push('Not mapped to any active Jira delivery work item.');
+                node.hasMissingCoverage = true;
+            }
+            if (warnings.length > 0) {
+                node.coverageWarnings = warnings;
+            }
+        }
+        else if (node.nodeType === 'finding') {
+            node.counts.specs = outgoing.filter(function (e) { var _a; return ((_a = nodeById.get(e.target)) === null || _a === void 0 ? void 0 : _a.nodeType) === 'spec_item'; }).length;
+            node.counts.clarifications = outgoing.filter(function (e) { var _a; return ((_a = nodeById.get(e.target)) === null || _a === void 0 ? void 0 : _a.nodeType) === 'clarification'; }).length;
+            node.counts.jiraItems = outgoing.filter(function (e) { var _a; return ((_a = nodeById.get(e.target)) === null || _a === void 0 ? void 0 : _a.nodeType) === 'jira_item'; }).length;
+        }
+        else if (node.nodeType === 'spec_item') {
+            node.counts.jiraItems = outgoing.filter(function (e) { var _a; return ((_a = nodeById.get(e.target)) === null || _a === void 0 ? void 0 : _a.nodeType) === 'jira_item'; }).length;
+        }
+    }
+    // Group definitions (overview cards for progressive disclosure)
+    var buildStatusCounts = function (ids) {
+        var counts = {};
+        for (var _i = 0, ids_1 = ids; _i < ids_1.length; _i++) {
+            var id = ids_1[_i];
+            var n = nodeById.get(id);
+            if (n) {
+                incrementCount(counts, n.status);
+            }
+        }
+        return counts;
+    };
+    var countWarnings = function (ids) {
+        return ids.reduce(function (acc, id) {
+            var n = nodeById.get(id);
+            if (n && (n.isStale || n.needsReview || n.hasMissingCoverage)) {
+                return acc + 1;
+            }
+            return acc;
+        }, 0);
+    };
+    var approvedSpecsWithoutJiraCount = lensEntries.filter(function (entry) {
+        if (!entry.spec || entry.spec.review.status !== 'approved' || jiraPlanUnavailable) {
+            return false;
+        }
+        if (!deliveryPlan) {
+            return true;
+        }
+        var specId = entry.spec.specificationId;
+        var hasLinkedWorkItem = activeWorkItems.some(function (w) {
+            return w.sourceSpecRefs.some(function (ref) { return ref.lens === entry.lens && ref.specificationId === specId; });
+        });
+        return !hasLinkedWorkItem;
+    }).length;
+    var unpublishedSpecsCount = lensEntries.filter(function (entry) {
+        var _a;
+        return entry.spec !== null &&
+            entry.pubStageHealth !== 'unavailable' &&
+            !((_a = entry.pub) === null || _a === void 0 ? void 0 : _a.publishedPageId);
+    }).length;
+    var groups = __spreadArray(__spreadArray([
+        __assign(__assign({ id: 'requirements', stage: 'requirements', title: 'Requirements', subtitle: savedExtraction
+                ? "Extracted from PRD v".concat(savedExtraction.pageVersion)
+                : undefined, totalCount: reqNodeIds.length, memberIds: reqNodeIds, statusCounts: buildStatusCounts(reqNodeIds), warningCount: countWarnings(reqNodeIds), stageHealth: extractionHealth }, (extractionHealth === 'empty'
+            ? { emptyReason: 'Run PRD analysis to extract requirements.' }
+            : extractionHealth === 'unavailable'
+                ? { emptyReason: 'Requirement records could not be read.' }
+                : {})), { isStale: isExtractionStale }),
+        __assign(__assign({ id: 'intelligence', stage: 'intelligence', title: 'Intelligence & Clarifications', subtitle: savedIntelligence
+                ? "".concat(findings.length, " finding(s) \u00B7 ").concat(intelligenceNodeIds.length - findings.length, " clarification(s)")
+                : undefined, totalCount: intelligenceNodeIds.length, memberIds: intelligenceNodeIds, statusCounts: buildStatusCounts(intelligenceNodeIds), warningCount: countWarnings(intelligenceNodeIds), stageHealth: intelligenceHealth === 'unavailable'
+                ? 'unavailable'
+                : intelligenceNodeIds.length > 0 || savedIntelligence
+                    ? 'ready'
+                    : 'empty' }, (intelligenceHealth === 'empty' && intelligenceNodeIds.length === 0
+            ? { emptyReason: 'Run Requirements Intelligence to surface findings.' }
+            : intelligenceHealth === 'unavailable'
+                ? { emptyReason: 'Intelligence records could not be read.' }
+                : {})), { isStale: isIntelligenceStale })
+    ], lensEntries.map(function (entry) {
+        var _a;
+        return (__assign(__assign(__assign(__assign({ id: LENS_GROUP_ID[entry.lens], stage: 'specifications', title: "".concat(LENS_LABEL[entry.lens], " Lens"), subtitle: entry.spec
+                ? "".concat(REVIEW_STATUS_LABEL[entry.spec.review.status]).concat(entry.specVersion ? " \u00B7 v".concat(entry.specVersion) : '').concat(entry.effectivePubStatus === 'published' ? ' · Published' : entry.effectivePubStatus === 'update_available' ? ' · Update available' : '')
+                : undefined, lens: entry.lens, totalCount: specMemberIds[entry.lens].length, memberIds: specMemberIds[entry.lens], statusCounts: buildStatusCounts(specMemberIds[entry.lens]), warningCount: countWarnings(specMemberIds[entry.lens]) +
+                (entry.spec &&
+                    entry.spec.review.status === 'approved' &&
+                    !((_a = entry.pub) === null || _a === void 0 ? void 0 : _a.publishedPageId) &&
+                    entry.pubStageHealth !== 'unavailable'
+                    ? 1
+                    : 0), stageHealth: entry.stageHealth }, (entry.stageHealth === 'empty'
+            ? { emptyReason: "".concat(LENS_LABEL[entry.lens], " specification not yet generated.") }
+            : entry.stageHealth === 'unavailable'
+                ? { emptyReason: "".concat(LENS_LABEL[entry.lens], " specification could not be read.") }
+                : {})), (entry.spec ? { reviewStatus: entry.spec.review.status } : {})), (entry.spec ? { publicationStatus: entry.effectivePubStatus } : {})), { isStale: entry.isStale }));
+    }), true), [
+        __assign({ id: 'publications', stage: 'publications', title: 'Confluence Publications', subtitle: "".concat(lensEntries.filter(function (e) { var _a; return Boolean((_a = e.pub) === null || _a === void 0 ? void 0 : _a.publishedPageId); }).length, " of 3 published"), totalCount: publicationMemberIds.length, memberIds: publicationMemberIds, statusCounts: buildStatusCounts(publicationMemberIds), warningCount: countWarnings(publicationMemberIds), stageHealth: anyPubUnavailable
+                ? 'unavailable'
+                : publicationMemberIds.length > 0
+                    ? 'ready'
+                    : 'empty' }, (publicationMemberIds.length === 0 && !anyPubUnavailable
+            ? { emptyReason: 'No team specifications have been published yet.' }
+            : anyPubUnavailable
+                ? { emptyReason: 'One or more publication records could not be read.' }
+                : {})),
+        __assign(__assign({ id: 'jira', stage: 'jira', title: 'Jira Execution', subtitle: jiraAssociation
+                ? "".concat(jiraAssociation.projectKey, " \u00B7 ").concat(jiraWorkItemsCreated, " created").concat(jiraPlannedItemsNotCreated > 0 ? " \u00B7 ".concat(jiraPlannedItemsNotCreated, " planned") : '')
+                : jiraWorkItemsCreated > 0
+                    ? "".concat(jiraWorkItemsCreated, " created")
+                    : undefined, totalCount: jiraMemberIds.length, memberIds: jiraMemberIds, statusCounts: buildStatusCounts(jiraMemberIds), warningCount: countWarnings(jiraMemberIds), stageHealth: jiraStageUnavailable
+                ? 'unavailable'
+                : jiraMemberIds.length > 0
+                    ? 'ready'
+                    : 'empty' }, (jiraStageUnavailable
+            ? { emptyReason: 'One or more Jira records could not be read.' }
+            : !jiraAssociation && jiraMemberIds.length === 0
+                ? { emptyReason: 'Jira delivery integration is not configured for this PRD.' }
+                : jiraMemberIds.length === 0
+                    ? { emptyReason: 'Generate a delivery plan and create Jira issues to populate execution.' }
+                    : {})), { isStale: traceabilitySnapshot.isPlanStale }),
+    ], false);
+    // Add spec-level publication edges referencing spec-group -> pub:<lens> (strictly matching persisted granularity!)
+    for (var _70 = 0, lensEntries_5 = lensEntries; _70 < lensEntries_5.length; _70++) {
+        var entry = lensEntries_5[_70];
+        if (entry.pub &&
+            (entry.pub.publishedPageId || entry.pub.publicationStatus === 'failed') &&
+            entry.spec) {
+            var pubNodeId = "pub:".concat(entry.lens);
+            var isWarning = entry.effectivePubStatus === 'update_available' ||
+                entry.effectivePubStatus === 'failed' ||
+                entry.isStale;
+            var specGroupId = LENS_GROUP_ID[entry.lens];
+            var key = "group:".concat(specGroupId, "=>").concat(pubNodeId, ":published_as");
+            if (!edgeKeys.has(key)) {
+                edgeKeys.add(key);
+                edges.push(__assign(__assign({ id: "edge:".concat(key), source: "group:".concat(specGroupId), target: pubNodeId, relation: 'published_as', confidence: 'confirmed', isWarning: isWarning }, (isWarning
+                    ? {
+                        warningReason: entry.effectivePubStatus === 'failed'
+                            ? 'Publication failed.'
+                            : entry.effectivePubStatus === 'update_available'
+                                ? 'Newer approved spec ready to publish.'
+                                : 'Source specification is stale.',
+                    }
+                    : {})), { sourceGroupId: specGroupId, targetGroupId: 'publications', lens: entry.lens }));
+            }
+        }
+    }
+    var stageHealth = {
+        'source-prd': 'ready',
+        requirements: extractionHealth,
+        intelligence: intelligenceHealth,
+        specifications: anySpecUnavailable
+            ? 'unavailable'
+            : anyTeamSpecGenerated
+                ? 'ready'
+                : 'empty',
+        publications: anyPubUnavailable
+            ? 'unavailable'
+            : publicationMemberIds.length > 0
+                ? 'ready'
+                : 'empty',
+        jira: jiraStageUnavailable || jiraImpactUnavailable
+            ? 'unavailable'
+            : jiraMemberIds.length > 0 || jiraAssociation
+                ? 'ready'
+                : 'empty',
+    };
+    var summary = {
+        totalRequirements: requirements.length,
+        openFindings: findings.filter(function (f) { return f.status === 'open'; }).length,
+        totalFindings: findings.length,
+        approvedTeamSpecs: lensEntries.filter(function (e) { var _a; return ((_a = e.spec) === null || _a === void 0 ? void 0 : _a.review.status) === 'approved'; }).length,
+        totalTeamSpecsGenerated: lensEntries.filter(function (e) { return e.spec !== null; }).length,
+        publishedPages: lensEntries.filter(function (e) { var _a; return Boolean((_a = e.pub) === null || _a === void 0 ? void 0 : _a.publishedPageId); }).length,
+        totalSpecLenses: 3,
+        jiraWorkItemsCreated: jiraWorkItemsCreated,
+        jiraPlannedItemsNotCreated: jiraPlannedItemsNotCreated,
+        requirementsMappedToJira: traceabilitySnapshot.summary.mappedCount,
+        requirementsPartiallyMappedToJira: traceabilitySnapshot.summary.partiallyMappedCount,
+        requirementsNotMappedToJira: traceabilitySnapshot.summary.notMappedCount,
+        requirementsNeedsReviewJira: traceabilitySnapshot.summary.needsReviewCount,
+        requirementsMissingSpecCoverage: requirementsMissingSpecCoverage,
+        requirementsMissingQaCoverage: requirementsMissingQaCoverage,
+        staleSpecsCount: lensEntries.filter(function (e) { return e.spec !== null && e.isStale; }).length,
+        unpublishedSpecsCount: unpublishedSpecsCount,
+        approvedSpecsWithoutJiraCount: approvedSpecsWithoutJiraCount,
+        unmappedJiraIssuesCount: unmappedJiraIssuesCount,
+        hasSourceChanges: hasSourceChanges,
+    };
+    return __assign(__assign(__assign({ schemaVersion: '1.0', pageId: page.id, pageTitle: page.title, pageVersion: page.version.number, pageStatus: page.status, space: __assign(__assign({ id: page.space.id }, (page.space.key ? { key: page.space.key } : {})), (page.space.name ? { name: page.space.name } : {})) }, (page.webUrl ? { sourceWebUrl: page.webUrl } : {})), (page.version.createdAt ? { sourceUpdatedAt: page.version.createdAt } : {})), { sourceRetrievedAt: page.retrievedAt, extractionId: currentExtractionId, intelligenceAnalysisId: currentIntelligenceAnalysisId, hasAnalysis: savedExtraction !== null, hasIntelligence: savedIntelligence !== null, hasAnyTeamSpec: anyTeamSpecGenerated, hasJiraProject: jiraAssociation !== null, hasDeliveryPlan: deliveryPlan !== null, isPartial: unavailableStages.length > 0, refreshedAt: refreshedAt, unavailableStages: unavailableStages, stageHealth: stageHealth, summary: summary, sourceImpact: sourceImpact, groups: groups, nodes: nodes, edges: edges, unrepresentableRelationships: __spreadArray([], UNREPRESENTABLE_RELATIONSHIPS, true) });
+}
+function createPrdExecutionGraphService(deps) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+    if (deps === void 0) { deps = {}; }
+    var extractionRepo = (_a = deps.extractionRepository) !== null && _a !== void 0 ? _a : analysisRepository_1.analysisRepository;
+    var intelligenceRepo = (_b = deps.intelligenceRepository) !== null && _b !== void 0 ? _b : RequirementsIntelligenceRepository_1.requirementsIntelligenceRepository;
+    var engSpecRepo = (_c = deps.engineeringSpecificationRepository) !== null && _c !== void 0 ? _c : EngineeringSpecificationRepository_1.engineeringSpecificationRepository;
+    var designSpecRepo = (_d = deps.designSpecificationRepository) !== null && _d !== void 0 ? _d : DesignSpecificationRepository_1.designSpecificationRepository;
+    var qaSpecRepo = (_e = deps.qaSpecificationRepository) !== null && _e !== void 0 ? _e : QaSpecificationRepository_1.qaSpecificationRepository;
+    var pubRepo = (_f = deps.publicationRepository) !== null && _f !== void 0 ? _f : ConfluencePublicationRepository_1.confluencePublicationRepository;
+    var projectRepo = (_g = deps.jiraProjectRepository) !== null && _g !== void 0 ? _g : JiraProjectRepository_1.jiraProjectRepository;
+    var planRepo = (_h = deps.deliveryPlanRepository) !== null && _h !== void 0 ? _h : DeliveryPlanRepository_1.deliveryPlanRepository;
+    var mappingRepo = (_j = deps.jiraIssueMappingRepository) !== null && _j !== void 0 ? _j : JiraIssueMappingRepository_1.jiraIssueMappingRepository;
+    var syncRepo = (_k = deps.jiraSyncRepository) !== null && _k !== void 0 ? _k : JiraSyncRepository_1.jiraSyncRepository;
+    function getGraph(page) {
+        return __awaiter(this, void 0, void 0, function () {
+            var _a, extractionRes, intelligenceRes, engSpecRes, designSpecRes, qaSpecRes, engPubRes, designPubRes, qaPubRes, jiraProjectRes, deliveryPlanRes, jiraMappingsRes, impactSnapshotRes, unavailableStages, unwrap;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0: return [4 /*yield*/, Promise.allSettled([
+                            extractionRepo.getByPageId(page.id),
+                            intelligenceRepo.getLatestByPageId(page.id),
+                            engSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }),
+                            designSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }),
+                            qaSpecRepo.getLatestByPageId(page.id, { includeOriginal: false }),
+                            pubRepo.getByPageId(page.id, 'engineering'),
+                            pubRepo.getByPageId(page.id, 'design'),
+                            pubRepo.getByPageId(page.id, 'qa'),
+                            projectRepo.getByPageId(page.id),
+                            planRepo.getLatestByPageId(page.id),
+                            mappingRepo.listByPageId(page.id),
+                            syncRepo.getImpactSnapshot(page.id),
+                        ])];
+                    case 1:
+                        _a = _b.sent(), extractionRes = _a[0], intelligenceRes = _a[1], engSpecRes = _a[2], designSpecRes = _a[3], qaSpecRes = _a[4], engPubRes = _a[5], designPubRes = _a[6], qaPubRes = _a[7], jiraProjectRes = _a[8], deliveryPlanRes = _a[9], jiraMappingsRes = _a[10], impactSnapshotRes = _a[11];
+                        unavailableStages = [];
+                        unwrap = function (result, fallback, stage, key) {
+                            if (result.status === 'fulfilled') {
+                                return result.value;
+                            }
+                            unavailableStages.push({
+                                stage: stage,
+                                key: key,
+                                message: formatErrorMessage(result.reason),
+                                retryable: true,
+                            });
+                            return fallback;
+                        };
+                        return [2 /*return*/, assemblePrdExecutionGraph({
+                                page: page,
+                                savedExtraction: unwrap(extractionRes, null, 'requirements', 'extraction'),
+                                savedIntelligence: unwrap(intelligenceRes, null, 'intelligence', 'intelligence'),
+                                savedEngSpec: unwrap(engSpecRes, null, 'specifications', 'spec:engineering'),
+                                savedDesignSpec: unwrap(designSpecRes, null, 'specifications', 'spec:design'),
+                                savedQaSpec: unwrap(qaSpecRes, null, 'specifications', 'spec:qa'),
+                                engPublication: unwrap(engPubRes, null, 'publications', 'pub:engineering'),
+                                designPublication: unwrap(designPubRes, null, 'publications', 'pub:design'),
+                                qaPublication: unwrap(qaPubRes, null, 'publications', 'pub:qa'),
+                                jiraAssociation: unwrap(jiraProjectRes, null, 'jira', 'jira:project'),
+                                deliveryPlan: unwrap(deliveryPlanRes, null, 'jira', 'jira:plan'),
+                                jiraMappings: unwrap(jiraMappingsRes, [], 'jira', 'jira:mappings'),
+                                impactSnapshot: unwrap(impactSnapshotRes, null, 'jira', 'jira:impact'),
+                                unavailableStages: unavailableStages,
+                            })];
+                }
+            });
+        });
+    }
+    return {
+        getGraph: getGraph,
+        assemble: assemblePrdExecutionGraph,
+    };
+}
+exports.prdExecutionGraphService = createPrdExecutionGraphService();
 
 
 /***/ },
