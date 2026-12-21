@@ -11,6 +11,7 @@ import { designSpecificationRepository } from '../repositories/DesignSpecificati
 import { engineeringSpecificationRepository } from '../repositories/EngineeringSpecificationRepository';
 import { jiraIssueMappingRepository } from '../repositories/JiraIssueMappingRepository';
 import { jiraProjectRepository } from '../repositories/JiraProjectRepository';
+import { jiraProjectCreationRepository } from '../repositories/JiraProjectCreationRepository';
 import { jiraSyncRepository } from '../repositories/JiraSyncRepository';
 import { qaSpecificationRepository } from '../repositories/QaSpecificationRepository';
 import { requirementsIntelligenceRepository } from '../repositories/RequirementsIntelligenceRepository';
@@ -19,6 +20,7 @@ import { confluencePublishingService } from './ConfluencePublishingService';
 import { confluenceService } from './confluenceService';
 import { deliveryPlanService } from './DeliveryPlanService';
 import { jiraProjectService } from './JiraProjectService';
+import { jiraProjectCreationService } from './JiraProjectCreationService';
 import { traceabilityService } from './TraceabilityService';
 
 const STALE_JOB_TIMEOUT_MS = 320_000;
@@ -89,6 +91,7 @@ export async function getWorkspaceBundle(
     qaSpecHistory,
     qaSpecJob,
     jiraAssociation,
+    jiraCreationRecord,
     deliveryPlan,
     deliveryPlanHistory,
     deliveryPlanJob,
@@ -117,6 +120,7 @@ export async function getWorkspaceBundle(
     qaSpecificationRepository.getHistoryByPageId(page.id).catch(() => []),
     qaSpecificationRepository.getJobByPageId(page.id).catch(() => null),
     jiraProjectRepository.getByPageId(page.id).catch(() => null),
+    jiraProjectCreationRepository.getByPageId(page.id).catch(() => null),
     deliveryPlanRepository.getLatestByPageId(page.id).catch(() => null),
     deliveryPlanRepository.getHistoryByPageId(page.id).catch(() => []),
     deliveryPlanRepository.getJobByPageId(page.id).catch(() => null),
@@ -137,6 +141,7 @@ export async function getWorkspaceBundle(
     designPublication,
     qaPublication,
     jiraConnection,
+    jiraProjectCreation,
     jiraDeliveryPlan,
     jiraTraceability,
     jiraChangeImpact,
@@ -164,6 +169,9 @@ export async function getWorkspaceBundle(
     }),
     jiraProjectService.getConnectionStatus(page, context, targetedContext, {
       association: jiraAssociation,
+    }),
+    jiraProjectCreationService.getCreationState(page, context, {
+      record: jiraCreationRecord,
     }),
     deliveryPlanService.getSavedPlan(page, context, {
       association: jiraAssociation,
@@ -262,6 +270,7 @@ export async function getWorkspaceBundle(
       deliveryPlan: jiraDeliveryPlan,
       traceability: jiraTraceability,
       changeImpact: jiraChangeImpact,
+      projectCreation: jiraProjectCreation,
     },
   };
 }

@@ -105,6 +105,48 @@ const HOW_IT_WORKS_STEPS = [
       </>
     ),
   },
+  {
+    stepNumber: 6,
+    illustration: 'engineering-spec' as const,
+    illustrationTitle: 'Exploring an interactive end-to-end traceability map from PRD to Jira execution',
+    title: 'Visualize end-to-end traceability',
+    description: (
+      <>
+        <p>
+          Open the interactive <strong>PRD Execution Map</strong> to view a
+          six-stage traceability graph connecting your source PRD, extracted
+          requirements, intelligence findings, team specifications, Confluence
+          publications and Jira issues.
+        </p>
+        <p>
+          Highlight upstream and downstream dependencies, filter by coverage or
+          status, and jump directly to any specification, published page or Jira
+          work item.
+        </p>
+      </>
+    ),
+  },
+  {
+    stepNumber: 7,
+    illustration: 'review-approval' as const,
+    illustrationTitle: 'Consulting the PRD Lenses Coordinator Rovo agent for readiness and change impact',
+    title: 'Coordinate with the PRD Lenses Coordinator',
+    description: (
+      <>
+        <p>
+          Use <strong>Ask Coordinator</strong> or <strong>AI Agent</strong> to
+          consult the <strong>PRD Lenses Coordinator</strong> (Rovo Agent),
+          grounded in your workspace&apos;s persisted requirements, findings,
+          specifications and Jira mappings.
+        </p>
+        <p>
+          Ask whether a PRD is ready for engineering, uncover missing QA or Jira
+          coverage, inspect the potential impact of PRD updates, or queue a
+          draft Jira delivery plan for team review.
+        </p>
+      </>
+    ),
+  },
 ] as const;
 
 const BENEFITS = [
@@ -143,6 +185,24 @@ const BENEFITS = [
     title: 'Connected Confluence and Jira workflows',
     description:
       'Keep requirements and specifications in Confluence while turning approved delivery plans into actionable Jira work. Review potential changes manually rather than relying on automatic synchronization.',
+  },
+  {
+    icon: 'network' as const,
+    title: 'Visual end-to-end execution mapping',
+    description:
+      'Explore the interactive PRD Execution Map to trace how source requirements flow through findings, Engineering, Design and QA specifications, Confluence publications and Jira issues—and spot coverage gaps at a glance.',
+  },
+  {
+    icon: 'sparkle' as const,
+    title: 'Conversational readiness and coverage guidance',
+    description:
+      'Ask the PRD Lenses Coordinator (Rovo Agent) to assess PRD readiness, highlight missing QA or Jira coverage, inspect change impact and prepare draft Jira delivery plans grounded in your workspace data.',
+  },
+  {
+    icon: 'refresh' as const,
+    title: 'Change-impact awareness across the delivery chain',
+    description:
+      'Detect when a Confluence PRD or upstream specification changes, surface affected requirements and active Jira work items, and review proposed updates before applying changes.',
   },
 ] as const;
 
@@ -225,7 +285,7 @@ export const WelcomePage: React.FC<WelcomePageProps> = ({
           </h2>
           <p className="ads-guide-section__subtitle">
             Move from a live Confluence PRD to coordinated team specifications
-            and Jira execution through five connected stages.
+            and Jira execution through seven connected stages.
           </p>
         </div>
 

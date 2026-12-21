@@ -14,9 +14,13 @@ import {
   type ApplyApprovedJiraUpdatesRequest,
   type ApplyApprovedJiraUpdatesResult,
   type BulkUpdateWorkItemReviewRequest,
+  type CheckJiraProjectKeyRequest,
+  type CheckJiraProjectKeyResult,
   type ConfluencePageContext,
   type CreateJiraIssuesRequest,
   type CreateJiraIssuesResult,
+  type CreateJiraProjectRequest,
+  type CreateJiraProjectResult,
   type CurrentPageResult,
   type DecideDesignRecommendationRequest,
   type DecideDesignRecommendationResult,
@@ -57,6 +61,8 @@ import {
   type GetIntelligenceVersionResult,
   type GetJiraChangeImpactResult,
   type GetJiraConnectionStatusResult,
+  type GetJiraProjectCreationOptionsResult,
+  type GetJiraProjectCreationStateResult,
   type GetJiraProjectMetadataRequest,
   type GetJiraProjectMetadataResult,
   type GetJiraTraceabilityResult,
@@ -75,13 +81,20 @@ import {
   type PublishEngineeringSpecResult,
   type QaSpecStatusResult,
   type RefreshJiraIssueStatusesResult,
+  type RetryJiraProjectSetupResult,
   type ResolveDesignOpenQuestionRequest,
   type ResolveDesignOpenQuestionResult,
   type ResolveQaOpenQuestionRequest,
   type ResolveQaOpenQuestionResult,
   type SaveJiraProjectAssociationRequest,
   type SaveJiraProjectAssociationResult,
+  type SaveJiraProjectDraftRequest,
+  type SaveJiraProjectDraftResult,
+  type SearchJiraProjectLeadsRequest,
+  type SearchJiraProjectLeadsResult,
   type SavedAnalysisResult,
+  type ValidateJiraProjectCreationRequest,
+  type ValidateJiraProjectCreationResult,
   type UpdateDeliveryWorkItemRequest,
   type UpdateDeliveryWorkItemResult,
   type SavedDesignSpecResult,
@@ -1751,6 +1764,192 @@ export async function disconnectJiraProject(
           error instanceof Error
             ? error.message
             : 'Failed to disconnect Jira project.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function fetchJiraProjectCreationState(
+  request?: PrdTargetRequest,
+): Promise<GetJiraProjectCreationStateResult> {
+  try {
+    return await invoke('getJiraProjectCreationState', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'STORAGE_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to load Jira project creation state.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function fetchJiraProjectCreationOptions(
+  request?: PrdTargetRequest,
+): Promise<GetJiraProjectCreationOptionsResult> {
+  try {
+    return await invoke('getJiraProjectCreationOptions', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to load Jira project creation options.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function searchJiraProjectLeads(
+  request: SearchJiraProjectLeadsRequest,
+): Promise<SearchJiraProjectLeadsResult> {
+  try {
+    return await invoke('searchJiraProjectLeads', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to search eligible Jira project leads.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function checkJiraProjectKey(
+  request: CheckJiraProjectKeyRequest,
+): Promise<CheckJiraProjectKeyResult> {
+  try {
+    return await invoke('checkJiraProjectKey', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to check Jira project key availability.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function saveJiraProjectDraft(
+  request: SaveJiraProjectDraftRequest,
+): Promise<SaveJiraProjectDraftResult> {
+  try {
+    return await invoke('saveJiraProjectDraft', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'STORAGE_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to save Jira project draft configuration.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function validateJiraProjectCreation(
+  request: ValidateJiraProjectCreationRequest,
+): Promise<ValidateJiraProjectCreationResult> {
+  try {
+    return await invoke('validateJiraProjectCreation', request);
+  } catch (error) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to validate Jira project creation settings.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function createJiraProject(
+  request: CreateJiraProjectRequest,
+): Promise<CreateJiraProjectResult> {
+  try {
+    return await invoke('createJiraProject', request);
+  } catch (error) {
+    return {
+      ok: false,
+      record: null,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to create Jira project.',
+        retryable: !isOutsideForgeHostError(error),
+      },
+    };
+  }
+}
+
+export async function retryJiraProjectSetup(
+  request?: PrdTargetRequest,
+): Promise<RetryJiraProjectSetupResult> {
+  try {
+    return await invoke('retryJiraProjectSetup', request);
+  } catch (error) {
+    return {
+      ok: false,
+      record: null,
+      context: null,
+      error: {
+        code: isOutsideForgeHostError(error)
+          ? 'MISSING_PAGE_CONTEXT'
+          : 'NETWORK_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to retry Jira project setup.',
         retryable: !isOutsideForgeHostError(error),
       },
     };

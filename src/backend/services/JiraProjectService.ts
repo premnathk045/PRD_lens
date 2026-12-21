@@ -3,6 +3,10 @@ import {
   JiraProjectStorageError,
   type JiraProjectRepository,
 } from '../repositories/JiraProjectRepository';
+import {
+  jiraProjectCreationRepository,
+  type JiraProjectCreationRepository,
+} from '../repositories/JiraProjectCreationRepository';
 import type {
   ConfluencePageContext,
   ConfluencePageData,
@@ -14,6 +18,7 @@ import type {
   GetJiraConnectionStatusResult,
   GetJiraProjectMetadataRequest,
   GetJiraProjectMetadataResult,
+  InvalidatedJiraProjectAssociation,
   JiraConnectionReadiness,
   JiraError,
   JiraIssueTypeFieldSummary,
@@ -22,6 +27,7 @@ import type {
   JiraIssueTypeMappingEntry,
   JiraProjectMetadataBundle,
   JiraProjectPermissions,
+  JiraProjectSummary,
   JiraWorkItemKind,
   SaveJiraProjectAssociationRequest,
   SaveJiraProjectAssociationResult,
@@ -34,10 +40,14 @@ import {
   type JiraService,
 } from './jiraService';
 
+export const STALE_JIRA_PROJECT_MESSAGE =
+  'The previously connected Jira project no longer exists or has been moved to the trash. You can connect an existing project or create a new Jira project.';
+
 export interface JiraProjectServiceDependencies {
   confluence?: ConfluenceService;
   jira?: JiraService;
   projectRepository?: JiraProjectRepository;
+  creationRepository?: JiraProjectCreationRepository;
 }
 
 export interface JiraProjectService {
@@ -361,100 +371,230 @@ function buildMetadataWarnings(params: {
   return Array.from(new Set(warnings));
 }
 
+export async function loadProjectMetadataBundleWithClient(
+  jira: JiraService,
+  projectIdOrKey: string,
+  siteUrl?: string,
+): Promise<
+  | { ok: true; metadata: JiraProjectMetadataBundle }
+  | { ok: false; error: JiraError }
+> {
+  const projectRes = await jira.getProject(projectIdOrKey, siteUrl);
+  if ('error' in projectRes) {
+    return { ok: false, error: projectRes.error };
+  }
+
+  const [issueTypesRes, permissionsRes, prioritiesRes, linkTypesRes] =
+    await Promise.all([
+      jira.getProjectIssueTypes(projectRes.project.key),
+      jira.getProjectPermissions(projectRes.project.key),
+      jira.getPriorities(),
+      jira.getIssueLinkTypes(),
+    ]);
+
+  const issueTypes = !('error' in issueTypesRes)
+    ? issueTypesRes.issueTypes
+    : projectRes.fallbackIssueTypes;
+
+  if ('error' in issueTypesRes && issueTypes.length === 0) {
+    return {
+      ok: false,
+      error: issueTypesRes.error,
+    };
+  }
+
+  const permissions: JiraProjectPermissions = !('error' in permissionsRes)
+    ? permissionsRes.permissions
+    : {
+        browseProjects: true,
+        createIssues: false,
+        editIssues: false,
+        linkIssues: false,
+        checkedAt: new Date().toISOString(),
+      };
+
+  const suggestedMappings = buildSuggestedIssueTypeMappings(issueTypes);
+
+  // Fetch create-field metadata for unique mapped issue types (up to 4 calls)
+  const uniqueMappedTypes = new Map<string, JiraIssueTypeInfo>();
+  for (const mapping of Object.values(suggestedMappings)) {
+    if (mapping.issueTypeId) {
+      const meta = issueTypes.find((t) => t.id === mapping.issueTypeId);
+      if (meta) {
+        uniqueMappedTypes.set(meta.id, meta);
+      }
+    }
+  }
+
+  const fieldResults = await Promise.all(
+    Array.from(uniqueMappedTypes.values()).map((it) =>
+      jira.getIssueTypeFields(projectRes.project.key, it.id, it),
+    ),
+  );
+  const issueTypeFields: JiraIssueTypeFieldSummary[] = fieldResults
+    .filter(
+      (res): res is { ok: true; fieldSummary: JiraIssueTypeFieldSummary } =>
+        res.ok,
+    )
+    .map((res) => res.fieldSummary);
+
+  const warnings = buildMetadataWarnings({
+    permissions,
+    mappings: suggestedMappings,
+    issueTypeFields,
+  });
+  if ('error' in permissionsRes) {
+    warnings.unshift(
+      `Unable to verify full Jira permissions: ${permissionsRes.error.message}`,
+    );
+  }
+
+  return {
+    ok: true,
+    metadata: {
+      project: projectRes.project,
+      issueTypes,
+      suggestedMappings,
+      issueTypeFields,
+      priorities: prioritiesRes.ok ? prioritiesRes.priorities : [],
+      issueLinkTypes: linkTypesRes.ok ? linkTypesRes.linkTypes : [],
+      permissions,
+      warnings: Array.from(new Set(warnings)),
+      retrievedAt: new Date().toISOString(),
+    },
+  };
+}
+
+type ProjectExistenceCheck =
+  | { status: 'exists'; project: JiraProjectSummary }
+  | { status: 'archived'; project?: JiraProjectSummary }
+  | { status: 'deleted' }
+  | { status: 'trashed' }
+  | { status: 'permission_denied'; error: JiraError }
+  | { status: 'unavailable'; error: JiraError };
+
+async function verifyConnectedProjectExistence(
+  jira: JiraService,
+  association: StoredJiraProjectAssociation,
+  siteUrl: string,
+): Promise<ProjectExistenceCheck> {
+  const projectRes = await jira.getProject(association.projectKey, siteUrl);
+  if (!('error' in projectRes)) {
+    if (projectRes.project.deleted === true) {
+      return { status: 'trashed' };
+    }
+    if (projectRes.project.archived === true) {
+      return { status: 'archived', project: projectRes.project };
+    }
+    return { status: 'exists', project: projectRes.project };
+  }
+
+  if (projectRes.error.code === 'PERMISSION_DENIED') {
+    return { status: 'permission_denied', error: projectRes.error };
+  }
+
+  if (projectRes.error.code !== 'PROJECT_NOT_FOUND') {
+    return { status: 'unavailable', error: projectRes.error };
+  }
+
+  // Jira Cloud returns 404 for both deleted/trashed projects and hidden/restricted
+  // projects, so confirm via /project/search (live/archived/deleted) before invalidating.
+  const searchRes = await jira.checkProjectKeyAvailability(association.projectKey);
+  if ('error' in searchRes) {
+    if (searchRes.error.code === 'PERMISSION_DENIED') {
+      return { status: 'permission_denied', error: searchRes.error };
+    }
+    return { status: 'unavailable', error: searchRes.error };
+  }
+
+  if (searchRes.result.existingProjectStatus === 'deleted') {
+    return { status: 'trashed' };
+  }
+  if (searchRes.result.existingProjectStatus === 'archived') {
+    return { status: 'archived' };
+  }
+  if (searchRes.result.existingProjectStatus === 'live') {
+    // Exists in search, so direct lookup 404 is permission/visibility related.
+    return { status: 'permission_denied', error: projectRes.error };
+  }
+
+  // If the project was renamed to a new key, check lookup by numeric projectId.
+  if (
+    association.projectId &&
+    association.projectId.toUpperCase() !== association.projectKey.toUpperCase()
+  ) {
+    const byIdRes = await jira.getProject(association.projectId, siteUrl);
+    if (!('error' in byIdRes)) {
+      if (byIdRes.project.deleted === true) {
+        return { status: 'trashed' };
+      }
+      if (byIdRes.project.archived === true) {
+        return { status: 'archived', project: byIdRes.project };
+      }
+      return { status: 'exists', project: byIdRes.project };
+    }
+    if (byIdRes.error.code === 'PERMISSION_DENIED') {
+      return { status: 'permission_denied', error: byIdRes.error };
+    }
+    if (byIdRes.error.code !== 'PROJECT_NOT_FOUND') {
+      return { status: 'unavailable', error: byIdRes.error };
+    }
+  }
+
+  return { status: 'deleted' };
+}
+
 export function createJiraProjectService(
   deps: JiraProjectServiceDependencies = {},
 ): JiraProjectService {
   const jira = deps.jira ?? jiraService;
   const projectRepo = deps.projectRepository ?? jiraProjectRepository;
+  const creationRepo = deps.creationRepository ?? jiraProjectCreationRepository;
 
-  async function loadProjectMetadataBundle(
+  const loadProjectMetadataBundle = (
     projectIdOrKey: string,
     siteUrl?: string,
-  ): Promise<
-    | { ok: true; metadata: JiraProjectMetadataBundle }
-    | { ok: false; error: JiraError }
-  > {
-    const projectRes = await jira.getProject(projectIdOrKey, siteUrl);
-    if ('error' in projectRes) {
-      return { ok: false, error: projectRes.error };
-    }
+  ) => loadProjectMetadataBundleWithClient(jira, projectIdOrKey, siteUrl);
 
-    const [issueTypesRes, permissionsRes, prioritiesRes, linkTypesRes] =
-      await Promise.all([
-        jira.getProjectIssueTypes(projectRes.project.key),
-        jira.getProjectPermissions(projectRes.project.key),
-        jira.getPriorities(),
-        jira.getIssueLinkTypes(),
-      ]);
-
-    const issueTypes = !('error' in issueTypesRes)
-      ? issueTypesRes.issueTypes
-      : projectRes.fallbackIssueTypes;
-
-    if ('error' in issueTypesRes && issueTypes.length === 0) {
-      return {
-        ok: false,
-        error: issueTypesRes.error,
-      };
-    }
-
-    const permissions: JiraProjectPermissions = !('error' in permissionsRes)
-      ? permissionsRes.permissions
-      : {
-          browseProjects: true,
-          createIssues: false,
-          editIssues: false,
-          linkIssues: false,
-          checkedAt: new Date().toISOString(),
-        };
-
-    const suggestedMappings = buildSuggestedIssueTypeMappings(issueTypes);
-
-    // Fetch create-field metadata for unique mapped issue types (up to 4 calls)
-    const uniqueMappedTypes = new Map<string, JiraIssueTypeInfo>();
-    for (const mapping of Object.values(suggestedMappings)) {
-      if (mapping.issueTypeId) {
-        const meta = issueTypes.find((t) => t.id === mapping.issueTypeId);
-        if (meta) {
-          uniqueMappedTypes.set(meta.id, meta);
-        }
+  async function clearMatchingCreationRecord(
+    pageId: string,
+    association: StoredJiraProjectAssociation,
+  ): Promise<void> {
+    try {
+      const creationRecord = await creationRepo.getByPageId(pageId);
+      if (!creationRecord?.createdProject) {
+        return;
       }
-    }
-
-    const fieldResults = await Promise.all(
-      Array.from(uniqueMappedTypes.values()).map((it) =>
-        jira.getIssueTypeFields(projectRes.project.key, it.id, it),
-      ),
-    );
-    const issueTypeFields: JiraIssueTypeFieldSummary[] = fieldResults
-      .filter((res): res is { ok: true; fieldSummary: JiraIssueTypeFieldSummary } => res.ok)
-      .map((res) => res.fieldSummary);
-
-    const warnings = buildMetadataWarnings({
-      permissions,
-      mappings: suggestedMappings,
-      issueTypeFields,
-    });
-    if ('error' in permissionsRes) {
-      warnings.unshift(
-        `Unable to verify full Jira permissions: ${permissionsRes.error.message}`,
+      const matchesId =
+        creationRecord.createdProject.id === association.projectId;
+      const matchesKey =
+        creationRecord.createdProject.key.toUpperCase() ===
+        association.projectKey.toUpperCase();
+      if (!matchesId && !matchesKey) {
+        return;
+      }
+      // Clear only the stale active creation state so the user can create a
+      // replacement project; preserve history for auditability.
+      await creationRepo.save({
+        ...creationRecord,
+        lifecycleStatus: 'not_started',
+        reviewStatus: 'not_reviewed',
+        editedConfig: null,
+        validationSnapshot: null,
+        creationAttempt: null,
+        createdProject: null,
+        componentResults: [],
+        appliedLabels: [],
+        manualPendingItems: [],
+        lastError: null,
+        updatedAt: new Date().toISOString(),
+      });
+    } catch (error) {
+      console.warn(
+        '[JiraProjectService] Could not reset stale creation record after project deletion',
+        { errorName: error instanceof Error ? error.name : 'UnknownError' },
       );
     }
-
-    return {
-      ok: true,
-      metadata: {
-        project: projectRes.project,
-        issueTypes,
-        suggestedMappings,
-        issueTypeFields,
-        priorities: prioritiesRes.ok ? prioritiesRes.priorities : [],
-        issueLinkTypes: linkTypesRes.ok ? linkTypesRes.linkTypes : [],
-        permissions,
-        warnings: Array.from(new Set(warnings)),
-        retrievedAt: new Date().toISOString(),
-      },
-    };
   }
 
   return {
@@ -510,6 +650,115 @@ export function createJiraProjectService(
           association: null,
           permissions: null,
           warnings: [],
+          checkedAt,
+          context,
+        };
+      }
+
+      const existence = await verifyConnectedProjectExistence(
+        jira,
+        association,
+        siteResult.site.siteUrl,
+      );
+
+      if (existence.status === 'deleted' || existence.status === 'trashed') {
+        try {
+          await projectRepo.deleteByPageId(page.id);
+        } catch (error) {
+          return {
+            ok: false,
+            association,
+            context,
+            error:
+              error instanceof JiraProjectStorageError
+                ? error.toJiraError()
+                : {
+                    code: 'STORAGE_ERROR',
+                    message:
+                      'Detected deleted Jira project, but failed to clear the stale project association.',
+                    retryable: true,
+                  },
+          };
+        }
+
+        await clearMatchingCreationRecord(page.id, association);
+
+        const invalidatedAssociation: InvalidatedJiraProjectAssociation = {
+          projectId: association.projectId,
+          projectKey: association.projectKey,
+          projectName: association.projectName,
+          reason: existence.status,
+          detectedAt: checkedAt,
+          message: STALE_JIRA_PROJECT_MESSAGE,
+        };
+
+        return {
+          ok: true,
+          readiness: 'not_configured',
+          site: siteResult.site,
+          accessibleSites: siteResult.accessibleSites,
+          association: null,
+          permissions: null,
+          warnings: [STALE_JIRA_PROJECT_MESSAGE],
+          invalidatedAssociation,
+          checkedAt,
+          context,
+        };
+      }
+
+      if (existence.status === 'permission_denied') {
+        return {
+          ok: true,
+          readiness: 'permission_limited',
+          site: siteResult.site,
+          accessibleSites: siteResult.accessibleSites,
+          association,
+          permissions: association.permissionsSnapshot,
+          warnings: Array.from(
+            new Set([
+              `Unable to access Jira project "${association.projectKey}" due to insufficient permissions. The connection has been preserved.`,
+              ...association.warnings,
+            ]),
+          ),
+          checkedAt,
+          context,
+        };
+      }
+
+      if (existence.status === 'unavailable') {
+        return {
+          ok: true,
+          readiness: 'unavailable',
+          site: siteResult.site,
+          accessibleSites: siteResult.accessibleSites,
+          association,
+          permissions: association.permissionsSnapshot,
+          warnings: Array.from(
+            new Set([
+              existence.error.message,
+              ...(existence.error.guidance ? [existence.error.guidance] : []),
+              ...association.warnings,
+            ]),
+          ),
+          checkedAt,
+          context,
+        };
+      }
+
+      if (existence.status === 'archived') {
+        return {
+          ok: true,
+          readiness: 'permission_limited',
+          site: siteResult.site,
+          accessibleSites: siteResult.accessibleSites,
+          association,
+          permissions: association.permissionsSnapshot,
+          warnings: Array.from(
+            new Set([
+              `Jira project "${association.projectKey}" is currently archived. Restore it in Jira or connect another project.`,
+              ...association.warnings,
+            ]),
+          ),
           checkedAt,
           context,
         };

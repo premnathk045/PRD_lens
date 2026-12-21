@@ -16,7 +16,7 @@ import {
   WELCOME_ONBOARDING_STORAGE_KEY,
 } from '../src/frontend/routing/workspaceRouting';
 
-test('WelcomePage renders hero, 5 workflow stages, 6 benefits, getting started, and ADS-tokenized unDraw illustrations', () => {
+test('WelcomePage renders hero, 7 workflow stages, 9 benefits, getting started, and ADS-tokenized unDraw illustrations', () => {
   const html = renderToStaticMarkup(
     React.createElement(WelcomePage, {
       onOpenWorkspace: () => {},
@@ -39,7 +39,7 @@ test('WelcomePage renders hero, 5 workflow stages, 6 benefits, getting started, 
     ),
   );
 
-  // How it works (5 stages)
+  // How it works (7 stages)
   assert.ok(html.includes('Analyze your PRD'));
   assert.ok(html.includes('Find gaps and risks'));
   assert.ok(html.includes('Generate team specifications'));
@@ -48,8 +48,11 @@ test('WelcomePage renders hero, 5 workflow stages, 6 benefits, getting started, 
   assert.ok(html.includes('QA Lens'));
   assert.ok(html.includes('Review and publish'));
   assert.ok(html.includes('Plan and track Jira execution'));
+  assert.ok(html.includes('Visualize end-to-end traceability'));
+  assert.ok(html.includes('PRD Execution Map'));
+  assert.ok(html.includes('Coordinate with the PRD Lenses Coordinator'));
 
-  // Why PRD Lenses? (6 benefits)
+  // Why PRD Lenses? (9 benefits)
   assert.ok(html.includes('Better requirement clarity before development'));
   assert.ok(html.includes('Visibility into gaps, risks and dependencies'));
   assert.ok(
@@ -58,6 +61,9 @@ test('WelcomePage renders hero, 5 workflow stages, 6 benefits, getting started, 
   assert.ok(html.includes('Traceability from requirements to execution'));
   assert.ok(html.includes('Human-reviewed AI-generated outputs'));
   assert.ok(html.includes('Connected Confluence and Jira workflows'));
+  assert.ok(html.includes('Visual end-to-end execution mapping'));
+  assert.ok(html.includes('Conversational readiness and coverage guidance'));
+  assert.ok(html.includes('Change-impact awareness across the delivery chain'));
 
   // Getting started & Help Centre access
   assert.ok(html.includes('Getting started'));
@@ -69,62 +75,119 @@ test('WelcomePage renders hero, 5 workflow stages, 6 benefits, getting started, 
   assert.ok(html.includes('var(--ads-illus-stroke)'));
 });
 
-test('HelpCentrePage renders all four sections, 5 workflow steps, AI classification guidance, and 7 troubleshooting FAQs', () => {
-  const html = renderToStaticMarkup(
-    React.createElement(HelpCentrePage, {
-      hasActivePrd: true,
-      onOpenWorkspace: () => {},
-      onOpenWelcome: () => {},
-    }),
-  );
+test('HelpCentrePage renders tabbed navigation and all 7 self-service guide sections grounded in real features', () => {
+  const renderTab = (
+    tab:
+      | 'getting-started'
+      | 'workflow'
+      | 'team-lenses'
+      | 'publishing'
+      | 'jira'
+      | 'ai-assistance'
+      | 'troubleshooting',
+  ) =>
+    renderToStaticMarkup(
+      React.createElement(HelpCentrePage, {
+        hasActivePrd: true,
+        defaultTab: tab,
+        canOpenRovoCoordinator: true,
+        onOpenWorkspace: () => {},
+        onOpenWelcome: () => {},
+        onNavigateToSection: () => {},
+        onOpenRovoCoordinator: () => {},
+        onOpenAiAgent: () => {},
+      }),
+    );
 
-  // Section A: Getting started
-  assert.ok(html.includes('Help Centre'));
-  assert.ok(html.includes('What is PRD Lenses?'));
-  assert.ok(html.includes('How to open a PRD'));
-  assert.ok(html.includes('How the workflow operates'));
-  assert.ok(html.includes('What to expect when starting an analysis'));
+  // Getting started tab + tablist labels
+  const startHtml = renderTab('getting-started');
+  assert.ok(startHtml.includes('Help Centre'));
+  assert.ok(startHtml.includes('role="tablist"'));
+  assert.ok(startHtml.includes('Getting started'));
+  assert.ok(startHtml.includes('Workflow'));
+  assert.ok(startHtml.includes('Team Lenses'));
+  assert.ok(startHtml.includes('Publishing'));
+  assert.ok(startHtml.includes('Jira integration'));
+  assert.ok(startHtml.includes('AI assistance'));
+  assert.ok(startHtml.includes('Troubleshooting'));
+  assert.ok(startHtml.includes('How to open a PRD'));
+  assert.ok(startHtml.includes('Where to find features in the sidebar'));
+  assert.ok(startHtml.includes('PRD Execution Map'));
+  assert.ok(startHtml.includes('Back to workspace'));
+  assert.ok(startHtml.includes('<svg'));
 
-  // Section B: Understanding the workflow (5 stages in order)
-  assert.ok(html.includes('PRD context and requirement extraction'));
-  assert.ok(
-    html.includes(
-      'Requirements Intelligence — findings, severity, evidence and recommendations',
-    ),
-  );
-  assert.ok(
-    html.includes(
-      'Engineering Lens — generated specifications and requirement classifications',
-    ),
-  );
-  assert.ok(html.includes('Review and approval'));
-  assert.ok(html.includes('Confluence publishing'));
+  // Workflow tab
+  const workflowHtml = renderTab('workflow');
+  assert.ok(workflowHtml.includes('Extract structured requirements'));
+  assert.ok(workflowHtml.includes('Spot gaps, conflicts, and risks'));
+  assert.ok(workflowHtml.includes('PRD Execution Map — trace everything visually'));
+  assert.ok(workflowHtml.includes('140,000'));
+  assert.ok(workflowHtml.includes('200,000'));
 
-  // Section C: Understanding AI-generated results
-  assert.ok(html.includes('Confirmed Requirement'));
-  assert.ok(html.includes('Derived Requirement'));
-  assert.ok(html.includes('Recommended Approach'));
-  assert.ok(html.includes('Assumption'));
-  assert.ok(html.includes('Unresolved Question'));
+  // Team Lenses tab — verifies all 3 lenses are active (not "planned future")
+  const lensesHtml = renderTab('team-lenses');
+  assert.ok(lensesHtml.includes('Engineering Lens'));
+  assert.ok(lensesHtml.includes('Design Lens'));
+  assert.ok(lensesHtml.includes('QA Lens'));
+  assert.equal(lensesHtml.includes('planned future capabilities'), false);
+  assert.ok(lensesHtml.includes('Confirmed Requirement'));
+  assert.ok(lensesHtml.includes('Derived Requirement'));
+  assert.ok(lensesHtml.includes('Recommended Approach'));
+  assert.ok(lensesHtml.includes('Assumption'));
+  assert.ok(lensesHtml.includes('Unresolved Question'));
   assert.ok(
-    html.includes(
+    lensesHtml.includes(
       'must not automatically be treated as confirmed requirements',
     ),
   );
 
-  // Section D: Common questions & troubleshooting (all 7 questions)
-  assert.ok(html.includes('Why can&#x27;t I analyze this Confluence page?'));
-  assert.ok(html.includes('Why are some findings unresolved?'));
-  assert.ok(html.includes('What happens when the source PRD changes?'));
-  assert.ok(html.includes('What does a stale specification mean?'));
-  assert.ok(html.includes('Can I edit generated specifications?'));
-  assert.ok(html.includes('What happens when I publish a specification?'));
+  // Publishing tab
+  const pubHtml = renderTab('publishing');
   assert.ok(
-    html.includes('Can I update an already published specification?'),
+    pubHtml.includes('[PRD Lenses] Engineering Specification — &lt;PRD Title&gt;'),
   );
+  assert.ok(
+    pubHtml.includes('[PRD Lenses] Design Specification — &lt;PRD Title&gt;'),
+  );
+  assert.ok(
+    pubHtml.includes('[PRD Lenses] QA Specification — &lt;PRD Title&gt;'),
+  );
+  assert.ok(pubHtml.includes('Update available'));
 
-  // Navigation back to workspace
-  assert.ok(html.includes('Back to workspace'));
+  // Jira integration tab
+  const jiraHtml = renderTab('jira');
+  assert.ok(jiraHtml.includes('Plan, approve, and track Jira execution'));
+  assert.ok(jiraHtml.includes('Mapped to Jira'));
+  assert.ok(jiraHtml.includes('Partially mapped'));
+  assert.ok(jiraHtml.includes('Not mapped'));
+  assert.ok(jiraHtml.includes('Needs review'));
+  assert.ok(jiraHtml.includes('Manual change-impact sync'));
+  assert.ok(jiraHtml.includes('never sync automatically'));
+
+  // AI assistance tab
+  const aiHtml = renderTab('ai-assistance');
+  assert.ok(aiHtml.includes('PRD Lenses Coordinator'));
+  assert.ok(aiHtml.includes('Ask Coordinator'));
+  assert.ok(aiHtml.includes('Open AI Agent'));
+  assert.ok(aiHtml.includes('Is this PRD ready for engineering?'));
+  assert.ok(aiHtml.includes('never creates Jira issues'));
+
+  // Troubleshooting tab with category filter pills & FAQs
+  const faqHtml = renderTab('troubleshooting');
+  assert.ok(faqHtml.includes('ads-tab-pills'));
+  assert.ok(faqHtml.includes('Why can&#x27;t I analyze this Confluence page?'));
+  assert.ok(faqHtml.includes('Why are some findings unresolved?'));
+  assert.ok(faqHtml.includes('What happens when the source PRD changes?'));
+  assert.ok(faqHtml.includes('What does a stale specification mean?'));
+  assert.ok(faqHtml.includes('Can I edit generated specifications?'));
+  assert.ok(faqHtml.includes('What happens when I publish a specification?'));
+  assert.ok(
+    faqHtml.includes('Can I update an already published specification?'),
+  );
+  assert.ok(faqHtml.includes('Why is Jira delivery plan generation blocked?'));
+  assert.ok(
+    faqHtml.includes('Does PRD Lenses automatically edit my Jira issues?'),
+  );
 });
 
 test('PrdIllustration renders all 9 unDraw illustrations cleanly with ADS tokens and no duplicate IDs', () => {

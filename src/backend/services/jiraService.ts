@@ -5,14 +5,21 @@ import type {
   JiraErrorCode,
   JiraFieldAllowedValue,
   JiraFieldMetadata,
+  JiraGlobalPermissions,
   JiraIssueLinkTypeInfo,
   JiraIssueTypeFieldSummary,
   JiraIssueTypeInfo,
   JiraPriorityInfo,
+  JiraProjectAssigneeType,
+  JiraProjectCategoryInfo,
+  JiraProjectKeyCheckResult,
   JiraProjectPermissions,
   JiraProjectSummary,
+  JiraProjectTypeInfo,
   JiraSiteInfo,
+  JiraUserSummary,
 } from '../types/index';
+import { isValidJiraProjectKey } from '../../shared/jiraProjectTemplates';
 
 export interface JiraRequestResult {
   ok: boolean;
@@ -65,6 +72,32 @@ export interface JiraLiveIssueDetails {
   description?: unknown;
   labels?: string[];
   webUrl?: string;
+}
+
+export interface JiraComponentInfo {
+  id: string;
+  name: string;
+  description?: string;
+}
+
+export interface CreateJiraProjectPayload {
+  key: string;
+  name: string;
+  projectTypeKey: string;
+  projectTemplateKey: string;
+  description: string;
+  leadAccountId: string;
+  assigneeType: JiraProjectAssigneeType;
+  url?: string;
+  categoryId?: number;
+}
+
+export interface CreateJiraComponentPayload {
+  project: string;
+  name: string;
+  description?: string;
+  leadAccountId?: string;
+  assigneeType?: 'PROJECT_DEFAULT' | 'COMPONENT_LEAD' | 'PROJECT_LEAD' | 'UNASSIGNED';
 }
 
 export interface JiraService {
@@ -149,6 +182,53 @@ export interface JiraService {
     siteUrl?: string;
   }): Promise<
     | { ok: true; issues: JiraLiveIssueDetails[] }
+    | { ok: false; error: JiraError }
+  >;
+  getGlobalPermissions(): Promise<
+    | { ok: true; permissions: JiraGlobalPermissions }
+    | { ok: false; error: JiraError }
+  >;
+  getProjectTypes(): Promise<
+    | { ok: true; projectTypes: JiraProjectTypeInfo[] }
+    | { ok: false; error: JiraError }
+  >;
+  getProjectCategories(): Promise<
+    | { ok: true; categories: JiraProjectCategoryInfo[] }
+    | { ok: false; error: JiraError }
+  >;
+  checkProjectKeyAvailability(
+    rawKey: string,
+  ): Promise<
+    | { ok: true; result: JiraProjectKeyCheckResult }
+    | { ok: false; error: JiraError }
+  >;
+  getCurrentUser(): Promise<
+    | { ok: true; user: JiraUserSummary }
+    | { ok: false; error: JiraError }
+  >;
+  searchUsers(params: {
+    query: string;
+    maxResults?: number;
+  }): Promise<
+    | { ok: true; users: JiraUserSummary[] }
+    | { ok: false; error: JiraError }
+  >;
+  createProject(
+    payload: CreateJiraProjectPayload,
+  ): Promise<
+    | { ok: true; id: string; key: string; self?: string }
+    | { ok: false; error: JiraError }
+  >;
+  getProjectComponents(
+    projectIdOrKey: string,
+  ): Promise<
+    | { ok: true; components: JiraComponentInfo[] }
+    | { ok: false; error: JiraError }
+  >;
+  createComponent(
+    payload: CreateJiraComponentPayload,
+  ): Promise<
+    | { ok: true; component: JiraComponentInfo }
     | { ok: false; error: JiraError }
   >;
 }
@@ -282,7 +362,7 @@ export async function mapJiraHttpFailure(
       retryable: false,
       message: `Jira rejected the request during ${operationLabel} because required Forge Jira scopes are not yet granted.`,
       guidance:
-        'Deploy the updated manifest and upgrade your site installation so read:jira-work and write:jira-work permissions are approved.',
+        'Deploy the updated manifest and upgrade your Confluence and Jira site installations so read:jira-work, write:jira-work, read:jira-user, manage:jira-project, and manage:jira-configuration permissions are approved.',
     };
   }
 
@@ -357,6 +437,22 @@ function parseIssueType(raw: unknown): JiraIssueTypeInfo | null {
   };
 }
 
+export function buildJiraProjectWebUrl(
+  siteUrl: string | undefined,
+  projectKey: string,
+  projectTypeKey: string,
+): string | undefined {
+  const base = sanitizeHttpsUrl(siteUrl);
+  if (!base) {
+    return undefined;
+  }
+  const section =
+    projectTypeKey === 'software'
+      ? '/jira/software/projects/'
+      : '/jira/core/projects/';
+  return `${base}${section}${encodeURIComponent(projectKey)}/summary`;
+}
+
 function parseProjectSummary(
   raw: unknown,
   siteUrl?: string,
@@ -378,13 +474,7 @@ function parseProjectSummary(
     asNonEmptyString(avatarUrls?.['48x48']) ??
       asNonEmptyString(avatarUrls?.['24x24']),
   );
-  const base = sanitizeHttpsUrl(siteUrl);
-  const webUrl = base
-    ? `${base}/jira/core/projects/${encodeURIComponent(key)}/summary`.replace(
-        '/jira/core/projects/',
-        projectTypeKey === 'software' ? '/jira/software/projects/' : '/jira/core/projects/',
-      )
-    : undefined;
+  const webUrl = buildJiraProjectWebUrl(siteUrl, key, projectTypeKey);
 
   return {
     id,
@@ -394,6 +484,8 @@ function parseProjectSummary(
     ...(style ? { style } : {}),
     ...(typeof raw.simplified === 'boolean' ? { simplified: raw.simplified } : {}),
     ...(typeof raw.isPrivate === 'boolean' ? { isPrivate: raw.isPrivate } : {}),
+    ...(typeof raw.deleted === 'boolean' ? { deleted: raw.deleted } : {}),
+    ...(typeof raw.archived === 'boolean' ? { archived: raw.archived } : {}),
     ...(avatarUrl ? { avatarUrl } : {}),
     ...(webUrl ? { webUrl } : {}),
   };
@@ -1469,6 +1561,755 @@ export function createJiraService(
 
       return { ok: true, issues };
     },
+
+    async getGlobalPermissions() {
+      let response: JiraRequestResult;
+      try {
+        response = await apiClient.requestAsUser(
+          route`/rest/api/3/mypermissions?permissions=ADMINISTER,CREATE_PROJECT,USER_PICKER`,
+        );
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'NETWORK_ERROR',
+            retryable: true,
+            message: 'Network error while checking Jira global permissions.',
+          },
+        };
+      }
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: await mapJiraHttpFailure(response, 'global permission check'),
+        };
+      }
+
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: true,
+            message: 'Unreadable JSON response from Jira mypermissions.',
+          },
+        };
+      }
+
+      const permsMap =
+        isRecord(payload) && isRecord(payload.permissions)
+          ? payload.permissions
+          : null;
+      if (!permsMap) {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: true,
+            message: 'Unexpected Jira mypermissions response format.',
+          },
+        };
+      }
+
+      const hasPerm = (key: string): boolean => {
+        const entry = permsMap[key];
+        return isRecord(entry) && entry.havePermission === true;
+      };
+
+      return {
+        ok: true,
+        permissions: {
+          administer: hasPerm('ADMINISTER'),
+          createProject: hasPerm('CREATE_PROJECT'),
+          userPicker: hasPerm('USER_PICKER'),
+          checkedAt: new Date().toISOString(),
+        },
+      };
+    },
+
+    async getProjectTypes() {
+      let response: JiraRequestResult;
+      try {
+        response = await apiClient.requestAsUser(
+          route`/rest/api/3/project/type`,
+        );
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'NETWORK_ERROR',
+            retryable: true,
+            message: 'Network error while fetching supported Jira project types.',
+          },
+        };
+      }
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: await mapJiraHttpFailure(response, 'project type discovery'),
+        };
+      }
+
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: true,
+            message: 'Unreadable JSON response from Jira project types endpoint.',
+          },
+        };
+      }
+
+      if (!Array.isArray(payload)) {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: true,
+            message: 'Unexpected Jira project types response structure.',
+          },
+        };
+      }
+
+      const projectTypes: JiraProjectTypeInfo[] = [];
+      for (const raw of payload) {
+        if (!isRecord(raw)) continue;
+        const key = asNonEmptyString(raw.key);
+        if (!key) continue;
+        const formattedKey = asNonEmptyString(raw.formattedKey);
+        const descriptionI18nKey = asNonEmptyString(raw.descriptionI18nKey);
+        const icon = asNonEmptyString(raw.icon);
+        const color = asNonEmptyString(raw.color);
+        projectTypes.push({
+          key,
+          ...(formattedKey ? { formattedKey } : {}),
+          ...(descriptionI18nKey ? { descriptionI18nKey } : {}),
+          ...(icon ? { icon } : {}),
+          ...(color ? { color } : {}),
+        });
+      }
+
+      return { ok: true, projectTypes };
+    },
+
+    async getProjectCategories() {
+      let response: JiraRequestResult;
+      try {
+        response = await apiClient.requestAsUser(
+          route`/rest/api/3/projectCategory`,
+        );
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'NETWORK_ERROR',
+            retryable: true,
+            message: 'Network error while fetching Jira project categories.',
+          },
+        };
+      }
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: await mapJiraHttpFailure(response, 'project category discovery'),
+        };
+      }
+
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: true,
+            message: 'Unreadable JSON response from Jira projectCategory endpoint.',
+          },
+        };
+      }
+
+      if (!Array.isArray(payload)) {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: true,
+            message: 'Unexpected Jira projectCategory response structure.',
+          },
+        };
+      }
+
+      const categories: JiraProjectCategoryInfo[] = [];
+      for (const raw of payload) {
+        if (!isRecord(raw)) continue;
+        const id = asStringId(raw.id);
+        const name = asNonEmptyString(raw.name);
+        if (!id || !name) continue;
+        const description = asNonEmptyString(raw.description);
+        categories.push({
+          id,
+          name,
+          ...(description ? { description } : {}),
+        });
+      }
+
+      return { ok: true, categories };
+    },
+
+    async checkProjectKeyAvailability(rawKey: string) {
+      const key = rawKey.trim().toUpperCase();
+      const checkedAt = new Date().toISOString();
+      if (!isValidJiraProjectKey(key)) {
+        return {
+          ok: true,
+          result: {
+            key,
+            syntaxValid: false,
+            available: false,
+            reason:
+              'Project key must be 2–10 uppercase letters or numbers and start with a letter (e.g., PRD, PAYGW2).',
+            checkedAt,
+          },
+        };
+      }
+
+      // NOTE: /rest/api/3/projectvalidate/key rejects Forge and OAuth 2.0 apps (HTTP 401).
+      // Use /rest/api/3/project/search across live, archived, and deleted statuses instead.
+      let response: JiraRequestResult;
+      try {
+        response = await apiClient.requestAsUser(
+          route`/rest/api/3/project/search?keys=${key}&status=live&status=archived&status=deleted&maxResults=10`,
+        );
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'NETWORK_ERROR',
+            retryable: true,
+            message: `Network error while checking availability of project key "${key}".`,
+          },
+        };
+      }
+
+      if (!response.ok) {
+        // Some Jira setups restrict status=archived/deleted for non-admins; retry live only.
+        if (response.status === 400 || response.status === 403) {
+          try {
+            response = await apiClient.requestAsUser(
+              route`/rest/api/3/project/search?keys=${key}&maxResults=10`,
+            );
+          } catch {
+            return {
+              ok: false,
+              error: {
+                code: 'NETWORK_ERROR',
+                retryable: true,
+                message: `Network error while checking availability of project key "${key}".`,
+              },
+            };
+          }
+          if (!response.ok) {
+            return {
+              ok: false,
+              error: await mapJiraHttpFailure(
+                response,
+                `project key "${key}" availability check`,
+              ),
+            };
+          }
+        } else {
+          return {
+            ok: false,
+            error: await mapJiraHttpFailure(
+              response,
+              `project key "${key}" availability check`,
+            ),
+          };
+        }
+      }
+
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: true,
+            message: 'Unreadable JSON response from Jira project search.',
+          },
+        };
+      }
+
+      const values =
+        isRecord(payload) && Array.isArray(payload.values)
+          ? payload.values
+          : [];
+      const collision = values.find(
+        (v) =>
+          isRecord(v) &&
+          asNonEmptyString(v.key)?.toUpperCase() === key,
+      ) as Record<string, unknown> | undefined;
+
+      if (collision) {
+        const existingName = asNonEmptyString(collision.name);
+        const existingStatus = collision.deleted === true
+          ? 'deleted'
+          : collision.archived === true
+            ? 'archived'
+            : 'live';
+        return {
+          ok: true,
+          result: {
+            key,
+            syntaxValid: true,
+            available: false,
+            reason: `Key "${key}" is already used by ${existingStatus} project${existingName ? ` "${existingName}"` : ''}.`,
+            ...(existingName ? { existingProjectName: existingName } : {}),
+            existingProjectStatus: existingStatus,
+            checkedAt,
+          },
+        };
+      }
+
+      return {
+        ok: true,
+        result: {
+          key,
+          syntaxValid: true,
+          available: true,
+          visibilityNote:
+            'Availability checked against projects visible to your account. Jira enforces final global uniqueness (including hidden, archived, or reserved keys) during creation.',
+          checkedAt,
+        },
+      };
+    },
+
+    async getCurrentUser() {
+      let response: JiraRequestResult;
+      try {
+        response = await apiClient.requestAsUser(route`/rest/api/3/myself`);
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'NETWORK_ERROR',
+            retryable: true,
+            message: 'Network error while fetching current Jira user profile.',
+          },
+        };
+      }
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: await mapJiraHttpFailure(response, 'current Jira user lookup'),
+        };
+      }
+
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: true,
+            message: 'Unreadable JSON response from Jira myself endpoint.',
+          },
+        };
+      }
+
+      const parsed = parseJiraUser(payload);
+      if (!parsed) {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: true,
+            message: 'Jira myself response lacked required accountId or displayName.',
+          },
+        };
+      }
+
+      return { ok: true, user: parsed };
+    },
+
+    async searchUsers(params: { query: string; maxResults?: number }) {
+      const query = params.query.trim();
+      const maxResults = Math.min(Math.max(1, Math.floor(params.maxResults ?? 20)), 50);
+
+      let response: JiraRequestResult;
+      try {
+        response = await apiClient.requestAsUser(
+          route`/rest/api/3/user/search?query=${query}&maxResults=${maxResults}`,
+        );
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'NETWORK_ERROR',
+            retryable: true,
+            message: 'Network error while searching eligible Jira project leads.',
+          },
+        };
+      }
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: await mapJiraHttpFailure(response, 'Jira user search'),
+        };
+      }
+
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: true,
+            message: 'Unreadable JSON response from Jira user search.',
+          },
+        };
+      }
+
+      if (!Array.isArray(payload)) {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: true,
+            message: 'Unexpected Jira user search response structure.',
+          },
+        };
+      }
+
+      const users = payload
+        .map(parseJiraUser)
+        .filter(
+          (u): u is JiraUserSummary =>
+            Boolean(u) &&
+            u!.active &&
+            (!u!.accountType || u!.accountType === 'atlassian'),
+        );
+
+      return { ok: true, users };
+    },
+
+    async createProject(payload: CreateJiraProjectPayload) {
+      const body: Record<string, unknown> = {
+        key: payload.key.trim().toUpperCase(),
+        name: payload.name.trim(),
+        projectTypeKey: payload.projectTypeKey.trim(),
+        projectTemplateKey: payload.projectTemplateKey.trim(),
+        description: payload.description.trim(),
+        leadAccountId: payload.leadAccountId.trim(),
+        assigneeType: payload.assigneeType,
+      };
+      if (payload.url) {
+        const safeUrl = sanitizeHttpsUrl(payload.url);
+        if (safeUrl) {
+          body.url = safeUrl;
+        }
+      }
+      if (typeof payload.categoryId === 'number' && Number.isFinite(payload.categoryId)) {
+        body.categoryId = payload.categoryId;
+      }
+
+      let response: JiraRequestResult;
+      try {
+        response = await apiClient.requestAsUser(route`/rest/api/3/project`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'NETWORK_ERROR',
+            retryable: true,
+            message:
+              'Network error while creating the Jira project. Jira may still have created it — verify before retrying.',
+          },
+        };
+      }
+
+      if (!response.ok) {
+        const mapped = await mapJiraHttpFailure(response, 'project creation');
+        if (response.status === 403 && mapped.code === 'PERMISSION_DENIED') {
+          return {
+            ok: false,
+            error: {
+              ...mapped,
+              code: 'ADMIN_PERMISSION_REQUIRED',
+              guidance:
+                'Creating a Jira project via REST API requires the "Administer Jira" global permission for your user account. Ask a Jira Administrator to grant permission or create the project manually in Jira with your configured settings.',
+            },
+          };
+        }
+        if (
+          response.status === 400 &&
+          mapped.message.toLowerCase().includes('key')
+        ) {
+          return {
+            ok: false,
+            error: {
+              ...mapped,
+              code: 'PROJECT_KEY_UNAVAILABLE',
+            },
+          };
+        }
+        return { ok: false, error: mapped };
+      }
+
+      let json: unknown;
+      try {
+        json = await response.json();
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: false,
+            message:
+              'Jira created the project but returned an unreadable JSON response. Verify the project exists before retrying.',
+          },
+        };
+      }
+
+      if (!isRecord(json)) {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: false,
+            message: 'Unexpected response structure from Jira project creation.',
+          },
+        };
+      }
+
+      const id = asStringId(json.id);
+      const key = asNonEmptyString(json.key);
+      if (!id || !key) {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: false,
+            message: 'Jira project creation response lacked id or key.',
+          },
+        };
+      }
+      const self = asNonEmptyString(json.self);
+      return { ok: true, id, key, ...(self ? { self } : {}) };
+    },
+
+    async getProjectComponents(projectIdOrKey: string) {
+      const target = projectIdOrKey.trim();
+      if (!isSafeJiraIdentifier(target)) {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_INPUT',
+            retryable: false,
+            message: 'Invalid Jira project key or ID.',
+          },
+        };
+      }
+
+      let response: JiraRequestResult;
+      try {
+        response = await apiClient.requestAsUser(
+          route`/rest/api/3/project/${target}/components`,
+        );
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'NETWORK_ERROR',
+            retryable: true,
+            message: `Network error while loading components for project ${target}.`,
+          },
+        };
+      }
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: await mapJiraHttpFailure(
+            response,
+            `component lookup for ${target}`,
+          ),
+        };
+      }
+
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: true,
+            message: 'Unreadable JSON response from Jira components endpoint.',
+          },
+        };
+      }
+
+      if (!Array.isArray(payload)) {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: true,
+            message: 'Unexpected Jira components response structure.',
+          },
+        };
+      }
+
+      const components: JiraComponentInfo[] = [];
+      for (const raw of payload) {
+        if (!isRecord(raw)) continue;
+        const id = asStringId(raw.id);
+        const name = asNonEmptyString(raw.name);
+        if (!id || !name) continue;
+        const description = asNonEmptyString(raw.description);
+        components.push({
+          id,
+          name,
+          ...(description ? { description } : {}),
+        });
+      }
+
+      return { ok: true, components };
+    },
+
+    async createComponent(payload: CreateJiraComponentPayload) {
+      const body: Record<string, unknown> = {
+        project: payload.project.trim(),
+        name: payload.name.trim(),
+        assigneeType: payload.assigneeType ?? 'PROJECT_DEFAULT',
+      };
+      if (payload.description?.trim()) {
+        body.description = payload.description.trim();
+      }
+      if (payload.leadAccountId?.trim()) {
+        body.leadAccountId = payload.leadAccountId.trim();
+      }
+
+      let response: JiraRequestResult;
+      try {
+        response = await apiClient.requestAsUser(route`/rest/api/3/component`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'NETWORK_ERROR',
+            retryable: true,
+            message: `Network error while creating Jira component "${payload.name}".`,
+          },
+        };
+      }
+
+      if (!response.ok) {
+        return {
+          ok: false,
+          error: await mapJiraHttpFailure(
+            response,
+            `component "${payload.name}" creation`,
+          ),
+        };
+      }
+
+      let json: unknown;
+      try {
+        json = await response.json();
+      } catch {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: false,
+            message: `Component "${payload.name}" may have been created, but response was unreadable.`,
+          },
+        };
+      }
+
+      if (!isRecord(json)) {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: false,
+            message: 'Unexpected response format after Jira component creation.',
+          },
+        };
+      }
+
+      const id = asStringId(json.id);
+      const name = asNonEmptyString(json.name) ?? payload.name.trim();
+      if (!id) {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: false,
+            message: 'Jira component creation response lacked component id.',
+          },
+        };
+      }
+      const description = asNonEmptyString(json.description);
+      return {
+        ok: true,
+        component: {
+          id,
+          name,
+          ...(description ? { description } : {}),
+        },
+      };
+    },
+  };
+}
+
+function parseJiraUser(raw: unknown): JiraUserSummary | null {
+  if (!isRecord(raw)) return null;
+  const accountId = asNonEmptyString(raw.accountId);
+  const displayName = asNonEmptyString(raw.displayName);
+  if (!accountId || !displayName) return null;
+  const avatarUrls = isRecord(raw.avatarUrls) ? raw.avatarUrls : undefined;
+  const avatarUrl = sanitizeHttpsUrl(
+    asNonEmptyString(avatarUrls?.['48x48']) ??
+      asNonEmptyString(avatarUrls?.['24x24']),
+  );
+  const accountType = asNonEmptyString(raw.accountType);
+  return {
+    accountId,
+    displayName,
+    active: raw.active !== false,
+    ...(avatarUrl ? { avatarUrl } : {}),
+    ...(accountType ? { accountType } : {}),
   };
 }
 

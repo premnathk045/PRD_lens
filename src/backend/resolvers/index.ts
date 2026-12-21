@@ -146,7 +146,9 @@ import {
   resolveAnalyzeJiraChangeImpact,
   resolveApplyApprovedJiraUpdates,
   resolveBulkUpdateWorkItemReview,
+  resolveCheckJiraProjectKey,
   resolveCreateApprovedJiraIssues,
+  resolveCreateJiraProject,
   resolveDecideJiraImpactProposal,
   resolveDisconnectJiraProject,
   resolveDiscoverJiraProjects,
@@ -155,19 +157,27 @@ import {
   resolveGetDeliveryPlanVersion,
   resolveGetJiraChangeImpact,
   resolveGetJiraConnectionStatus,
+  resolveGetJiraProjectCreationOptions,
+  resolveGetJiraProjectCreationState,
   resolveGetJiraProjectMetadata,
   resolveGetJiraTraceability,
   resolveGetSavedDeliveryPlan,
   resolveRefreshJiraIssueStatuses,
+  resolveRetryJiraProjectSetup,
   resolveSaveJiraProjectAssociation,
+  resolveSaveJiraProjectDraft,
+  resolveSearchJiraProjectLeads,
   resolveUpdateDeliveryWorkItem,
+  resolveValidateJiraProjectCreation,
 } from './jiraResolvers';
 
 export {
   resolveAnalyzeJiraChangeImpact,
   resolveApplyApprovedJiraUpdates,
   resolveBulkUpdateWorkItemReview,
+  resolveCheckJiraProjectKey,
   resolveCreateApprovedJiraIssues,
+  resolveCreateJiraProject,
   resolveDecideJiraImpactProposal,
   resolveDisconnectJiraProject,
   resolveDiscoverJiraProjects,
@@ -176,12 +186,18 @@ export {
   resolveGetDeliveryPlanVersion,
   resolveGetJiraChangeImpact,
   resolveGetJiraConnectionStatus,
+  resolveGetJiraProjectCreationOptions,
+  resolveGetJiraProjectCreationState,
   resolveGetJiraProjectMetadata,
   resolveGetJiraTraceability,
   resolveGetSavedDeliveryPlan,
   resolveRefreshJiraIssueStatuses,
+  resolveRetryJiraProjectSetup,
   resolveSaveJiraProjectAssociation,
+  resolveSaveJiraProjectDraft,
+  resolveSearchJiraProjectLeads,
   resolveUpdateDeliveryWorkItem,
+  resolveValidateJiraProjectCreation,
   resolveDecideDesignRecommendation,
   resolveDecideQaRecommendation,
   resolveDesignSpecStatus,
@@ -2898,6 +2914,39 @@ export const handler = makeResolver<PrdLensesResolverDefs>({
   disconnectJiraProject: async (req) => {
     const context = req.context as ForgeResolverContext | undefined;
     return resolveDisconnectJiraProject(context, req.payload);
+  },
+  // Jira Project Creation from PRD (Deterministic Configuration)
+  getJiraProjectCreationState: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveGetJiraProjectCreationState(context, req.payload);
+  },
+  getJiraProjectCreationOptions: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveGetJiraProjectCreationOptions(context, req.payload);
+  },
+  searchJiraProjectLeads: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveSearchJiraProjectLeads(context, req.payload);
+  },
+  checkJiraProjectKey: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveCheckJiraProjectKey(context, req.payload);
+  },
+  saveJiraProjectDraft: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveSaveJiraProjectDraft(context, req.payload);
+  },
+  validateJiraProjectCreation: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveValidateJiraProjectCreation(context, req.payload);
+  },
+  createJiraProject: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveCreateJiraProject(context, req.payload);
+  },
+  retryJiraProjectSetup: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveRetryJiraProjectSetup(context, req.payload);
   },
   getSavedDeliveryPlan: async (req) => {
     const context = req.context as ForgeResolverContext | undefined;

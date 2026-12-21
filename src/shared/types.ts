@@ -526,6 +526,7 @@ export type WorkspaceBundleResult =
         deliveryPlan: GetSavedDeliveryPlanResult;
         traceability: GetJiraTraceabilityResult;
         changeImpact: GetJiraChangeImpactResult;
+        projectCreation: GetJiraProjectCreationStateResult;
       };
     }
   | {
@@ -675,6 +676,31 @@ export type PrdLensesResolverDefs = {
   disconnectJiraProject: (
     payload?: DisconnectJiraProjectRequest,
   ) => DisconnectJiraProjectResult;
+  // Jira Project Creation from PRD (Deterministic Configuration)
+  getJiraProjectCreationState: (
+    payload?: PrdTargetRequest,
+  ) => GetJiraProjectCreationStateResult;
+  getJiraProjectCreationOptions: (
+    payload?: PrdTargetRequest,
+  ) => GetJiraProjectCreationOptionsResult;
+  searchJiraProjectLeads: (
+    payload: SearchJiraProjectLeadsRequest,
+  ) => SearchJiraProjectLeadsResult;
+  checkJiraProjectKey: (
+    payload: CheckJiraProjectKeyRequest,
+  ) => CheckJiraProjectKeyResult;
+  saveJiraProjectDraft: (
+    payload: SaveJiraProjectDraftRequest,
+  ) => SaveJiraProjectDraftResult;
+  validateJiraProjectCreation: (
+    payload: ValidateJiraProjectCreationRequest,
+  ) => ValidateJiraProjectCreationResult;
+  createJiraProject: (
+    payload: CreateJiraProjectRequest,
+  ) => CreateJiraProjectResult;
+  retryJiraProjectSetup: (
+    payload?: PrdTargetRequest,
+  ) => RetryJiraProjectSetupResult;
   // Phase 8: Delivery Plan Generation (Stage 2)
   getSavedDeliveryPlan: (
     payload?: PrdTargetRequest,
@@ -2659,11 +2685,20 @@ export type JiraErrorCode =
   | 'MISSING_PAGE_CONTEXT'
   | 'INVALID_PAGE_ID'
   | 'PERMISSION_DENIED'
+  | 'ADMIN_PERMISSION_REQUIRED'
   | 'JIRA_NOT_INSTALLED'
   | 'MISSING_JIRA_SCOPES'
   | 'NO_JIRA_SITE'
   | 'NO_JIRA_PROJECTS'
   | 'PROJECT_NOT_FOUND'
+  | 'PROJECT_KEY_INVALID'
+  | 'PROJECT_KEY_UNAVAILABLE'
+  | 'UNSUPPORTED_PROJECT_TEMPLATE'
+  | 'CREATION_IN_PROGRESS'
+  | 'ASSOCIATION_EXISTS'
+  | 'BLUEPRINT_REQUIRED'
+  | 'BLUEPRINT_STALE'
+  | 'ALREADY_CREATED'
   | 'INVALID_PROJECT_CONFIG'
   | 'UNSUPPORTED_ISSUE_TYPE'
   | 'MISSING_REQUIRED_FIELD'
@@ -2700,6 +2735,8 @@ export interface JiraProjectSummary {
   style?: 'classic' | 'next-gen' | string;
   simplified?: boolean;
   isPrivate?: boolean;
+  deleted?: boolean;
+  archived?: boolean;
   avatarUrl?: string;
   webUrl?: string;
 }
@@ -2828,6 +2865,15 @@ export type JiraConnectionReadiness =
   | 'permission_limited'
   | 'unavailable';
 
+export interface InvalidatedJiraProjectAssociation {
+  projectId: string;
+  projectKey: string;
+  projectName: string;
+  reason: 'deleted' | 'trashed';
+  detectedAt: string;
+  message: string;
+}
+
 export type GetJiraConnectionStatusResult =
   | {
       ok: true;
@@ -2838,6 +2884,7 @@ export type GetJiraConnectionStatusResult =
       permissions: JiraProjectPermissions | null;
       warnings: string[];
       checkedAt: string;
+      invalidatedAssociation?: InvalidatedJiraProjectAssociation | null;
       context: ConfluencePageContext | null;
     }
   | {
@@ -2919,6 +2966,494 @@ export type DisconnectJiraProjectResult =
   | {
       ok: false;
       error: JiraError;
+      context: ConfluencePageContext | null;
+    };
+
+// ============================================================================
+// Jira Project Creation from PRD Types (Deterministic Configuration)
+// ============================================================================
+
+export type JiraProjectStyle = 'team-managed' | 'company-managed';
+
+export type JiraProjectAssigneeType = 'PROJECT_LEAD' | 'UNASSIGNED';
+
+export type JiraConfigProvenance =
+  | 'user_configured'
+  | 'default_config'
+  | 'confirmed_from_prd'
+  | 'ai_recommendation'
+  | 'manual_required';
+
+export type JiraBlueprintProvenance = JiraConfigProvenance;
+
+export type JiraProjectCreationLifecycleStatus =
+  | 'not_started'
+  | 'blueprint_generating'
+  | 'blueprint_ready'
+  | 'awaiting_review'
+  | 'ready_to_create'
+  | 'creating'
+  | 'created'
+  | 'partially_configured'
+  | 'failed';
+
+export type JiraBlueprintContextSourceStatus =
+  | 'included'
+  | 'missing'
+  | 'stale'
+  | 'unapproved';
+
+export interface JiraProjectUserRef {
+  accountId: string;
+  displayName: string;
+}
+
+export interface JiraProjectSourcePrdRef {
+  pageId: string;
+  title: string;
+  webUrl?: string;
+  spaceId?: string;
+  spaceKey?: string;
+  spaceName?: string;
+}
+
+export interface JiraGlobalPermissions {
+  administer: boolean;
+  createProject: boolean;
+  userPicker: boolean;
+  checkedAt: string;
+}
+
+export interface JiraProjectTypeInfo {
+  key: string;
+  formattedKey?: string;
+  descriptionI18nKey?: string;
+  icon?: string;
+  color?: string;
+}
+
+export interface JiraProjectCategoryInfo {
+  id: string;
+  name: string;
+  description?: string;
+}
+
+export interface JiraUserSummary {
+  accountId: string;
+  displayName: string;
+  avatarUrl?: string;
+  active: boolean;
+  accountType?: string;
+}
+
+export interface JiraProjectKeyCheckResult {
+  key: string;
+  syntaxValid: boolean;
+  available: boolean | null;
+  reason?: string;
+  existingProjectName?: string;
+  existingProjectStatus?: string;
+  visibilityNote?: string;
+  checkedAt: string;
+}
+
+export interface JiraBlueprintContextSummary {
+  prdTitle: string;
+  prdVersion: number;
+  extraction: {
+    status: JiraBlueprintContextSourceStatus;
+    requirementCount?: number;
+    pageVersion?: number;
+  };
+  intelligence: {
+    status: JiraBlueprintContextSourceStatus;
+    findingCount?: number;
+  };
+  engineeringSpec: {
+    status: JiraBlueprintContextSourceStatus;
+    approvedClarificationsCount: number;
+  };
+  designSpec: {
+    status: JiraBlueprintContextSourceStatus;
+    approvedClarificationsCount: number;
+  };
+  qaSpec: {
+    status: JiraBlueprintContextSourceStatus;
+    approvedClarificationsCount: number;
+  };
+}
+
+export interface JiraBlueprintGoal {
+  text: string;
+  referencedRequirementIds: string[];
+  provenance: JiraBlueprintProvenance;
+}
+
+export interface JiraProjectConfigComponent {
+  id: string;
+  name: string;
+  description: string;
+  rationale: string;
+  referencedRequirementIds: string[];
+  provenance: JiraConfigProvenance;
+  accepted: boolean;
+  manualOnlyReason?: string;
+}
+
+export interface JiraProjectConfigLabel {
+  id: string;
+  label: string;
+  rationale: string;
+  provenance: JiraConfigProvenance;
+  accepted: boolean;
+}
+
+export type JiraBlueprintComponentSuggestion = JiraProjectConfigComponent;
+export type JiraBlueprintLabelSuggestion = JiraProjectConfigLabel;
+
+export interface JiraBlueprintHierarchyItem {
+  level: JiraWorkItemKind;
+  description: string;
+  rationale: string;
+  provenance: JiraBlueprintProvenance;
+}
+
+export interface JiraBlueprintDecision {
+  field: string;
+  decision: string;
+  rationale: string;
+  referencedRequirementIds: string[];
+  provenance: JiraBlueprintProvenance;
+}
+
+export interface JiraBlueprintUnresolvedDecision {
+  id: string;
+  topic: string;
+  reason: string;
+  manualActionRequired: boolean;
+}
+
+export interface JiraBlueprintManualItem {
+  area: string;
+  recommendation: string;
+  reason: string;
+}
+
+export interface JiraProjectBlueprint {
+  schemaVersion: '1.0';
+  identity: {
+    suggestedName: string;
+    suggestedKey: string;
+    keyAdjustedFrom?: string;
+    description: string;
+    projectUrlSuggestion?: string;
+    slugNote: string;
+    suggestedCategoryId: string | null;
+    suggestedCategoryName: string | null;
+    projectGoals: JiraBlueprintGoal[];
+  };
+  configuration: {
+    recommendedProjectTypeKey: 'software' | 'business';
+    recommendedTemplateKey: string;
+    recommendedProjectStyle: JiraProjectStyle;
+    recommendedAssigneeType: JiraProjectAssigneeType;
+    leadRecommendationNote: string;
+    supportsClassicComponents: boolean;
+  };
+  organization: {
+    suggestedComponents: JiraBlueprintComponentSuggestion[];
+    issueOrganizationSummary: string;
+    recommendedHierarchy: JiraBlueprintHierarchyItem[];
+    suggestedLabels: JiraBlueprintLabelSuggestion[];
+  };
+  rationale: {
+    overallRationale: string;
+    configurationDecisions: JiraBlueprintDecision[];
+    assumptions: string[];
+    unresolvedDecisions: JiraBlueprintUnresolvedDecision[];
+    manualConfigurationItems: JiraBlueprintManualItem[];
+  };
+}
+
+export interface JiraProjectBlueprintMetadata {
+  blueprintVersion: number;
+  generatedAt: string;
+  sourcePageVersion: number;
+  extractionId?: string;
+  intelligenceAnalysisId?: string;
+  provider: AIProviderId;
+  model: string;
+  isMock: boolean;
+  usage?: ExtractionUsageMetadata;
+  contextSummary: JiraBlueprintContextSummary;
+}
+
+export interface LegacyJiraProjectBlueprintLike {
+  schemaVersion?: string;
+  identity?: {
+    suggestedName?: string;
+    suggestedKey?: string;
+    description?: string;
+    projectUrlSuggestion?: string;
+    suggestedCategoryId?: string | null;
+    suggestedCategoryName?: string | null;
+  };
+  configuration?: {
+    recommendedProjectTypeKey?: 'software' | 'business';
+    recommendedTemplateKey?: string;
+    recommendedProjectStyle?: JiraProjectStyle;
+    recommendedAssigneeType?: JiraProjectAssigneeType;
+  };
+  organization?: {
+    suggestedComponents?: Array<Partial<JiraProjectConfigComponent> & { name: string }>;
+    suggestedLabels?: Array<Partial<JiraProjectConfigLabel> & { label: string }>;
+  };
+}
+
+export interface JiraProjectEditedConfig {
+  projectName: string;
+  projectKey: string;
+  description: string;
+  projectUrl?: string;
+  projectTypeKey: 'software' | 'business';
+  projectTemplateKey: string;
+  projectStyle: JiraProjectStyle;
+  assigneeType: JiraProjectAssigneeType;
+  leadAccountId?: string;
+  leadDisplayName?: string;
+  categoryId: string | null;
+  categoryName: string | null;
+  components: JiraProjectConfigComponent[];
+  labels: JiraProjectConfigLabel[];
+  sourcePrdReference?: JiraProjectSourcePrdRef;
+  updatedAt: string;
+}
+
+export interface JiraProjectCreationFieldIssue {
+  field: string;
+  message: string;
+  severity: 'error' | 'warning';
+}
+
+export interface JiraProjectCreationValidationSnapshot {
+  isValid: boolean;
+  canCreate: boolean;
+  hasAdminPermission: boolean;
+  keyChecked: boolean;
+  keyAvailable: boolean | null;
+  templateSupported: boolean;
+  existingAssociationDetected: boolean;
+  fieldIssues: JiraProjectCreationFieldIssue[];
+  manualOnlyItems: string[];
+  validatedAt: string;
+  configFingerprint: string;
+}
+
+export interface JiraProjectComponentSetupResult {
+  name: string;
+  description?: string;
+  status: 'created' | 'already_existed' | 'failed' | 'manual_required';
+  componentId?: string;
+  error?: string;
+  reason?: string;
+}
+
+export interface JiraProjectCreationAttempt {
+  attemptId: string;
+  attemptedKey: string;
+  attemptedName: string;
+  startedAt: string;
+  retryRequiresVerification: boolean;
+}
+
+export interface JiraCreatedProjectInfo {
+  id: string;
+  key: string;
+  name: string;
+  webUrl?: string;
+  projectTypeKey: string;
+  projectStyle?: string;
+  createdAt: string;
+  verifiedAt?: string;
+}
+
+export interface JiraProjectBlueprintHistoryEntry {
+  blueprintVersion: number;
+  generatedAt: string;
+  sourcePageVersion: number;
+  suggestedKey: string;
+  suggestedName: string;
+  projectTypeKey: string;
+  projectTemplateKey: string;
+  provider: AIProviderId;
+  model: string;
+  isMock: boolean;
+}
+
+export interface StoredJiraProjectCreationRecord {
+  schemaVersion: '1.0';
+  pageId: string;
+  pageTitle: string;
+  spaceId: string;
+  lifecycleStatus: JiraProjectCreationLifecycleStatus;
+  reviewStatus:
+    | 'not_reviewed'
+    | 'in_review'
+    | 'ready_to_create'
+    | 'approved_and_created';
+  blueprintVersion: number;
+  blueprint: JiraProjectBlueprint | LegacyJiraProjectBlueprintLike | null;
+  blueprintMetadata: JiraProjectBlueprintMetadata | null;
+  editedConfig: JiraProjectEditedConfig | null;
+  validationSnapshot: JiraProjectCreationValidationSnapshot | null;
+  creationAttempt: JiraProjectCreationAttempt | null;
+  createdProject: JiraCreatedProjectInfo | null;
+  componentResults: JiraProjectComponentSetupResult[];
+  appliedLabels: string[];
+  manualPendingItems: string[];
+  lastError: JiraError | null;
+  history: JiraProjectBlueprintHistoryEntry[];
+  updatedAt: string;
+}
+
+export interface JiraProjectCreationOptions {
+  site: JiraSiteInfo;
+  globalPermissions: JiraGlobalPermissions;
+  projectTypes: JiraProjectTypeInfo[];
+  categories: JiraProjectCategoryInfo[];
+  existingProjectKeys?: string[];
+  currentUser: JiraUserSummary | null;
+  warnings: string[];
+  retrievedAt: string;
+}
+
+export type GetJiraProjectCreationStateResult =
+  | {
+      ok: true;
+      record: StoredJiraProjectCreationRecord | null;
+      initialConfig?: JiraProjectEditedConfig | null;
+      reusedLegacyBlueprint?: boolean;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: JiraError;
+      context: ConfluencePageContext | null;
+    };
+
+export type GetJiraProjectCreationOptionsResult =
+  | {
+      ok: true;
+      options: JiraProjectCreationOptions;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: JiraError;
+      context: ConfluencePageContext | null;
+    };
+
+export interface SearchJiraProjectLeadsRequest extends PrdTargetRequest {
+  query: string;
+}
+
+export type SearchJiraProjectLeadsResult =
+  | {
+      ok: true;
+      users: JiraUserSummary[];
+      restrictedToSelf: boolean;
+      note?: string;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: JiraError;
+      context: ConfluencePageContext | null;
+    };
+
+export interface CheckJiraProjectKeyRequest extends PrdTargetRequest {
+  key: string;
+}
+
+export type CheckJiraProjectKeyResult =
+  | {
+      ok: true;
+      result: JiraProjectKeyCheckResult;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: JiraError;
+      context: ConfluencePageContext | null;
+    };
+
+export interface SaveJiraProjectDraftRequest extends PrdTargetRequest {
+  config: JiraProjectEditedConfig;
+}
+
+export type SaveJiraProjectDraftResult =
+  | {
+      ok: true;
+      record: StoredJiraProjectCreationRecord;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: JiraError;
+      context: ConfluencePageContext | null;
+    };
+
+export interface ValidateJiraProjectCreationRequest extends PrdTargetRequest {
+  config?: JiraProjectEditedConfig;
+}
+
+export type ValidateJiraProjectCreationResult =
+  | {
+      ok: true;
+      record: StoredJiraProjectCreationRecord;
+      validation: JiraProjectCreationValidationSnapshot;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: JiraError;
+      context: ConfluencePageContext | null;
+    };
+
+export interface CreateJiraProjectRequest extends PrdTargetRequest {
+  config: JiraProjectEditedConfig;
+  confirmed: boolean;
+  replaceExistingAssociation?: boolean;
+}
+
+export type CreateJiraProjectResult =
+  | {
+      ok: true;
+      record: StoredJiraProjectCreationRecord;
+      association: StoredJiraProjectAssociation | null;
+      metadata: JiraProjectMetadataBundle | null;
+      recoveredExisting: boolean;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: JiraError;
+      record: StoredJiraProjectCreationRecord | null;
+      context: ConfluencePageContext | null;
+    };
+
+export type RetryJiraProjectSetupResult =
+  | {
+      ok: true;
+      record: StoredJiraProjectCreationRecord;
+      association: StoredJiraProjectAssociation | null;
+      metadata: JiraProjectMetadataBundle | null;
+      context: ConfluencePageContext | null;
+    }
+  | {
+      ok: false;
+      error: JiraError;
+      record: StoredJiraProjectCreationRecord | null;
       context: ConfluencePageContext | null;
     };
 

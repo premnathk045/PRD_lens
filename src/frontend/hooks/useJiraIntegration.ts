@@ -3,7 +3,9 @@ import {
   analyzeJiraChangeImpact,
   applyApprovedJiraUpdates,
   bulkUpdateWorkItemReview,
+  checkJiraProjectKey,
   createApprovedJiraIssues,
+  createJiraProject,
   decideJiraImpactProposal,
   disconnectJiraProject,
   discoverJiraProjects,
@@ -11,13 +13,19 @@ import {
   fetchDeliveryPlanVersion,
   fetchJiraChangeImpact,
   fetchJiraConnectionStatus,
+  fetchJiraProjectCreationOptions,
+  fetchJiraProjectCreationState,
   fetchJiraProjectMetadata,
   fetchJiraTraceability,
   fetchSavedDeliveryPlan,
   refreshJiraIssueStatuses,
+  retryJiraProjectSetup,
   saveJiraProjectAssociation,
+  saveJiraProjectDraft,
+  searchJiraProjectLeads,
   triggerGenerateDeliveryPlan,
   updateDeliveryWorkItem,
+  validateJiraProjectCreation,
 } from '../services/forgeBridgeService';
 import type {
   ApplyApprovedJiraUpdatesResult,
@@ -30,10 +38,15 @@ import type {
   DeliveryPlanSourceSpecMetadata,
   GetJiraChangeImpactResult,
   GetJiraConnectionStatusResult,
+  GetJiraProjectCreationStateResult,
   GetJiraTraceabilityResult,
   GetSavedDeliveryPlanResult,
+  InvalidatedJiraProjectAssociation,
   JiraConnectionReadiness,
   JiraError,
+  JiraProjectCreationOptions,
+  JiraProjectEditedConfig,
+  JiraProjectKeyCheckResult,
   JiraProjectMetadataBundle,
   JiraProjectPermissions,
   JiraProjectSummary,
@@ -41,9 +54,11 @@ import type {
   JiraSourceChangeDetail,
   JiraSyncRecord,
   JiraTraceabilitySnapshot,
+  JiraUserSummary,
   JiraWorkItemKind,
   StoredJiraChangeImpactSnapshot,
   StoredJiraProjectAssociation,
+  StoredJiraProjectCreationRecord,
   TeamLensId,
   UpdateDeliveryWorkItemRequest,
 } from '../types';
@@ -64,6 +79,7 @@ export interface UseJiraIntegrationPreloaded {
   deliveryPlan: GetSavedDeliveryPlanResult;
   traceability: GetJiraTraceabilityResult;
   changeImpact: GetJiraChangeImpactResult;
+  projectCreation?: GetJiraProjectCreationStateResult;
 }
 
 export interface UseJiraIntegrationOptions {
@@ -83,6 +99,8 @@ export interface UseJiraIntegrationResult {
   permissions: JiraProjectPermissions | null;
   warnings: string[];
   checkedAt: string | null;
+  invalidatedAssociation: InvalidatedJiraProjectAssociation | null;
+  dismissInvalidatedAssociation: () => void;
   projects: JiraProjectSummary[];
   selectedProjectMetadata: JiraProjectMetadataBundle | null;
   isLoadingStatus: boolean;
@@ -120,6 +138,36 @@ export interface UseJiraIntegrationResult {
   isDecidingProposal: boolean;
   isApplyingSync: boolean;
   lastSyncResult: Extract<ApplyApprovedJiraUpdatesResult, { ok: true }> | null;
+  // Jira Project Creation (Deterministic Configuration)
+  projectCreationRecord: StoredJiraProjectCreationRecord | null;
+  initialProjectConfig: JiraProjectEditedConfig | null;
+  reusedLegacyBlueprint: boolean;
+  creationOptions: JiraProjectCreationOptions | null;
+  leadSearchResults: JiraUserSummary[];
+  leadSearchRestrictedToSelf: boolean;
+  leadSearchNote: string | null;
+  keyCheckResult: JiraProjectKeyCheckResult | null;
+  isLoadingCreationOptions: boolean;
+  isSearchingLeads: boolean;
+  isCheckingKey: boolean;
+  isSavingProjectDraft: boolean;
+  isValidatingProjectCreation: boolean;
+  isCreatingJiraProject: boolean;
+  isRetryingProjectSetup: boolean;
+  creationError: JiraError | null;
+  recoveredExistingProject: boolean;
+  refreshProjectCreationState: () => Promise<void>;
+  loadProjectCreationOptions: () => Promise<void>;
+  searchProjectLeads: (query: string) => Promise<void>;
+  checkProjectKey: (key: string) => Promise<void>;
+  saveProjectDraft: (config: JiraProjectEditedConfig) => Promise<boolean>;
+  validateProjectCreation: (config: JiraProjectEditedConfig) => Promise<boolean>;
+  createNewJiraProject: (params: {
+    config: JiraProjectEditedConfig;
+    replaceExistingAssociation?: boolean;
+  }) => Promise<boolean>;
+  retryProjectSetup: () => Promise<boolean>;
+  dismissCreationError: () => void;
   refreshConnectionStatus: () => Promise<void>;
   searchProjects: (query?: string) => Promise<void>;
   inspectProject: (projectIdOrKey: string) => Promise<void>;
@@ -189,6 +237,8 @@ export function useJiraIntegration({
     useState<JiraProjectPermissions | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
+  const [invalidatedAssociation, setInvalidatedAssociation] =
+    useState<InvalidatedJiraProjectAssociation | null>(null);
   const [projects, setProjects] = useState<JiraProjectSummary[]>([]);
   const [selectedProjectMetadata, setSelectedProjectMetadata] =
     useState<JiraProjectMetadataBundle | null>(null);
@@ -241,10 +291,33 @@ export function useJiraIntegration({
     Extract<ApplyApprovedJiraUpdatesResult, { ok: true }> | null
   >(null);
 
+  // Jira Project Creation state (Deterministic Configuration)
+  const [projectCreationRecord, setProjectCreationRecord] =
+    useState<StoredJiraProjectCreationRecord | null>(null);
+  const [initialProjectConfig, setInitialProjectConfig] =
+    useState<JiraProjectEditedConfig | null>(null);
+  const [reusedLegacyBlueprint, setReusedLegacyBlueprint] = useState(false);
+  const [creationOptions, setCreationOptions] =
+    useState<JiraProjectCreationOptions | null>(null);
+  const [leadSearchResults, setLeadSearchResults] = useState<JiraUserSummary[]>([]);
+  const [leadSearchRestrictedToSelf, setLeadSearchRestrictedToSelf] = useState(false);
+  const [leadSearchNote, setLeadSearchNote] = useState<string | null>(null);
+  const [keyCheckResult, setKeyCheckResult] = useState<JiraProjectKeyCheckResult | null>(null);
+  const [isLoadingCreationOptions, setIsLoadingCreationOptions] = useState(false);
+  const [isSearchingLeads, setIsSearchingLeads] = useState(false);
+  const [isCheckingKey, setIsCheckingKey] = useState(false);
+  const [isSavingProjectDraft, setIsSavingProjectDraft] = useState(false);
+  const [isValidatingProjectCreation, setIsValidatingProjectCreation] = useState(false);
+  const [isCreatingJiraProject, setIsCreatingJiraProject] = useState(false);
+  const [isRetryingProjectSetup, setIsRetryingProjectSetup] = useState(false);
+  const [creationError, setCreationError] = useState<JiraError | null>(null);
+  const [recoveredExistingProject, setRecoveredExistingProject] = useState(false);
+
   const effectivePageId = isGlobalMode ? targetPageId : (page?.id ?? null);
   const activePageIdRef = useRef<string | null>(effectivePageId);
   activePageIdRef.current = effectivePageId;
   const planInFlightRef = useRef(false);
+  const createProjectInFlightRef = useRef(false);
 
   useEffect(() => {
     planInFlightRef.current = false;
@@ -255,6 +328,7 @@ export function useJiraIntegration({
     setPermissions(null);
     setWarnings([]);
     setCheckedAt(null);
+    setInvalidatedAssociation(null);
     setProjects([]);
     setSelectedProjectMetadata(null);
     setError(null);
@@ -283,6 +357,24 @@ export function useJiraIntegration({
     setIsDecidingProposal(false);
     setIsApplyingSync(false);
     setLastSyncResult(null);
+    createProjectInFlightRef.current = false;
+    setProjectCreationRecord(null);
+    setInitialProjectConfig(null);
+    setReusedLegacyBlueprint(false);
+    setCreationOptions(null);
+    setLeadSearchResults([]);
+    setLeadSearchRestrictedToSelf(false);
+    setLeadSearchNote(null);
+    setKeyCheckResult(null);
+    setIsLoadingCreationOptions(false);
+    setIsSearchingLeads(false);
+    setIsCheckingKey(false);
+    setIsSavingProjectDraft(false);
+    setIsValidatingProjectCreation(false);
+    setIsCreatingJiraProject(false);
+    setIsRetryingProjectSetup(false);
+    setCreationError(null);
+    setRecoveredExistingProject(false);
   }, [effectivePageId]);
 
   const refreshConnectionStatus = useCallback(async () => {
@@ -316,6 +408,16 @@ export function useJiraIntegration({
     setPermissions(res.permissions);
     setWarnings(res.warnings);
     setCheckedAt(res.checkedAt);
+
+    if (res.invalidatedAssociation) {
+      setInvalidatedAssociation(res.invalidatedAssociation);
+      setSelectedProjectMetadata(null);
+      setSourceReadiness((prev) =>
+        prev ? { ...prev, hasProjectAssociation: false } : prev,
+      );
+    } else if (res.association) {
+      setInvalidatedAssociation(null);
+    }
   }, [isGlobalMode]);
 
   const refreshDeliveryPlan = useCallback(async () => {
@@ -406,6 +508,12 @@ export function useJiraIntegration({
       setWarnings(connRes.warnings);
       setCheckedAt(connRes.checkedAt);
       setError(null);
+      if (connRes.invalidatedAssociation) {
+        setInvalidatedAssociation(connRes.invalidatedAssociation);
+        setSelectedProjectMetadata(null);
+      } else {
+        setInvalidatedAssociation(null);
+      }
     } else {
       setAssociation(connRes.association);
       if (connRes.error.code !== 'MISSING_PAGE_CONTEXT') {
@@ -441,6 +549,13 @@ export function useJiraIntegration({
       setHasSourceChanges(impactRes.hasSourceChanges);
       setDetectedSourceChanges(impactRes.detectedChanges);
     }
+
+    const createRes = preloaded.projectCreation;
+    if (createRes?.ok) {
+      setProjectCreationRecord(createRes.record);
+      setInitialProjectConfig(createRes.initialConfig ?? null);
+      setReusedLegacyBlueprint(Boolean(createRes.reusedLegacyBlueprint));
+    }
   }, [preloaded]);
 
   useEffect(() => {
@@ -453,6 +568,7 @@ export function useJiraIntegration({
     void refreshDeliveryPlan();
     void refreshTraceability();
     void refreshChangeImpact();
+    void refreshProjectCreationState();
   }, [
     disableAutoFetch,
     effectivePageId,
@@ -636,6 +752,7 @@ export function useJiraIntegration({
       }
 
       setAssociation(res.association);
+      setInvalidatedAssociation(null);
       setSelectedProjectMetadata(res.metadata);
       setPermissions(res.metadata.permissions);
       setWarnings(res.association.warnings);
@@ -978,6 +1095,240 @@ export function useJiraIntegration({
       inspectedPlan.deliveryPlanId !== latestDeliveryPlan.deliveryPlanId,
   );
 
+  const refreshProjectCreationState = useCallback(async () => {
+    const reqPageId = activePageIdRef.current;
+    if (!reqPageId) return;
+    const res = await fetchJiraProjectCreationState(
+      isGlobalMode ? { pageId: reqPageId } : undefined,
+    );
+    if (activePageIdRef.current !== reqPageId) return;
+    if (!res.ok) {
+      setCreationError(res.error);
+      return;
+    }
+    setProjectCreationRecord(res.record);
+    setInitialProjectConfig(res.initialConfig ?? null);
+    setReusedLegacyBlueprint(Boolean(res.reusedLegacyBlueprint));
+  }, [isGlobalMode]);
+
+  // When a previously connected Jira project is confirmed deleted/trashed,
+  // refresh delivery plan readiness and project creation state once so stale
+  // UI states do not linger.
+  const syncedInvalidatedAtRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!invalidatedAssociation) {
+      syncedInvalidatedAtRef.current = null;
+      return;
+    }
+    const key = `${invalidatedAssociation.projectId}:${invalidatedAssociation.detectedAt}`;
+    if (syncedInvalidatedAtRef.current === key) {
+      return;
+    }
+    syncedInvalidatedAtRef.current = key;
+    void refreshDeliveryPlan();
+    void refreshProjectCreationState();
+  }, [invalidatedAssociation, refreshDeliveryPlan, refreshProjectCreationState]);
+
+  const loadProjectCreationOptions = useCallback(async () => {
+    const reqPageId = activePageIdRef.current;
+    if (!reqPageId) return;
+    setIsLoadingCreationOptions(true);
+    const res = await fetchJiraProjectCreationOptions(
+      isGlobalMode ? { pageId: reqPageId } : undefined,
+    );
+    if (activePageIdRef.current !== reqPageId) return;
+    setIsLoadingCreationOptions(false);
+    if (!res.ok) {
+      setCreationError(res.error);
+      return;
+    }
+    setCreationOptions(res.options);
+    if (!site && res.options.site) {
+      setSite(res.options.site);
+    }
+  }, [isGlobalMode, site]);
+
+  const searchProjectLeads = useCallback(
+    async (query: string) => {
+      const reqPageId = activePageIdRef.current;
+      if (!reqPageId) return;
+      setIsSearchingLeads(true);
+      const res = await searchJiraProjectLeads({
+        ...(isGlobalMode ? { pageId: reqPageId } : {}),
+        query,
+      });
+      if (activePageIdRef.current !== reqPageId) return;
+      setIsSearchingLeads(false);
+      if (!res.ok) {
+        setCreationError(res.error);
+        return;
+      }
+      setLeadSearchResults(res.users);
+      setLeadSearchRestrictedToSelf(res.restrictedToSelf);
+      setLeadSearchNote(res.note ?? null);
+    },
+    [isGlobalMode],
+  );
+
+  const checkProjectKey = useCallback(
+    async (key: string) => {
+      const reqPageId = activePageIdRef.current;
+      if (!reqPageId) return;
+      setIsCheckingKey(true);
+      const res = await checkJiraProjectKey({
+        ...(isGlobalMode ? { pageId: reqPageId } : {}),
+        key,
+      });
+      if (activePageIdRef.current !== reqPageId) return;
+      setIsCheckingKey(false);
+      if (!res.ok) {
+        setCreationError(res.error);
+        return;
+      }
+      setKeyCheckResult(res.result);
+    },
+    [isGlobalMode],
+  );
+
+  const saveProjectDraft = useCallback(
+    async (config: JiraProjectEditedConfig): Promise<boolean> => {
+      const reqPageId = activePageIdRef.current;
+      if (!reqPageId) return false;
+      setIsSavingProjectDraft(true);
+      setCreationError(null);
+      const res = await saveJiraProjectDraft({
+        ...(isGlobalMode ? { pageId: reqPageId } : {}),
+        config,
+      });
+      if (activePageIdRef.current !== reqPageId) return false;
+      setIsSavingProjectDraft(false);
+      if (!res.ok) {
+        setCreationError(res.error);
+        return false;
+      }
+      setProjectCreationRecord(res.record);
+      return true;
+    },
+    [isGlobalMode],
+  );
+
+  const validateProjectCreation = useCallback(
+    async (config: JiraProjectEditedConfig): Promise<boolean> => {
+      const reqPageId = activePageIdRef.current;
+      if (!reqPageId) return false;
+      setIsValidatingProjectCreation(true);
+      setCreationError(null);
+      const res = await validateJiraProjectCreation({
+        ...(isGlobalMode ? { pageId: reqPageId } : {}),
+        config,
+      });
+      if (activePageIdRef.current !== reqPageId) return false;
+      setIsValidatingProjectCreation(false);
+      if (!res.ok) {
+        setCreationError(res.error);
+        return false;
+      }
+      setProjectCreationRecord(res.record);
+      return res.validation.canCreate;
+    },
+    [isGlobalMode],
+  );
+
+    const applyCreatedAssociation = useCallback(
+    (
+      assoc: StoredJiraProjectAssociation | null,
+      meta: JiraProjectMetadataBundle | null,
+    ) => {
+      if (!assoc) return;
+      setAssociation(assoc);
+      setInvalidatedAssociation(null);
+      if (meta) {
+        setSelectedProjectMetadata(meta);
+        setPermissions(meta.permissions);
+        setReadiness(
+          meta.permissions.browseProjects && meta.permissions.createIssues
+            ? 'connected'
+            : 'permission_limited',
+        );
+      } else {
+        setPermissions(assoc.permissionsSnapshot);
+        setReadiness(
+          assoc.permissionsSnapshot.browseProjects &&
+            assoc.permissionsSnapshot.createIssues
+            ? 'connected'
+            : 'permission_limited',
+        );
+      }
+      setWarnings(assoc.warnings);
+      setCheckedAt(assoc.lastVerifiedAt);
+      void refreshDeliveryPlan();
+    },
+    [refreshDeliveryPlan],
+  );
+
+  const createNewJiraProject = useCallback(
+    async (params: {
+      config: JiraProjectEditedConfig;
+      replaceExistingAssociation?: boolean;
+    }): Promise<boolean> => {
+      const reqPageId = activePageIdRef.current;
+      if (!reqPageId || createProjectInFlightRef.current) return false;
+      createProjectInFlightRef.current = true;
+      setIsCreatingJiraProject(true);
+      setCreationError(null);
+      setRecoveredExistingProject(false);
+
+      const res = await createJiraProject({
+        ...(isGlobalMode ? { pageId: reqPageId } : {}),
+        config: params.config,
+        confirmed: true,
+        ...(params.replaceExistingAssociation
+          ? { replaceExistingAssociation: true }
+          : {}),
+      });
+
+      createProjectInFlightRef.current = false;
+      if (activePageIdRef.current !== reqPageId) return false;
+      setIsCreatingJiraProject(false);
+
+      if (!res.ok) {
+        setCreationError(res.error);
+        if (res.record) setProjectCreationRecord(res.record);
+        return false;
+      }
+      setProjectCreationRecord(res.record);
+      setRecoveredExistingProject(res.recoveredExisting);
+      applyCreatedAssociation(res.association, res.metadata);
+      return true;
+    },
+    [applyCreatedAssociation, isGlobalMode],
+  );
+
+  const retryProjectSetup = useCallback(async (): Promise<boolean> => {
+    const reqPageId = activePageIdRef.current;
+    if (!reqPageId || createProjectInFlightRef.current) return false;
+    createProjectInFlightRef.current = true;
+    setIsRetryingProjectSetup(true);
+    setCreationError(null);
+
+    const res = await retryJiraProjectSetup(
+      isGlobalMode ? { pageId: reqPageId } : undefined,
+    );
+
+    createProjectInFlightRef.current = false;
+    if (activePageIdRef.current !== reqPageId) return false;
+    setIsRetryingProjectSetup(false);
+
+    if (!res.ok) {
+      setCreationError(res.error);
+      if (res.record) setProjectCreationRecord(res.record);
+      return false;
+    }
+    setProjectCreationRecord(res.record);
+    applyCreatedAssociation(res.association, res.metadata);
+    return true;
+  }, [applyCreatedAssociation, isGlobalMode]);
+
   return {
     readiness,
     site,
@@ -986,6 +1337,8 @@ export function useJiraIntegration({
     permissions,
     warnings,
     checkedAt,
+    invalidatedAssociation,
+    dismissInvalidatedAssociation: () => setInvalidatedAssociation(null),
     projects,
     selectedProjectMetadata,
     isLoadingStatus,
@@ -1019,6 +1372,32 @@ export function useJiraIntegration({
     isDecidingProposal,
     isApplyingSync,
     lastSyncResult,
+    projectCreationRecord,
+    initialProjectConfig,
+    reusedLegacyBlueprint,
+    creationOptions,
+    leadSearchResults,
+    leadSearchRestrictedToSelf,
+    leadSearchNote,
+    keyCheckResult,
+    isLoadingCreationOptions,
+    isSearchingLeads,
+    isCheckingKey,
+    isSavingProjectDraft,
+    isValidatingProjectCreation,
+    isCreatingJiraProject,
+    isRetryingProjectSetup,
+    creationError,
+    recoveredExistingProject,
+    refreshProjectCreationState,
+    loadProjectCreationOptions,
+    searchProjectLeads,
+    checkProjectKey,
+    saveProjectDraft,
+    validateProjectCreation,
+    createNewJiraProject,
+    retryProjectSetup,
+    dismissCreationError: () => setCreationError(null),
     refreshConnectionStatus,
     searchProjects,
     inspectProject,

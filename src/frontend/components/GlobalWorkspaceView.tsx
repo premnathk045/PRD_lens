@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppStatus } from '../hooks/useAppStatus';
 import { useCurrentPage } from '../hooks/useCurrentPage';
 import { useDesignSpecification } from '../hooks/useDesignSpecification';
@@ -372,6 +372,40 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     disableAutoFetch: true,
     preloaded: workspaceBundle?.jira ?? null,
   });
+
+  // Check connected Jira project existence once per Jira tab load.
+  // Skip the initial duplicate call when the workspace bundle just checked it
+  // for this page load while already on the Jira tab.
+  const jiraTabCheckRef = useRef<{ pageId: string | null; checkedOnEntry: boolean }>({
+    pageId: null,
+    checkedOnEntry: false,
+  });
+  const wasOnJiraTabRef = useRef(false);
+  useEffect(() => {
+    const isOnJira = section === 'jira';
+    const enteringJira = isOnJira && !wasOnJiraTabRef.current;
+    wasOnJiraTabRef.current = isOnJira;
+
+    if (!pageId || page?.id !== pageId) {
+      jiraTabCheckRef.current = { pageId: null, checkedOnEntry: false };
+      return;
+    }
+
+    if (jiraTabCheckRef.current.pageId !== pageId) {
+      jiraTabCheckRef.current = {
+        pageId,
+        checkedOnEntry: Boolean(isOnJira && workspaceBundle?.jira?.connection),
+      };
+      if (isOnJira && workspaceBundle?.jira?.connection) {
+        return;
+      }
+    }
+
+    if (enteringJira && workspaceBundle?.jira?.connection) {
+      jiraTabCheckRef.current.checkedOnEntry = true;
+      void jiraIntegration.refreshConnectionStatus();
+    }
+  }, [section, pageId, page?.id, workspaceBundle?.jira?.connection]);
 
   const handleNavigateToRequirement = useCallback(
     (requirementId: string) => {
@@ -1034,6 +1068,10 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
             permissions={jiraIntegration.permissions}
             warnings={jiraIntegration.warnings}
             checkedAt={jiraIntegration.checkedAt}
+            invalidatedAssociation={jiraIntegration.invalidatedAssociation}
+            onDismissInvalidatedAssociation={
+              jiraIntegration.dismissInvalidatedAssociation
+            }
             projects={jiraIntegration.projects}
             selectedProjectMetadata={jiraIntegration.selectedProjectMetadata}
             isLoadingStatus={jiraIntegration.isLoadingStatus}
@@ -1096,6 +1134,35 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
             onDecideProposal={jiraIntegration.decideImpactProposal}
             onApplyApprovedUpdates={jiraIntegration.applyApprovedUpdates}
             requestedTab={requestedJiraTab}
+            projectCreationRecord={jiraIntegration.projectCreationRecord}
+            initialProjectConfig={jiraIntegration.initialProjectConfig}
+            reusedLegacyBlueprint={jiraIntegration.reusedLegacyBlueprint}
+            creationOptions={jiraIntegration.creationOptions}
+            leadSearchResults={jiraIntegration.leadSearchResults}
+            leadSearchRestrictedToSelf={jiraIntegration.leadSearchRestrictedToSelf}
+            leadSearchNote={jiraIntegration.leadSearchNote}
+            keyCheckResult={jiraIntegration.keyCheckResult}
+            isLoadingCreationOptions={jiraIntegration.isLoadingCreationOptions}
+            isSearchingLeads={jiraIntegration.isSearchingLeads}
+            isCheckingKey={jiraIntegration.isCheckingKey}
+            isSavingProjectDraft={jiraIntegration.isSavingProjectDraft}
+            isValidatingProjectCreation={jiraIntegration.isValidatingProjectCreation}
+            isCreatingJiraProject={jiraIntegration.isCreatingJiraProject}
+            isRetryingProjectSetup={jiraIntegration.isRetryingProjectSetup}
+            creationError={jiraIntegration.creationError}
+            recoveredExistingProject={jiraIntegration.recoveredExistingProject}
+            onLoadCreationOptions={() =>
+              void jiraIntegration.loadProjectCreationOptions()
+            }
+            onSearchProjectLeads={(q) =>
+              void jiraIntegration.searchProjectLeads(q)
+            }
+            onCheckProjectKey={(key) => void jiraIntegration.checkProjectKey(key)}
+            onSaveProjectDraft={jiraIntegration.saveProjectDraft}
+            onValidateProjectCreation={jiraIntegration.validateProjectCreation}
+            onCreateNewJiraProject={jiraIntegration.createNewJiraProject}
+            onRetryProjectSetup={jiraIntegration.retryProjectSetup}
+            onDismissCreationError={jiraIntegration.dismissCreationError}
           />
         </div>
       </div>
@@ -1335,8 +1402,16 @@ export const GlobalWorkspaceView: React.FC = () => {
         {isReady && view === 'help' && (
           <HelpCentrePage
             hasActivePrd={Boolean(pageId)}
+            canOpenRovoCoordinator={canOpenRovo}
+            isOpeningRovoCoordinator={isOpeningRovo}
             onOpenWorkspace={openWorkspace}
             onOpenWelcome={() => setView('welcome')}
+            onNavigateToSection={(target) => {
+              setSection(target);
+              setView('workspace');
+            }}
+            onOpenRovoCoordinator={() => void handleOpenRovoCoordinator()}
+            onOpenAiAgent={() => void handleOpenAiAgent()}
           />
         )}
 

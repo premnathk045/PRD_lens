@@ -60,6 +60,18 @@ const requiredPatterns = [
     pattern: /-\s+write:jira-work\b/m,
   },
   {
+    label: 'read:jira-user scope',
+    pattern: /-\s+read:jira-user\b/m,
+  },
+  {
+    label: 'manage:jira-project scope',
+    pattern: /-\s+manage:jira-project\b/m,
+  },
+  {
+    label: 'manage:jira-configuration scope',
+    pattern: /-\s+manage:jira-configuration\b/m,
+  },
+  {
     label: 'Gemini API backend egress',
     pattern: /generativelanguage\.googleapis\.com/m,
   },

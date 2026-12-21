@@ -4,6 +4,14 @@ import {
   type JiraProjectRepository,
 } from '../repositories/JiraProjectRepository';
 import {
+  jiraProjectCreationRepository,
+  type JiraProjectCreationRepository,
+} from '../repositories/JiraProjectCreationRepository';
+import { jiraProjectEditedConfigSchema } from '../schemas/jiraProjectCreationSchema';
+import {
+  createJiraProjectCreationService,
+} from '../services/JiraProjectCreationService';
+import {
   deliveryPlanRepository,
   type DeliveryPlanRepository,
 } from '../repositories/DeliveryPlanRepository';
@@ -45,9 +53,13 @@ import type {
   ApplyApprovedJiraUpdatesRequest,
   ApplyApprovedJiraUpdatesResult,
   BulkUpdateWorkItemReviewRequest,
+  CheckJiraProjectKeyRequest,
+  CheckJiraProjectKeyResult,
   ConfluencePageError,
   CreateJiraIssuesRequest,
   CreateJiraIssuesResult,
+  CreateJiraProjectRequest,
+  CreateJiraProjectResult,
   DecideJiraImpactProposalRequest,
   DecideJiraImpactProposalResult,
   DeliveryPlanStatusResult,
@@ -62,17 +74,27 @@ import type {
   GetDeliveryPlanVersionResult,
   GetJiraChangeImpactResult,
   GetJiraConnectionStatusResult,
+  GetJiraProjectCreationOptionsResult,
+  GetJiraProjectCreationStateResult,
   GetJiraProjectMetadataRequest,
   GetJiraProjectMetadataResult,
   GetJiraTraceabilityResult,
   GetSavedDeliveryPlanResult,
   JiraError,
+  JiraProjectEditedConfig,
   PrdTargetRequest,
   RefreshJiraIssueStatusesResult,
+  RetryJiraProjectSetupResult,
   SaveJiraProjectAssociationRequest,
   SaveJiraProjectAssociationResult,
+  SaveJiraProjectDraftRequest,
+  SaveJiraProjectDraftResult,
+  SearchJiraProjectLeadsRequest,
+  SearchJiraProjectLeadsResult,
   UpdateDeliveryWorkItemRequest,
   UpdateDeliveryWorkItemResult,
+  ValidateJiraProjectCreationRequest,
+  ValidateJiraProjectCreationResult,
 } from '../types/index';
 import { authorizeRequestForPrd } from './teamLensResolvers';
 
@@ -85,6 +107,7 @@ export interface JiraResolverDependencies {
   mappingRepository?: JiraIssueMappingRepository;
   syncRepository?: JiraSyncRepository;
   queueClient?: DeliveryPlanQueueClient;
+  creationRepository?: JiraProjectCreationRepository;
 }
 
 const discoverProjectsPayloadSchema = z
@@ -171,6 +194,8 @@ function getProjectService(deps: JiraResolverDependencies): JiraProjectService {
     confluence: deps.confluence ?? confluenceService,
     jira: deps.jira ?? jiraService,
     projectRepository: deps.projectRepository ?? jiraProjectRepository,
+    creationRepository:
+      deps.creationRepository ?? jiraProjectCreationRepository,
   });
 }
 
@@ -753,4 +778,238 @@ export async function resolveApplyApprovedJiraUpdates(
     syncRepository: deps.syncRepository ?? jiraSyncRepository,
   });
   return syncService.applyApprovedUpdates(auth.page, auth.context, parsed.data);
+}
+
+// ============================================================================
+// Jira Project Creation from PRD Resolvers (Deterministic Configuration)
+// ============================================================================
+
+function getCreationService(deps: JiraResolverDependencies) {
+  return createJiraProjectCreationService({
+    jira: deps.jira ?? jiraService,
+    projectRepository: deps.projectRepository ?? jiraProjectRepository,
+    creationRepository:
+      deps.creationRepository ?? jiraProjectCreationRepository,
+  });
+}
+
+const searchLeadsPayloadSchema = z.object({
+  pageId: z.string().optional(),
+  query: z.string().max(120),
+});
+
+const checkKeyPayloadSchema = z.object({
+  pageId: z.string().optional(),
+  key: z.string().trim().min(1).max(20),
+});
+
+const saveDraftPayloadSchema = z.object({
+  pageId: z.string().optional(),
+  config: jiraProjectEditedConfigSchema,
+});
+
+const validateCreationPayloadSchema = z.object({
+  pageId: z.string().optional(),
+  config: jiraProjectEditedConfigSchema.optional(),
+});
+
+const createJiraProjectPayloadSchema = z.object({
+  pageId: z.string().optional(),
+  config: jiraProjectEditedConfigSchema,
+  confirmed: z.boolean(),
+  replaceExistingAssociation: z.boolean().optional(),
+});
+
+export async function resolveGetJiraProjectCreationState(
+  resolverContext?: ForgeResolverContext,
+  payload?: PrdTargetRequest,
+  deps: JiraResolverDependencies = {},
+): Promise<GetJiraProjectCreationStateResult> {
+  const confluence = deps.confluence ?? confluenceService;
+  const auth = await authorizePrdAccess(resolverContext, payload, confluence);
+  if (!auth.ok) {
+    return { ok: false, error: auth.error, context: auth.context };
+  }
+  return getCreationService(deps).getCreationState(auth.page, auth.context);
+}
+
+export async function resolveGetJiraProjectCreationOptions(
+  resolverContext?: ForgeResolverContext,
+  payload?: PrdTargetRequest,
+  deps: JiraResolverDependencies = {},
+): Promise<GetJiraProjectCreationOptionsResult> {
+  const confluence = deps.confluence ?? confluenceService;
+  const auth = await authorizePrdAccess(resolverContext, payload, confluence);
+  if (!auth.ok) {
+    return { ok: false, error: auth.error, context: auth.context };
+  }
+  return getCreationService(deps).getCreationOptions(
+    auth.page,
+    auth.context,
+    auth.authorizedContext,
+  );
+}
+
+export async function resolveSearchJiraProjectLeads(
+  resolverContext: ForgeResolverContext | undefined,
+  payload: SearchJiraProjectLeadsRequest,
+  deps: JiraResolverDependencies = {},
+): Promise<SearchJiraProjectLeadsResult> {
+  const parsed = searchLeadsPayloadSchema.safeParse(payload);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: 'INVALID_INPUT',
+        retryable: false,
+        message: 'Provide a valid search query for Jira project leads.',
+      },
+    };
+  }
+  const confluence = deps.confluence ?? confluenceService;
+  const auth = await authorizePrdAccess(resolverContext, parsed.data, confluence);
+  if (!auth.ok) {
+    return { ok: false, error: auth.error, context: auth.context };
+  }
+  return getCreationService(deps).searchProjectLeads(
+    auth.page,
+    auth.context,
+    parsed.data.query,
+  );
+}
+
+export async function resolveCheckJiraProjectKey(
+  resolverContext: ForgeResolverContext | undefined,
+  payload: CheckJiraProjectKeyRequest,
+  deps: JiraResolverDependencies = {},
+): Promise<CheckJiraProjectKeyResult> {
+  const parsed = checkKeyPayloadSchema.safeParse(payload);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: 'PROJECT_KEY_INVALID',
+        retryable: false,
+        message: 'Provide a project key between 1 and 20 characters to validate.',
+      },
+    };
+  }
+  const confluence = deps.confluence ?? confluenceService;
+  const auth = await authorizePrdAccess(resolverContext, parsed.data, confluence);
+  if (!auth.ok) {
+    return { ok: false, error: auth.error, context: auth.context };
+  }
+  return getCreationService(deps).checkProjectKey(
+    auth.page,
+    auth.context,
+    parsed.data.key,
+  );
+}
+
+export async function resolveSaveJiraProjectDraft(
+  resolverContext: ForgeResolverContext | undefined,
+  payload: SaveJiraProjectDraftRequest,
+  deps: JiraResolverDependencies = {},
+): Promise<SaveJiraProjectDraftResult> {
+  const parsed = saveDraftPayloadSchema.safeParse(payload);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: 'INVALID_INPUT',
+        retryable: false,
+        message: `Invalid Jira project configuration draft: ${parsed.error.issues[0]?.message ?? 'invalid payload'}`,
+      },
+    };
+  }
+  const confluence = deps.confluence ?? confluenceService;
+  const auth = await authorizePrdAccess(resolverContext, parsed.data, confluence);
+  if (!auth.ok) {
+    return { ok: false, error: auth.error, context: auth.context };
+  }
+  return getCreationService(deps).saveDraftConfig(
+    auth.page,
+    auth.context,
+    parsed.data.config as JiraProjectEditedConfig,
+  );
+}
+
+export async function resolveValidateJiraProjectCreation(
+  resolverContext: ForgeResolverContext | undefined,
+  payload: ValidateJiraProjectCreationRequest,
+  deps: JiraResolverDependencies = {},
+): Promise<ValidateJiraProjectCreationResult> {
+  const parsed = validateCreationPayloadSchema.safeParse(payload);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      context: null,
+      error: {
+        code: 'INVALID_INPUT',
+        retryable: false,
+        message: `Invalid validation payload: ${parsed.error.issues[0]?.message ?? 'invalid payload'}`,
+      },
+    };
+  }
+  const confluence = deps.confluence ?? confluenceService;
+  const auth = await authorizePrdAccess(resolverContext, parsed.data, confluence);
+  if (!auth.ok) {
+    return { ok: false, error: auth.error, context: auth.context };
+  }
+  return getCreationService(deps).validateCreation(
+    auth.page,
+    auth.context,
+    parsed.data.config as JiraProjectEditedConfig | undefined,
+  );
+}
+
+export async function resolveCreateJiraProject(
+  resolverContext: ForgeResolverContext | undefined,
+  payload: CreateJiraProjectRequest,
+  deps: JiraResolverDependencies = {},
+): Promise<CreateJiraProjectResult> {
+  const parsed = createJiraProjectPayloadSchema.safeParse(payload);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      record: null,
+      context: null,
+      error: {
+        code: 'INVALID_INPUT',
+        retryable: false,
+        message: `Invalid project creation request: ${parsed.error.issues[0]?.message ?? 'invalid payload'}`,
+      },
+    };
+  }
+  const confluence = deps.confluence ?? confluenceService;
+  const auth = await authorizePrdAccess(resolverContext, parsed.data, confluence);
+  if (!auth.ok) {
+    return { ok: false, error: auth.error, record: null, context: auth.context };
+  }
+  return getCreationService(deps).createProject(
+    auth.page,
+    auth.context,
+    auth.authorizedContext,
+    parsed.data as CreateJiraProjectRequest,
+  );
+}
+
+export async function resolveRetryJiraProjectSetup(
+  resolverContext?: ForgeResolverContext,
+  payload?: PrdTargetRequest,
+  deps: JiraResolverDependencies = {},
+): Promise<RetryJiraProjectSetupResult> {
+  const confluence = deps.confluence ?? confluenceService;
+  const auth = await authorizePrdAccess(resolverContext, payload, confluence);
+  if (!auth.ok) {
+    return { ok: false, error: auth.error, record: null, context: auth.context };
+  }
+  return getCreationService(deps).retryFailedSetup(
+    auth.page,
+    auth.context,
+    auth.authorizedContext,
+  );
 }

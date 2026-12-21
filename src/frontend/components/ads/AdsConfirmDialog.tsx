@@ -10,6 +10,7 @@ export interface AdsConfirmDialogProps {
   confirmAppearance?: AdsButtonAppearance;
   cancelLabel?: string;
   isBusy?: boolean;
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
   size?: 'medium' | 'large';
@@ -24,6 +25,7 @@ export const AdsConfirmDialog: React.FC<AdsConfirmDialogProps> = ({
   confirmAppearance = 'primary',
   cancelLabel = 'Cancel',
   isBusy = false,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
   size = 'medium',
@@ -94,6 +96,7 @@ export const AdsConfirmDialog: React.FC<AdsConfirmDialogProps> = ({
           <AdsButton
             appearance={confirmAppearance}
             isLoading={isBusy}
+            disabled={confirmDisabled || isBusy}
             onClick={onConfirm}
           >
             {confirmLabel}

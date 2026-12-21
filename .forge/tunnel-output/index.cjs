@@ -1,7 +1,7 @@
 /******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
-/***/ 1649
+/***/ 7312
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -21,9 +21,9 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.DELIVERY_PLAN_SYSTEM_INSTRUCTION = void 0;
 exports.normalizeApprovedSourcesForDeliveryPlan = normalizeApprovedSourcesForDeliveryPlan;
 exports.buildDeliveryPlanUserPrompt = buildDeliveryPlanUserPrompt;
-var designSpecificationSchema_1 = __webpack_require__(2670);
-var engineeringSpecificationSchema_1 = __webpack_require__(182);
-var qaSpecificationSchema_1 = __webpack_require__(4881);
+var designSpecificationSchema_1 = __webpack_require__(3130);
+var engineeringSpecificationSchema_1 = __webpack_require__(7455);
+var qaSpecificationSchema_1 = __webpack_require__(4066);
 exports.DELIVERY_PLAN_SYSTEM_INSTRUCTION = [
     'You are an experienced technical program manager and principal delivery architect.',
     'Your task is to synthesize approved Engineering, Design, and QA Specifications—together with verified PRD requirements, Requirements Intelligence findings, and approved stakeholder clarifications—into a coordinated, non-redundant Jira Delivery Plan matching the supplied JSON schema.',
@@ -222,7 +222,7 @@ function buildDeliveryPlanUserPrompt(input) {
 
 /***/ },
 
-/***/ 7495
+/***/ 2252
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -400,7 +400,7 @@ function buildDesignSpecificationUserPrompt(input) {
 
 /***/ },
 
-/***/ 2530
+/***/ 1819
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -573,7 +573,7 @@ function buildEngineeringSpecificationUserPrompt(input) {
 
 /***/ },
 
-/***/ 4760
+/***/ 2661
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -633,7 +633,7 @@ function buildJiraChangeImpactUserPrompt(params) {
 
 /***/ },
 
-/***/ 6575
+/***/ 492
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -661,7 +661,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.QA_SPECIFICATION_SYSTEM_INSTRUCTION = void 0;
 exports.buildQaSpecificationUserPrompt = buildQaSpecificationUserPrompt;
-var designSpecificationPrompt_1 = __webpack_require__(7495);
+var designSpecificationPrompt_1 = __webpack_require__(2252);
 exports.QA_SPECIFICATION_SYSTEM_INSTRUCTION = [
     'You are an experienced principal QA architect and quality engineering lead.',
     'Your task is to transform a Master Product Requirements Document (PRD), its Phase 3 structured requirements, its Phase 4 Requirements Intelligence findings, approved stakeholder clarifications, and optional Engineering Lens context into a structured, traceable QA Specification matching the supplied JSON schema.',
@@ -777,7 +777,7 @@ function buildQaSpecificationUserPrompt(input) {
 
 /***/ },
 
-/***/ 4075
+/***/ 4382
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -848,7 +848,7 @@ function formatChunksForDebugSummary(chunks) {
 
 /***/ },
 
-/***/ 397
+/***/ 7044
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -965,20 +965,20 @@ function buildRequirementsIntelligenceUserPrompt(input) {
 
 /***/ },
 
-/***/ 3400
+/***/ 273
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
 
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.AIProviderError = void 0;
-var AIProvider_types_1 = __webpack_require__(3394);
+var AIProvider_types_1 = __webpack_require__(9079);
 Object.defineProperty(exports, "AIProviderError", ({ enumerable: true, get: function () { return AIProvider_types_1.AIProviderError; } }));
 
 
 /***/ },
 
-/***/ 9365
+/***/ 1356
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -1033,7 +1033,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.GeminiProvider = exports.GEMINI_API_BASE_URL = exports.GEMINI_FLASH_LITE_MODEL = exports.DEFAULT_GEMINI_MODEL = void 0;
 var api_1 = __webpack_require__(7274);
-var AIProvider_1 = __webpack_require__(3400);
+var AIProvider_1 = __webpack_require__(273);
 exports.DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 exports.GEMINI_FLASH_LITE_MODEL = 'gemini-3.5-flash-lite';
 exports.GEMINI_API_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -1418,7 +1418,7 @@ exports.GeminiProvider = GeminiProvider;
 
 /***/ },
 
-/***/ 9458
+/***/ 1563
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -2694,7 +2694,7 @@ exports.MockAIProvider = MockAIProvider;
 
 /***/ },
 
-/***/ 5898
+/***/ 6436
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -2706,7 +2706,7 @@ exports.computePlanStatus = computePlanStatus;
 exports.validateRawDeliveryPlanPayload = validateRawDeliveryPlanPayload;
 exports.validateDeliveryPlanDocument = validateDeliveryPlanDocument;
 var zod_1 = __webpack_require__(7552);
-var engineeringSpecificationSchema_1 = __webpack_require__(182);
+var engineeringSpecificationSchema_1 = __webpack_require__(7455);
 exports.DELIVERY_PLAN_SCHEMA_VERSION = '1.0';
 exports.DELIVERY_TEAMS = [
     'engineering',
@@ -2964,7 +2964,7 @@ function validateDeliveryPlanDocument(input) {
 
 /***/ },
 
-/***/ 2670
+/***/ 3130
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -3011,11 +3011,11 @@ exports.validateDecideDesignRecommendationRequest = validateDecideDesignRecommen
 exports.validateResolveDesignOpenQuestionRequest = validateResolveDesignOpenQuestionRequest;
 exports.applyEditsToDesignSpecDocument = applyEditsToDesignSpecDocument;
 var zod_1 = __webpack_require__(7552);
-var engineeringSpecificationSchema_1 = __webpack_require__(182);
+var engineeringSpecificationSchema_1 = __webpack_require__(7455);
 Object.defineProperty(exports, "clarificationApprovalStatusSchema", ({ enumerable: true, get: function () { return engineeringSpecificationSchema_1.clarificationApprovalStatusSchema; } }));
 Object.defineProperty(exports, "engineeringReviewStatusSchema", ({ enumerable: true, get: function () { return engineeringSpecificationSchema_1.engineeringReviewStatusSchema; } }));
-var intelligenceSchema_1 = __webpack_require__(1105);
-var requirementsSchema_1 = __webpack_require__(906);
+var intelligenceSchema_1 = __webpack_require__(6852);
+var requirementsSchema_1 = __webpack_require__(1963);
 exports.DESIGN_SPEC_SCHEMA_VERSION = '1.0';
 exports.DESIGN_UI_STATE_TYPES = [
     'default',
@@ -3497,7 +3497,7 @@ function applyEditsToDesignSpecDocument(original, edits) {
 
 /***/ },
 
-/***/ 182
+/***/ 7455
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -3545,8 +3545,8 @@ exports.validateUpsertEngineeringClarificationRequest = validateUpsertEngineerin
 exports.validateUpdateEngineeringSpecReviewRequest = validateUpdateEngineeringSpecReviewRequest;
 exports.applyEditsToSpecificationDocument = applyEditsToSpecificationDocument;
 var zod_1 = __webpack_require__(7552);
-var intelligenceSchema_1 = __webpack_require__(1105);
-var requirementsSchema_1 = __webpack_require__(906);
+var intelligenceSchema_1 = __webpack_require__(6852);
+var requirementsSchema_1 = __webpack_require__(1963);
 exports.ENGINEERING_SPEC_SCHEMA_VERSION = '1.0';
 exports.ENGINEERING_EVIDENCE_CLASSIFICATIONS = [
     'confirmed_requirement',
@@ -4234,7 +4234,7 @@ function applyEditsToSpecificationDocument(original, edits) {
 
 /***/ },
 
-/***/ 1105
+/***/ 6852
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -4630,7 +4630,7 @@ function validateUpdateFindingStatusRequest(input) {
 
 /***/ },
 
-/***/ 4881
+/***/ 4066
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -4677,9 +4677,9 @@ exports.validateDecideQaRecommendationRequest = validateDecideQaRecommendationRe
 exports.validateResolveQaOpenQuestionRequest = validateResolveQaOpenQuestionRequest;
 exports.applyEditsToQaSpecDocument = applyEditsToQaSpecDocument;
 var zod_1 = __webpack_require__(7552);
-var engineeringSpecificationSchema_1 = __webpack_require__(182);
-var intelligenceSchema_1 = __webpack_require__(1105);
-var requirementsSchema_1 = __webpack_require__(906);
+var engineeringSpecificationSchema_1 = __webpack_require__(7455);
+var intelligenceSchema_1 = __webpack_require__(6852);
+var requirementsSchema_1 = __webpack_require__(1963);
 exports.QA_SPEC_SCHEMA_VERSION = '1.0';
 exports.QA_VERIFICATION_METHODS = [
     'manual_functional',
@@ -5157,7 +5157,7 @@ function applyEditsToQaSpecDocument(original, edits) {
 
 /***/ },
 
-/***/ 906
+/***/ 1963
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -5311,7 +5311,7 @@ function validateExtractedPrdDocument(input) {
 
 /***/ },
 
-/***/ 8936
+/***/ 2601
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -5319,8 +5319,8 @@ function validateExtractedPrdDocument(input) {
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.defaultAIProviderFactory = void 0;
 exports.createAIProviderFactory = createAIProviderFactory;
-var GeminiProvider_1 = __webpack_require__(9365);
-var MockAIProvider_1 = __webpack_require__(9458);
+var GeminiProvider_1 = __webpack_require__(1356);
+var MockAIProvider_1 = __webpack_require__(1563);
 function parseProviderId(rawValue) {
     var normalized = (rawValue !== null && rawValue !== void 0 ? rawValue : 'gemini').trim().toLowerCase();
     if (normalized === 'gemini' || normalized === 'mock') {
@@ -5379,7 +5379,7 @@ exports.defaultAIProviderFactory = createAIProviderFactory();
 
 /***/ },
 
-/***/ 8235
+/***/ 6766
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -5460,13 +5460,13 @@ exports.deliveryPlanGenerator = exports.DeliveryPlanGeneratorError = void 0;
 exports.evaluateLensSourceReadiness = evaluateLensSourceReadiness;
 exports.createDeliveryPlanGenerator = createDeliveryPlanGenerator;
 var node_crypto_1 = __webpack_require__(7598);
-var WorkItemValidationService_1 = __webpack_require__(5096);
-var deliveryPlanPrompt_1 = __webpack_require__(1649);
-var AIProvider_1 = __webpack_require__(3400);
-var deliveryPlanSchema_1 = __webpack_require__(5898);
-var AIProviderFactory_1 = __webpack_require__(8936);
-var lensGroundingUtils_1 = __webpack_require__(9229);
-var RequirementsIntelligenceService_1 = __webpack_require__(7149);
+var WorkItemValidationService_1 = __webpack_require__(7619);
+var deliveryPlanPrompt_1 = __webpack_require__(7312);
+var AIProvider_1 = __webpack_require__(273);
+var deliveryPlanSchema_1 = __webpack_require__(6436);
+var AIProviderFactory_1 = __webpack_require__(2601);
+var lensGroundingUtils_1 = __webpack_require__(9718);
+var RequirementsIntelligenceService_1 = __webpack_require__(5580);
 var DeliveryPlanGeneratorError = /** @class */ (function (_super) {
     __extends(DeliveryPlanGeneratorError, _super);
     function DeliveryPlanGeneratorError(error) {
@@ -5967,7 +5967,7 @@ exports.deliveryPlanGenerator = createDeliveryPlanGenerator();
 
 /***/ },
 
-/***/ 9909
+/***/ 3114
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -6032,11 +6032,11 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.designSpecificationService = void 0;
 exports.createDesignSpecificationService = createDesignSpecificationService;
 var node_crypto_1 = __webpack_require__(7598);
-var designSpecificationPrompt_1 = __webpack_require__(7495);
-var designSpecificationSchema_1 = __webpack_require__(2670);
-var AIProviderFactory_1 = __webpack_require__(8936);
-var lensGroundingUtils_1 = __webpack_require__(9229);
-var RequirementsExtractionService_1 = __webpack_require__(1899);
+var designSpecificationPrompt_1 = __webpack_require__(2252);
+var designSpecificationSchema_1 = __webpack_require__(3130);
+var AIProviderFactory_1 = __webpack_require__(2601);
+var lensGroundingUtils_1 = __webpack_require__(9718);
+var RequirementsExtractionService_1 = __webpack_require__(4406);
 var SECTION_ID_PREFIX = {
     userJourneys: 'DES-JRN',
     screenRequirements: 'DES-SCR',
@@ -6572,7 +6572,7 @@ exports.designSpecificationService = createDesignSpecificationService();
 
 /***/ },
 
-/***/ 904
+/***/ 2877
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -6653,12 +6653,12 @@ exports.engineeringSpecificationService = exports.EngineeringSpecServiceError = 
 exports.getUnresolvedHighSeverityFindings = getUnresolvedHighSeverityFindings;
 exports.createEngineeringSpecificationService = createEngineeringSpecificationService;
 var node_crypto_1 = __webpack_require__(7598);
-var engineeringSpecificationPrompt_1 = __webpack_require__(2530);
-var AIProvider_1 = __webpack_require__(3400);
-var engineeringSpecificationSchema_1 = __webpack_require__(182);
-var AIProviderFactory_1 = __webpack_require__(8936);
-var RequirementsExtractionService_1 = __webpack_require__(1899);
-var RequirementsIntelligenceService_1 = __webpack_require__(7149);
+var engineeringSpecificationPrompt_1 = __webpack_require__(1819);
+var AIProvider_1 = __webpack_require__(273);
+var engineeringSpecificationSchema_1 = __webpack_require__(7455);
+var AIProviderFactory_1 = __webpack_require__(2601);
+var RequirementsExtractionService_1 = __webpack_require__(4406);
+var RequirementsIntelligenceService_1 = __webpack_require__(5580);
 exports.DEFAULT_ENG_SPEC_MAX_SINGLE_PASS_CHARS = 45000;
 exports.DEFAULT_ENG_SPEC_MAX_BATCH_CHARS = 22000;
 exports.DEFAULT_ENG_SPEC_MAX_TOTAL_CHARS = 200000;
@@ -7883,7 +7883,7 @@ exports.engineeringSpecificationService = createEngineeringSpecificationService(
 
 /***/ },
 
-/***/ 8921
+/***/ 5986
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -7948,11 +7948,11 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.qaSpecificationService = void 0;
 exports.createQaSpecificationService = createQaSpecificationService;
 var node_crypto_1 = __webpack_require__(7598);
-var qaSpecificationPrompt_1 = __webpack_require__(6575);
-var qaSpecificationSchema_1 = __webpack_require__(4881);
-var AIProviderFactory_1 = __webpack_require__(8936);
-var lensGroundingUtils_1 = __webpack_require__(9229);
-var RequirementsExtractionService_1 = __webpack_require__(1899);
+var qaSpecificationPrompt_1 = __webpack_require__(492);
+var qaSpecificationSchema_1 = __webpack_require__(4066);
+var AIProviderFactory_1 = __webpack_require__(2601);
+var lensGroundingUtils_1 = __webpack_require__(9718);
+var RequirementsExtractionService_1 = __webpack_require__(4406);
 var SECTION_ID_PREFIX = {
     acceptanceCriteria: 'QA-AC',
     functionalTestScenarios: 'QA-TS',
@@ -8511,7 +8511,7 @@ exports.qaSpecificationService = createQaSpecificationService();
 
 /***/ },
 
-/***/ 1899
+/***/ 4406
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -8585,10 +8585,10 @@ exports.formatPageForExtraction = formatPageForExtraction;
 exports.splitPageIntoSectionChunks = splitPageIntoSectionChunks;
 exports.assignDeterministicRequirementIds = assignDeterministicRequirementIds;
 exports.createRequirementsExtractionService = createRequirementsExtractionService;
-var requirementsExtractionPrompt_1 = __webpack_require__(4075);
-var AIProvider_1 = __webpack_require__(3400);
-var requirementsSchema_1 = __webpack_require__(906);
-var AIProviderFactory_1 = __webpack_require__(8936);
+var requirementsExtractionPrompt_1 = __webpack_require__(4382);
+var AIProvider_1 = __webpack_require__(273);
+var requirementsSchema_1 = __webpack_require__(1963);
+var AIProviderFactory_1 = __webpack_require__(2601);
 exports.DEFAULT_MAX_SINGLE_PASS_CHARS = 40000;
 exports.DEFAULT_MAX_CHUNK_CHARS = 28000;
 exports.DEFAULT_MAX_TOTAL_CHARS = 140000;
@@ -9182,7 +9182,7 @@ exports.requirementsExtractionService = createRequirementsExtractionService();
 
 /***/ },
 
-/***/ 7149
+/***/ 5580
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -9263,11 +9263,11 @@ exports.requirementsIntelligenceService = exports.IntelligenceServiceError = exp
 exports.deriveExtractionId = deriveExtractionId;
 exports.createRequirementsIntelligenceService = createRequirementsIntelligenceService;
 var node_crypto_1 = __webpack_require__(7598);
-var requirementsIntelligencePrompt_1 = __webpack_require__(397);
-var AIProvider_1 = __webpack_require__(3400);
-var intelligenceSchema_1 = __webpack_require__(1105);
-var AIProviderFactory_1 = __webpack_require__(8936);
-var RequirementsExtractionService_1 = __webpack_require__(1899);
+var requirementsIntelligencePrompt_1 = __webpack_require__(7044);
+var AIProvider_1 = __webpack_require__(273);
+var intelligenceSchema_1 = __webpack_require__(6852);
+var AIProviderFactory_1 = __webpack_require__(2601);
+var RequirementsExtractionService_1 = __webpack_require__(4406);
 exports.DEFAULT_INTELLIGENCE_MAX_SINGLE_PASS_CHARS = 45000;
 exports.DEFAULT_INTELLIGENCE_MAX_BATCH_CHARS = 22000;
 exports.DEFAULT_INTELLIGENCE_MAX_TOTAL_CHARS = 200000;
@@ -10215,7 +10215,7 @@ exports.requirementsIntelligenceService = createRequirementsIntelligenceService(
 
 /***/ },
 
-/***/ 9229
+/***/ 9718
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -10272,10 +10272,10 @@ exports.validateUpstreamPreconditions = validateUpstreamPreconditions;
 exports.sanitizeItemEvidenceAndLinks = sanitizeItemEvidenceAndLinks;
 exports.mapAIProviderError = mapAIProviderError;
 exports.buildSpecificationId = buildSpecificationId;
-var engineeringSpecificationSchema_1 = __webpack_require__(182);
-var AIProvider_1 = __webpack_require__(3400);
-var RequirementsExtractionService_1 = __webpack_require__(1899);
-var RequirementsIntelligenceService_1 = __webpack_require__(7149);
+var engineeringSpecificationSchema_1 = __webpack_require__(7455);
+var AIProvider_1 = __webpack_require__(273);
+var RequirementsExtractionService_1 = __webpack_require__(4406);
+var RequirementsIntelligenceService_1 = __webpack_require__(5580);
 exports.DEFAULT_LENS_MAX_SINGLE_PASS_CHARS = 45000;
 exports.DEFAULT_LENS_MAX_BATCH_CHARS = 22000;
 exports.DEFAULT_LENS_MAX_TOTAL_CHARS = 200000;
@@ -10840,7 +10840,7 @@ function buildSpecificationId(prefix, pageId, pageVersion, suffix) {
 
 /***/ },
 
-/***/ 3394
+/***/ 9079
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -10882,7 +10882,7 @@ exports.AIProviderError = AIProviderError;
 
 /***/ },
 
-/***/ 615
+/***/ 7570
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -10903,22 +10903,22 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.rovoPrepareJiraDeliveryPlan = exports.rovoGetTraceabilityGaps = exports.rovoGetPrdWorkspaceContext = exports.rovoAssessPrdReadiness = exports.rovoAssessPrdChangeImpact = exports.analysisConsumerHandler = exports.handler = void 0;
-var index_1 = __webpack_require__(2215);
+var index_1 = __webpack_require__(3450);
 Object.defineProperty(exports, "handler", ({ enumerable: true, get: function () { return index_1.handler; } }));
-var analysisConsumer_1 = __webpack_require__(1153);
+var analysisConsumer_1 = __webpack_require__(342);
 Object.defineProperty(exports, "analysisConsumerHandler", ({ enumerable: true, get: function () { return analysisConsumer_1.analysisConsumerHandler; } }));
-var rovoActionHandlers_1 = __webpack_require__(3625);
+var rovoActionHandlers_1 = __webpack_require__(6408);
 Object.defineProperty(exports, "rovoAssessPrdChangeImpact", ({ enumerable: true, get: function () { return rovoActionHandlers_1.rovoAssessPrdChangeImpact; } }));
 Object.defineProperty(exports, "rovoAssessPrdReadiness", ({ enumerable: true, get: function () { return rovoActionHandlers_1.rovoAssessPrdReadiness; } }));
 Object.defineProperty(exports, "rovoGetPrdWorkspaceContext", ({ enumerable: true, get: function () { return rovoActionHandlers_1.rovoGetPrdWorkspaceContext; } }));
 Object.defineProperty(exports, "rovoGetTraceabilityGaps", ({ enumerable: true, get: function () { return rovoActionHandlers_1.rovoGetTraceabilityGaps; } }));
 Object.defineProperty(exports, "rovoPrepareJiraDeliveryPlan", ({ enumerable: true, get: function () { return rovoActionHandlers_1.rovoPrepareJiraDeliveryPlan; } }));
-__exportStar(__webpack_require__(1321), exports);
+__exportStar(__webpack_require__(9596), exports);
 
 
 /***/ },
 
-/***/ 8580
+/***/ 9627
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -10990,7 +10990,7 @@ exports.confluencePublicationRepository = exports.ConfluencePublicationStorageEr
 exports.buildPublicationId = buildPublicationId;
 exports.createConfluencePublicationRepository = createConfluencePublicationRepository;
 var kvs_1 = __webpack_require__(328);
-var PrdMetadataRepository_1 = __webpack_require__(1247);
+var PrdMetadataRepository_1 = __webpack_require__(1172);
 var zod_1 = __webpack_require__(7552);
 var PUB_LATEST_PREFIX = 'prd:pub:latest:';
 var PUB_LOCK_PREFIX = 'prd:pub:lock:';
@@ -11391,7 +11391,7 @@ exports.confluencePublicationRepository = createConfluencePublicationRepository(
 
 /***/ },
 
-/***/ 1997
+/***/ 7048
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -11461,8 +11461,8 @@ exports.deliveryPlanRepository = exports.DeliveryPlanStorageError = void 0;
 exports.createDeliveryPlanRepository = createDeliveryPlanRepository;
 var kvs_1 = __webpack_require__(328);
 var zod_1 = __webpack_require__(7552);
-var deliveryPlanSchema_1 = __webpack_require__(5898);
-var lensStorageUtils_1 = __webpack_require__(6800);
+var deliveryPlanSchema_1 = __webpack_require__(6436);
+var lensStorageUtils_1 = __webpack_require__(4037);
 var LATEST_KEY_PREFIX = 'prd:jira:plan:latest:';
 var VERSION_KEY_PREFIX = 'prd:jira:plan:version:';
 var HISTORY_KEY_PREFIX = 'prd:jira:plan:history:';
@@ -11818,7 +11818,7 @@ exports.deliveryPlanRepository = createDeliveryPlanRepository();
 
 /***/ },
 
-/***/ 8307
+/***/ 6192
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -11894,9 +11894,9 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.designSpecificationRepository = void 0;
 exports.buildDesignSpecHistoryEntry = buildDesignSpecHistoryEntry;
 exports.createDesignSpecificationRepository = createDesignSpecificationRepository;
-var PrdMetadataRepository_1 = __webpack_require__(1247);
-var designSpecificationSchema_1 = __webpack_require__(2670);
-var lensStorageUtils_1 = __webpack_require__(6800);
+var PrdMetadataRepository_1 = __webpack_require__(1172);
+var designSpecificationSchema_1 = __webpack_require__(3130);
+var lensStorageUtils_1 = __webpack_require__(4037);
 var LATEST_KEY_PREFIX = 'prd:design-spec:latest:';
 var VERSION_KEY_PREFIX = 'prd:design-spec:version:';
 var ORIG_KEY_PREFIX = 'prd:design-spec:orig:';
@@ -12144,7 +12144,7 @@ function createDesignSpecificationRepository(kvsClient) {
                 var _a, readOffloadedOriginal, isRecord, extractInline, validateOrig, fromVersion, latest;
                 return __generator(this, function (_b) {
                     switch (_b.label) {
-                        case 0: return [4 /*yield*/, Promise.resolve().then(function () { return __webpack_require__(6800); })];
+                        case 0: return [4 /*yield*/, Promise.resolve().then(function () { return __webpack_require__(4037); })];
                         case 1:
                             _a = _b.sent(), readOffloadedOriginal = _a.readOffloadedOriginal, isRecord = _a.isRecord;
                             extractInline = function (raw) {
@@ -12591,7 +12591,7 @@ exports.designSpecificationRepository = createDesignSpecificationRepository();
 
 /***/ },
 
-/***/ 7290
+/***/ 6991
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -12683,8 +12683,8 @@ exports.engineeringSpecificationRepository = exports.EngineeringSpecStorageError
 exports.buildEngineeringSpecHistoryEntry = buildEngineeringSpecHistoryEntry;
 exports.createEngineeringSpecificationRepository = createEngineeringSpecificationRepository;
 var kvs_1 = __webpack_require__(328);
-var PrdMetadataRepository_1 = __webpack_require__(1247);
-var engineeringSpecificationSchema_1 = __webpack_require__(182);
+var PrdMetadataRepository_1 = __webpack_require__(1172);
+var engineeringSpecificationSchema_1 = __webpack_require__(7455);
 var LATEST_KEY_PREFIX = 'prd:eng-spec:latest:';
 var VERSION_KEY_PREFIX = 'prd:eng-spec:version:';
 var ORIG_KEY_PREFIX = 'prd:eng-spec:orig:';
@@ -13101,7 +13101,7 @@ function createEngineeringSpecificationRepository(kvsClient) {
                 var _a, readOffloadedOriginal, isRecord, extractInline, validateOrig, fromVersion, latest;
                 return __generator(this, function (_b) {
                     switch (_b.label) {
-                        case 0: return [4 /*yield*/, Promise.resolve().then(function () { return __webpack_require__(6800); })];
+                        case 0: return [4 /*yield*/, Promise.resolve().then(function () { return __webpack_require__(4037); })];
                         case 1:
                             _a = _b.sent(), readOffloadedOriginal = _a.readOffloadedOriginal, isRecord = _a.isRecord;
                             extractInline = function (raw) {
@@ -13581,7 +13581,7 @@ exports.engineeringSpecificationRepository = createEngineeringSpecificationRepos
 
 /***/ },
 
-/***/ 4049
+/***/ 8084
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -13642,7 +13642,7 @@ exports.jiraIssueMappingRepository = exports.JiraIssueMappingStorageError = void
 exports.createJiraIssueMappingRepository = createJiraIssueMappingRepository;
 var kvs_1 = __webpack_require__(328);
 var zod_1 = __webpack_require__(7552);
-var lensStorageUtils_1 = __webpack_require__(6800);
+var lensStorageUtils_1 = __webpack_require__(4037);
 var MAPPINGS_KEY_PREFIX = 'prd:jira:mappings:';
 var defaultKvsClient = {
     get: function (key) { return kvs_1.default.get(key); },
@@ -13786,7 +13786,438 @@ exports.jiraIssueMappingRepository = createJiraIssueMappingRepository();
 
 /***/ },
 
-/***/ 2117
+/***/ 4575
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+var __extends = (this && this.__extends) || (function () {
+    var extendStatics = function (d, b) {
+        extendStatics = Object.setPrototypeOf ||
+            ({ __proto__: [] } instanceof Array && function (d, b) { d.__proto__ = b; }) ||
+            function (d, b) { for (var p in b) if (Object.prototype.hasOwnProperty.call(b, p)) d[p] = b[p]; };
+        return extendStatics(d, b);
+    };
+    return function (d, b) {
+        if (typeof b !== "function" && b !== null)
+            throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
+        extendStatics(d, b);
+        function __() { this.constructor = d; }
+        d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+    };
+})();
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.jiraProjectCreationRepository = exports.JiraProjectCreationStorageError = exports.MAX_PROJECT_CREATION_HISTORY_ENTRIES = void 0;
+exports.createJiraProjectCreationRepository = createJiraProjectCreationRepository;
+var kvs_1 = __webpack_require__(328);
+var node_crypto_1 = __webpack_require__(7598);
+var zod_1 = __webpack_require__(7552);
+var jiraProjectCreationSchema_1 = __webpack_require__(5186);
+var lensStorageUtils_1 = __webpack_require__(4037);
+var RECORD_KEY_PREFIX = 'prd:jira:project-creation:';
+var LOCK_KEY_PREFIX = 'prd:jira:project-create-lock:';
+var DEFAULT_LOCK_TTL_MS = 90000;
+exports.MAX_PROJECT_CREATION_HISTORY_ENTRIES = 5;
+var defaultKvsClient = {
+    get: function (key) { return kvs_1.default.get(key); },
+    set: function (key, value) { return kvs_1.default.set(key, value); },
+    delete: function (key) { return kvs_1.default.delete(key); },
+};
+var jiraErrorSchema = zod_1.z.object({
+    code: zod_1.z.string().min(1),
+    message: zod_1.z.string().min(1),
+    retryable: zod_1.z.boolean(),
+    httpStatus: zod_1.z.number().int().optional(),
+    guidance: zod_1.z.string().optional(),
+});
+var sourceStatusSchema = zod_1.z.enum(['included', 'missing', 'stale', 'unapproved']);
+/**
+ * Accepts both current deterministic records and legacy pre-refactor blueprint
+ * records so existing completed, partially configured, and draft records stay
+ * intact without destructive migrations or AI calls.
+ */
+var storedRecordSchema = zod_1.z.object({
+    schemaVersion: zod_1.z.literal('1.0'),
+    pageId: zod_1.z.string().min(1),
+    pageTitle: zod_1.z.string().min(1),
+    spaceId: zod_1.z.string().min(1),
+    lifecycleStatus: zod_1.z.enum([
+        'not_started',
+        'blueprint_generating',
+        'blueprint_ready',
+        'awaiting_review',
+        'ready_to_create',
+        'creating',
+        'created',
+        'partially_configured',
+        'failed',
+    ]),
+    reviewStatus: zod_1.z.enum([
+        'not_reviewed',
+        'in_review',
+        'ready_to_create',
+        'approved_and_created',
+    ]),
+    blueprintVersion: zod_1.z.number().int().nonnegative().default(0),
+    blueprint: jiraProjectCreationSchema_1.legacyStoredBlueprintSchema.nullable().default(null),
+    blueprintMetadata: zod_1.z
+        .object({
+        blueprintVersion: zod_1.z.number().int().positive(),
+        generatedAt: zod_1.z.string().min(1),
+        sourcePageVersion: zod_1.z.number().int().nonnegative(),
+        extractionId: zod_1.z.string().optional(),
+        intelligenceAnalysisId: zod_1.z.string().optional(),
+        provider: zod_1.z.enum(['gemini', 'mock']),
+        model: zod_1.z.string().min(1),
+        isMock: zod_1.z.boolean(),
+        usage: zod_1.z
+            .object({
+            inputTokens: zod_1.z.number().optional(),
+            outputTokens: zod_1.z.number().optional(),
+            totalTokens: zod_1.z.number().optional(),
+            thoughtsTokens: zod_1.z.number().optional(),
+        })
+            .optional(),
+        contextSummary: zod_1.z.object({
+            prdTitle: zod_1.z.string(),
+            prdVersion: zod_1.z.number().int().nonnegative(),
+            extraction: zod_1.z.object({
+                status: sourceStatusSchema,
+                requirementCount: zod_1.z.number().optional(),
+                pageVersion: zod_1.z.number().optional(),
+            }),
+            intelligence: zod_1.z.object({
+                status: sourceStatusSchema,
+                findingCount: zod_1.z.number().optional(),
+            }),
+            engineeringSpec: zod_1.z.object({
+                status: sourceStatusSchema,
+                approvedClarificationsCount: zod_1.z.number(),
+            }),
+            designSpec: zod_1.z.object({
+                status: sourceStatusSchema,
+                approvedClarificationsCount: zod_1.z.number(),
+            }),
+            qaSpec: zod_1.z.object({
+                status: sourceStatusSchema,
+                approvedClarificationsCount: zod_1.z.number(),
+            }),
+        }),
+    })
+        .nullable()
+        .default(null),
+    editedConfig: jiraProjectCreationSchema_1.jiraProjectEditedConfigSchema.nullable().default(null),
+    validationSnapshot: zod_1.z
+        .object({
+        isValid: zod_1.z.boolean(),
+        canCreate: zod_1.z.boolean(),
+        hasAdminPermission: zod_1.z.boolean(),
+        keyChecked: zod_1.z.boolean(),
+        keyAvailable: zod_1.z.boolean().nullable(),
+        templateSupported: zod_1.z.boolean(),
+        existingAssociationDetected: zod_1.z.boolean(),
+        fieldIssues: zod_1.z.array(zod_1.z.object({
+            field: zod_1.z.string(),
+            message: zod_1.z.string(),
+            severity: zod_1.z.enum(['error', 'warning']),
+        })),
+        manualOnlyItems: zod_1.z.array(zod_1.z.string()),
+        validatedAt: zod_1.z.string(),
+        configFingerprint: zod_1.z.string(),
+    })
+        .nullable()
+        .default(null),
+    creationAttempt: zod_1.z
+        .object({
+        attemptId: zod_1.z.string().min(1),
+        attemptedKey: zod_1.z.string().min(1),
+        attemptedName: zod_1.z.string().min(1),
+        startedAt: zod_1.z.string().min(1),
+        retryRequiresVerification: zod_1.z.boolean(),
+    })
+        .nullable()
+        .default(null),
+    createdProject: zod_1.z
+        .object({
+        id: zod_1.z.string().min(1),
+        key: zod_1.z.string().min(1),
+        name: zod_1.z.string().min(1),
+        webUrl: zod_1.z.string().optional(),
+        projectTypeKey: zod_1.z.string().min(1),
+        projectStyle: zod_1.z.string().optional(),
+        createdAt: zod_1.z.string().min(1),
+        verifiedAt: zod_1.z.string().optional(),
+    })
+        .nullable()
+        .default(null),
+    componentResults: zod_1.z
+        .array(zod_1.z.object({
+        name: zod_1.z.string(),
+        description: zod_1.z.string().optional(),
+        status: zod_1.z.enum(['created', 'already_existed', 'failed', 'manual_required']),
+        componentId: zod_1.z.string().optional(),
+        error: zod_1.z.string().optional(),
+        reason: zod_1.z.string().optional(),
+    }))
+        .default([]),
+    appliedLabels: zod_1.z.array(zod_1.z.string()).default([]),
+    manualPendingItems: zod_1.z.array(zod_1.z.string()).default([]),
+    lastError: jiraErrorSchema.nullable().default(null),
+    history: zod_1.z
+        .array(zod_1.z.object({
+        blueprintVersion: zod_1.z.number().int().positive(),
+        generatedAt: zod_1.z.string().min(1),
+        sourcePageVersion: zod_1.z.number().int().nonnegative(),
+        suggestedKey: zod_1.z.string().min(1),
+        suggestedName: zod_1.z.string().min(1),
+        projectTypeKey: zod_1.z.string().min(1),
+        projectTemplateKey: zod_1.z.string().min(1),
+        provider: zod_1.z.enum(['gemini', 'mock']),
+        model: zod_1.z.string().min(1),
+        isMock: zod_1.z.boolean(),
+    }))
+        .default([]),
+    updatedAt: zod_1.z.string().min(1),
+});
+var JiraProjectCreationStorageError = /** @class */ (function (_super) {
+    __extends(JiraProjectCreationStorageError, _super);
+    function JiraProjectCreationStorageError(message, retryable) {
+        if (retryable === void 0) { retryable = true; }
+        var _newTarget = this.constructor;
+        var _this = _super.call(this, message) || this;
+        Object.setPrototypeOf(_this, _newTarget.prototype);
+        _this.name = 'JiraProjectCreationStorageError';
+        _this.retryable = retryable;
+        return _this;
+    }
+    JiraProjectCreationStorageError.prototype.toJiraError = function () {
+        return {
+            code: 'STORAGE_ERROR',
+            message: this.message,
+            retryable: this.retryable,
+        };
+    };
+    return JiraProjectCreationStorageError;
+}(Error));
+exports.JiraProjectCreationStorageError = JiraProjectCreationStorageError;
+function createJiraProjectCreationRepository(kvsClient) {
+    if (kvsClient === void 0) { kvsClient = defaultKvsClient; }
+    return {
+        getByPageId: function (pageId) {
+            return __awaiter(this, void 0, void 0, function () {
+                var key, raw, error_1, parsed;
+                return __generator(this, function (_a) {
+                    switch (_a.label) {
+                        case 0:
+                            key = (0, lensStorageUtils_1.buildLensKey)(RECORD_KEY_PREFIX, pageId);
+                            _a.label = 1;
+                        case 1:
+                            _a.trys.push([1, 3, , 4]);
+                            return [4 /*yield*/, kvsClient.get(key)];
+                        case 2:
+                            raw = _a.sent();
+                            return [3 /*break*/, 4];
+                        case 3:
+                            error_1 = _a.sent();
+                            console.error('[JiraProjectCreationRepository] Failed to read record from KVS', { errorName: error_1 instanceof Error ? error_1.name : 'UnknownError' });
+                            throw new JiraProjectCreationStorageError('Unable to retrieve saved Jira project creation record from Forge storage.', true);
+                        case 4:
+                            if (raw === undefined || raw === null) {
+                                return [2 /*return*/, null];
+                            }
+                            parsed = storedRecordSchema.safeParse(raw);
+                            if (!parsed.success) {
+                                console.warn('[JiraProjectCreationRepository] Ignoring incompatible creation record', { pageId: pageId });
+                                return [2 /*return*/, null];
+                            }
+                            return [2 /*return*/, parsed.data];
+                    }
+                });
+            });
+        },
+        save: function (record) {
+            return __awaiter(this, void 0, void 0, function () {
+                var key, boundedRecord, parsed, error_2;
+                var _a, _b;
+                return __generator(this, function (_c) {
+                    switch (_c.label) {
+                        case 0:
+                            key = (0, lensStorageUtils_1.buildLensKey)(RECORD_KEY_PREFIX, record.pageId);
+                            boundedRecord = __assign(__assign({}, record), { history: record.history.slice(0, exports.MAX_PROJECT_CREATION_HISTORY_ENTRIES) });
+                            parsed = storedRecordSchema.safeParse(boundedRecord);
+                            if (!parsed.success) {
+                                throw new JiraProjectCreationStorageError("Jira project creation record failed validation before save: ".concat((_b = (_a = parsed.error.issues[0]) === null || _a === void 0 ? void 0 : _a.message) !== null && _b !== void 0 ? _b : 'invalid'), false);
+                            }
+                            (0, lensStorageUtils_1.assertLensKvsSizeWithinLimit)(parsed.data, 'Jira project creation record');
+                            _c.label = 1;
+                        case 1:
+                            _c.trys.push([1, 3, , 4]);
+                            return [4 /*yield*/, kvsClient.set(key, parsed.data)];
+                        case 2:
+                            _c.sent();
+                            return [3 /*break*/, 4];
+                        case 3:
+                            error_2 = _c.sent();
+                            console.error('[JiraProjectCreationRepository] Failed to write record to KVS', { errorName: error_2 instanceof Error ? error_2.name : 'UnknownError' });
+                            throw new JiraProjectCreationStorageError('Unable to save Jira project creation record to Forge storage.', true);
+                        case 4: return [2 /*return*/];
+                    }
+                });
+            });
+        },
+        getActiveLock: function (pageId) {
+            return __awaiter(this, void 0, void 0, function () {
+                var key, raw, expiresMs, _a;
+                return __generator(this, function (_b) {
+                    switch (_b.label) {
+                        case 0:
+                            key = (0, lensStorageUtils_1.buildLensKey)(LOCK_KEY_PREFIX, pageId);
+                            _b.label = 1;
+                        case 1:
+                            _b.trys.push([1, 3, , 4]);
+                            return [4 /*yield*/, kvsClient.get(key)];
+                        case 2:
+                            raw = _b.sent();
+                            if (!(0, lensStorageUtils_1.isRecord)(raw))
+                                return [2 /*return*/, null];
+                            if (typeof raw.lockId !== 'string' ||
+                                typeof raw.expiresAt !== 'string') {
+                                return [2 /*return*/, null];
+                            }
+                            expiresMs = Date.parse(raw.expiresAt);
+                            if (!Number.isFinite(expiresMs) || expiresMs <= Date.now()) {
+                                return [2 /*return*/, null];
+                            }
+                            return [2 /*return*/, raw];
+                        case 3:
+                            _a = _b.sent();
+                            return [2 /*return*/, null];
+                        case 4: return [2 /*return*/];
+                    }
+                });
+            });
+        },
+        acquireLock: function (params) {
+            return __awaiter(this, void 0, void 0, function () {
+                var existing, key, nowMs, ttlMs, lock, verify, _a;
+                var _b;
+                return __generator(this, function (_c) {
+                    switch (_c.label) {
+                        case 0: return [4 /*yield*/, this.getActiveLock(params.pageId)];
+                        case 1:
+                            existing = _c.sent();
+                            if (existing) {
+                                return [2 /*return*/, null];
+                            }
+                            key = (0, lensStorageUtils_1.buildLensKey)(LOCK_KEY_PREFIX, params.pageId);
+                            nowMs = Date.now();
+                            ttlMs = (_b = params.ttlMs) !== null && _b !== void 0 ? _b : DEFAULT_LOCK_TTL_MS;
+                            lock = __assign({ lockId: (0, node_crypto_1.randomUUID)(), pageId: params.pageId, action: params.action, acquiredAt: new Date(nowMs).toISOString(), expiresAt: new Date(nowMs + ttlMs).toISOString() }, (params.actorAccountId
+                                ? { actorAccountId: params.actorAccountId }
+                                : {}));
+                            _c.label = 2;
+                        case 2:
+                            _c.trys.push([2, 5, , 6]);
+                            return [4 /*yield*/, kvsClient.set(key, lock)];
+                        case 3:
+                            _c.sent();
+                            return [4 /*yield*/, kvsClient.get(key)];
+                        case 4:
+                            verify = _c.sent();
+                            if (!(0, lensStorageUtils_1.isRecord)(verify) || verify.lockId !== lock.lockId) {
+                                return [2 /*return*/, null];
+                            }
+                            return [2 /*return*/, lock];
+                        case 5:
+                            _a = _c.sent();
+                            return [2 /*return*/, null];
+                        case 6: return [2 /*return*/];
+                    }
+                });
+            });
+        },
+        releaseLock: function (pageId, lockId) {
+            return __awaiter(this, void 0, void 0, function () {
+                var key, raw, _a;
+                return __generator(this, function (_b) {
+                    switch (_b.label) {
+                        case 0:
+                            key = (0, lensStorageUtils_1.buildLensKey)(LOCK_KEY_PREFIX, pageId);
+                            _b.label = 1;
+                        case 1:
+                            _b.trys.push([1, 5, , 6]);
+                            return [4 /*yield*/, kvsClient.get(key)];
+                        case 2:
+                            raw = _b.sent();
+                            if (!((0, lensStorageUtils_1.isRecord)(raw) && raw.lockId === lockId)) return [3 /*break*/, 4];
+                            return [4 /*yield*/, kvsClient.delete(key)];
+                        case 3:
+                            _b.sent();
+                            _b.label = 4;
+                        case 4: return [3 /*break*/, 6];
+                        case 5:
+                            _a = _b.sent();
+                            return [3 /*break*/, 6];
+                        case 6: return [2 /*return*/];
+                    }
+                });
+            });
+        },
+    };
+}
+exports.jiraProjectCreationRepository = createJiraProjectCreationRepository();
+
+
+/***/ },
+
+/***/ 690
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -14045,7 +14476,7 @@ exports.jiraProjectRepository = createJiraProjectRepository();
 
 /***/ },
 
-/***/ 6153
+/***/ 5196
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -14115,7 +14546,7 @@ exports.jiraSyncRepository = exports.JiraSyncStorageError = void 0;
 exports.createJiraSyncRepository = createJiraSyncRepository;
 var kvs_1 = __webpack_require__(328);
 var zod_1 = __webpack_require__(7552);
-var lensStorageUtils_1 = __webpack_require__(6800);
+var lensStorageUtils_1 = __webpack_require__(4037);
 var IMPACT_KEY_PREFIX = 'prd:jira:impact:';
 var SYNC_HISTORY_KEY_PREFIX = 'prd:jira:sync-history:';
 var MAX_SYNC_HISTORY = 30;
@@ -14348,7 +14779,7 @@ exports.jiraSyncRepository = createJiraSyncRepository();
 
 /***/ },
 
-/***/ 1247
+/***/ 1172
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -14525,7 +14956,7 @@ exports.prdMetadataRepository = createPrdMetadataRepository();
 
 /***/ },
 
-/***/ 8439
+/***/ 5700
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -14601,9 +15032,9 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.qaSpecificationRepository = void 0;
 exports.buildQaSpecHistoryEntry = buildQaSpecHistoryEntry;
 exports.createQaSpecificationRepository = createQaSpecificationRepository;
-var PrdMetadataRepository_1 = __webpack_require__(1247);
-var qaSpecificationSchema_1 = __webpack_require__(4881);
-var lensStorageUtils_1 = __webpack_require__(6800);
+var PrdMetadataRepository_1 = __webpack_require__(1172);
+var qaSpecificationSchema_1 = __webpack_require__(4066);
+var lensStorageUtils_1 = __webpack_require__(4037);
 var LATEST_KEY_PREFIX = 'prd:qa-spec:latest:';
 var VERSION_KEY_PREFIX = 'prd:qa-spec:version:';
 var ORIG_KEY_PREFIX = 'prd:qa-spec:orig:';
@@ -14847,7 +15278,7 @@ function createQaSpecificationRepository(kvsClient) {
                 var _a, readOffloadedOriginal, isRecord, extractInline, validateOrig, fromVersion, latest;
                 return __generator(this, function (_b) {
                     switch (_b.label) {
-                        case 0: return [4 /*yield*/, Promise.resolve().then(function () { return __webpack_require__(6800); })];
+                        case 0: return [4 /*yield*/, Promise.resolve().then(function () { return __webpack_require__(4037); })];
                         case 1:
                             _a = _b.sent(), readOffloadedOriginal = _a.readOffloadedOriginal, isRecord = _a.isRecord;
                             extractInline = function (raw) {
@@ -15293,7 +15724,7 @@ exports.qaSpecificationRepository = createQaSpecificationRepository();
 
 /***/ },
 
-/***/ 5421
+/***/ 7032
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -15374,8 +15805,8 @@ exports.requirementsIntelligenceRepository = exports.IntelligenceStorageError = 
 exports.buildHistoryEntry = buildHistoryEntry;
 exports.createRequirementsIntelligenceRepository = createRequirementsIntelligenceRepository;
 var kvs_1 = __webpack_require__(328);
-var PrdMetadataRepository_1 = __webpack_require__(1247);
-var intelligenceSchema_1 = __webpack_require__(1105);
+var PrdMetadataRepository_1 = __webpack_require__(1172);
+var intelligenceSchema_1 = __webpack_require__(6852);
 var LATEST_KEY_PREFIX = 'prd:intelligence:latest:';
 var VERSION_KEY_PREFIX = 'prd:intelligence:version:';
 var HISTORY_KEY_PREFIX = 'prd:intelligence:history:';
@@ -15918,7 +16349,7 @@ exports.requirementsIntelligenceRepository = createRequirementsIntelligenceRepos
 
 /***/ },
 
-/***/ 4536
+/***/ 5317
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -15989,8 +16420,8 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.analysisRepository = exports.AnalysisStorageError = void 0;
 exports.createAnalysisRepository = createAnalysisRepository;
 var kvs_1 = __webpack_require__(328);
-var PrdMetadataRepository_1 = __webpack_require__(1247);
-var requirementsSchema_1 = __webpack_require__(906);
+var PrdMetadataRepository_1 = __webpack_require__(1172);
+var requirementsSchema_1 = __webpack_require__(1963);
 var ANALYSIS_KEY_PREFIX = 'prd:analysis:';
 var JOB_KEY_PREFIX = 'prd:job:';
 var JOB_INPUT_KEY_PREFIX = 'prd:job-input:';
@@ -16289,7 +16720,7 @@ exports.analysisRepository = createAnalysisRepository();
 
 /***/ },
 
-/***/ 6692
+/***/ 9649
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -16308,7 +16739,7 @@ exports.configRepository = {
 
 /***/ },
 
-/***/ 6800
+/***/ 4037
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -16692,7 +17123,7 @@ function buildUpdatedReviewMetadata(params) {
 
 /***/ },
 
-/***/ 2215
+/***/ 3450
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -16745,7 +17176,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     }
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.handler = exports.ANALYSIS_QUEUE_NAME = exports.resolveUpsertQaClarification = exports.resolveUpsertDesignClarification = exports.resolveUpdateQaSpecReview = exports.resolveUpdateDesignSpecReview = exports.resolveSavedQaSpec = exports.resolveSavedDesignSpec = exports.resolveResolveQaOpenQuestion = exports.resolveResolveDesignOpenQuestion = exports.resolveQaSpecStatus = exports.resolveLensOriginalSpecification = exports.resolveGetQaSpecVersion = exports.resolveGetDesignSpecVersion = exports.resolveGenerateQaSpec = exports.resolveGenerateDesignSpec = exports.resolveEditQaSpecItem = exports.resolveEditDesignSpecItem = exports.resolveDesignSpecStatus = exports.resolveDecideQaRecommendation = exports.resolveDecideDesignRecommendation = exports.resolveUpdateDeliveryWorkItem = exports.resolveSaveJiraProjectAssociation = exports.resolveRefreshJiraIssueStatuses = exports.resolveGetSavedDeliveryPlan = exports.resolveGetJiraTraceability = exports.resolveGetJiraProjectMetadata = exports.resolveGetJiraConnectionStatus = exports.resolveGetJiraChangeImpact = exports.resolveGetDeliveryPlanVersion = exports.resolveGetDeliveryPlanStatus = exports.resolveGenerateDeliveryPlan = exports.resolveDiscoverJiraProjects = exports.resolveDisconnectJiraProject = exports.resolveDecideJiraImpactProposal = exports.resolveCreateApprovedJiraIssues = exports.resolveBulkUpdateWorkItemReview = exports.resolveApplyApprovedJiraUpdates = exports.resolveAnalyzeJiraChangeImpact = void 0;
+exports.handler = exports.ANALYSIS_QUEUE_NAME = exports.resolveUpsertQaClarification = exports.resolveUpsertDesignClarification = exports.resolveUpdateQaSpecReview = exports.resolveUpdateDesignSpecReview = exports.resolveSavedQaSpec = exports.resolveSavedDesignSpec = exports.resolveResolveQaOpenQuestion = exports.resolveResolveDesignOpenQuestion = exports.resolveQaSpecStatus = exports.resolveLensOriginalSpecification = exports.resolveGetQaSpecVersion = exports.resolveGetDesignSpecVersion = exports.resolveGenerateQaSpec = exports.resolveGenerateDesignSpec = exports.resolveEditQaSpecItem = exports.resolveEditDesignSpecItem = exports.resolveDesignSpecStatus = exports.resolveDecideQaRecommendation = exports.resolveDecideDesignRecommendation = exports.resolveValidateJiraProjectCreation = exports.resolveUpdateDeliveryWorkItem = exports.resolveSearchJiraProjectLeads = exports.resolveSaveJiraProjectDraft = exports.resolveSaveJiraProjectAssociation = exports.resolveRetryJiraProjectSetup = exports.resolveRefreshJiraIssueStatuses = exports.resolveGetSavedDeliveryPlan = exports.resolveGetJiraTraceability = exports.resolveGetJiraProjectMetadata = exports.resolveGetJiraProjectCreationState = exports.resolveGetJiraProjectCreationOptions = exports.resolveGetJiraConnectionStatus = exports.resolveGetJiraChangeImpact = exports.resolveGetDeliveryPlanVersion = exports.resolveGetDeliveryPlanStatus = exports.resolveGenerateDeliveryPlan = exports.resolveDiscoverJiraProjects = exports.resolveDisconnectJiraProject = exports.resolveDecideJiraImpactProposal = exports.resolveCreateJiraProject = exports.resolveCreateApprovedJiraIssues = exports.resolveCheckJiraProjectKey = exports.resolveBulkUpdateWorkItemReview = exports.resolveApplyApprovedJiraUpdates = exports.resolveAnalyzeJiraChangeImpact = void 0;
 exports.buildHealthStatus = buildHealthStatus;
 exports.buildWorkspaceOverview = buildWorkspaceOverview;
 exports.isGlobalPageContext = isGlobalPageContext;
@@ -16780,27 +17211,27 @@ exports.resolveLauncherSummary = resolveLauncherSummary;
 exports.resolveListSelectablePrds = resolveListSelectablePrds;
 exports.resolveGetPrdExecutionGraph = resolveGetPrdExecutionGraph;
 var node_crypto_1 = __webpack_require__(7598);
-var workspaceBundleService_1 = __webpack_require__(1474);
-var PrdExecutionGraphService_1 = __webpack_require__(3469);
+var workspaceBundleService_1 = __webpack_require__(8627);
+var PrdExecutionGraphService_1 = __webpack_require__(3336);
 var events_1 = __webpack_require__(7957);
 var zod_1 = __webpack_require__(7552);
 var resolver_1 = __webpack_require__(2382);
-var engineeringSpecificationSchema_1 = __webpack_require__(182);
-var intelligenceSchema_1 = __webpack_require__(1105);
-var EngineeringSpecificationService_1 = __webpack_require__(904);
-var RequirementsExtractionService_1 = __webpack_require__(1899);
-var RequirementsIntelligenceService_1 = __webpack_require__(7149);
-var analysisRepository_1 = __webpack_require__(4536);
-var configRepository_1 = __webpack_require__(6692);
-var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
-var aiService_1 = __webpack_require__(4245);
-var ConfluencePublishingService_1 = __webpack_require__(7206);
-var confluenceService_1 = __webpack_require__(6897);
-var jiraService_1 = __webpack_require__(6379);
-var prdWorkspaceService_1 = __webpack_require__(5190);
-var index_1 = __webpack_require__(1321);
-var teamLensResolvers_1 = __webpack_require__(779);
+var engineeringSpecificationSchema_1 = __webpack_require__(7455);
+var intelligenceSchema_1 = __webpack_require__(6852);
+var EngineeringSpecificationService_1 = __webpack_require__(2877);
+var RequirementsExtractionService_1 = __webpack_require__(4406);
+var RequirementsIntelligenceService_1 = __webpack_require__(5580);
+var analysisRepository_1 = __webpack_require__(5317);
+var configRepository_1 = __webpack_require__(9649);
+var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
+var aiService_1 = __webpack_require__(2870);
+var ConfluencePublishingService_1 = __webpack_require__(577);
+var confluenceService_1 = __webpack_require__(8430);
+var jiraService_1 = __webpack_require__(6128);
+var prdWorkspaceService_1 = __webpack_require__(769);
+var index_1 = __webpack_require__(9596);
+var teamLensResolvers_1 = __webpack_require__(1434);
 Object.defineProperty(exports, "resolveDecideDesignRecommendation", ({ enumerable: true, get: function () { return teamLensResolvers_1.resolveDecideDesignRecommendation; } }));
 Object.defineProperty(exports, "resolveDecideQaRecommendation", ({ enumerable: true, get: function () { return teamLensResolvers_1.resolveDecideQaRecommendation; } }));
 Object.defineProperty(exports, "resolveDesignSpecStatus", ({ enumerable: true, get: function () { return teamLensResolvers_1.resolveDesignSpecStatus; } }));
@@ -16820,11 +17251,13 @@ Object.defineProperty(exports, "resolveUpdateDesignSpecReview", ({ enumerable: t
 Object.defineProperty(exports, "resolveUpdateQaSpecReview", ({ enumerable: true, get: function () { return teamLensResolvers_1.resolveUpdateQaSpecReview; } }));
 Object.defineProperty(exports, "resolveUpsertDesignClarification", ({ enumerable: true, get: function () { return teamLensResolvers_1.resolveUpsertDesignClarification; } }));
 Object.defineProperty(exports, "resolveUpsertQaClarification", ({ enumerable: true, get: function () { return teamLensResolvers_1.resolveUpsertQaClarification; } }));
-var jiraResolvers_1 = __webpack_require__(7436);
+var jiraResolvers_1 = __webpack_require__(7157);
 Object.defineProperty(exports, "resolveAnalyzeJiraChangeImpact", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveAnalyzeJiraChangeImpact; } }));
 Object.defineProperty(exports, "resolveApplyApprovedJiraUpdates", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveApplyApprovedJiraUpdates; } }));
 Object.defineProperty(exports, "resolveBulkUpdateWorkItemReview", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveBulkUpdateWorkItemReview; } }));
+Object.defineProperty(exports, "resolveCheckJiraProjectKey", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveCheckJiraProjectKey; } }));
 Object.defineProperty(exports, "resolveCreateApprovedJiraIssues", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveCreateApprovedJiraIssues; } }));
+Object.defineProperty(exports, "resolveCreateJiraProject", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveCreateJiraProject; } }));
 Object.defineProperty(exports, "resolveDecideJiraImpactProposal", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveDecideJiraImpactProposal; } }));
 Object.defineProperty(exports, "resolveDisconnectJiraProject", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveDisconnectJiraProject; } }));
 Object.defineProperty(exports, "resolveDiscoverJiraProjects", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveDiscoverJiraProjects; } }));
@@ -16833,12 +17266,18 @@ Object.defineProperty(exports, "resolveGetDeliveryPlanStatus", ({ enumerable: tr
 Object.defineProperty(exports, "resolveGetDeliveryPlanVersion", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveGetDeliveryPlanVersion; } }));
 Object.defineProperty(exports, "resolveGetJiraChangeImpact", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveGetJiraChangeImpact; } }));
 Object.defineProperty(exports, "resolveGetJiraConnectionStatus", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveGetJiraConnectionStatus; } }));
+Object.defineProperty(exports, "resolveGetJiraProjectCreationOptions", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveGetJiraProjectCreationOptions; } }));
+Object.defineProperty(exports, "resolveGetJiraProjectCreationState", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveGetJiraProjectCreationState; } }));
 Object.defineProperty(exports, "resolveGetJiraProjectMetadata", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveGetJiraProjectMetadata; } }));
 Object.defineProperty(exports, "resolveGetJiraTraceability", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveGetJiraTraceability; } }));
 Object.defineProperty(exports, "resolveGetSavedDeliveryPlan", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveGetSavedDeliveryPlan; } }));
 Object.defineProperty(exports, "resolveRefreshJiraIssueStatuses", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveRefreshJiraIssueStatuses; } }));
+Object.defineProperty(exports, "resolveRetryJiraProjectSetup", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveRetryJiraProjectSetup; } }));
 Object.defineProperty(exports, "resolveSaveJiraProjectAssociation", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveSaveJiraProjectAssociation; } }));
+Object.defineProperty(exports, "resolveSaveJiraProjectDraft", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveSaveJiraProjectDraft; } }));
+Object.defineProperty(exports, "resolveSearchJiraProjectLeads", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveSearchJiraProjectLeads; } }));
 Object.defineProperty(exports, "resolveUpdateDeliveryWorkItem", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveUpdateDeliveryWorkItem; } }));
+Object.defineProperty(exports, "resolveValidateJiraProjectCreation", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveValidateJiraProjectCreation; } }));
 var APP_VERSION = '0.1.0';
 exports.ANALYSIS_QUEUE_NAME = 'prd-analysis-queue';
 var STALE_JOB_TIMEOUT_MS = 320000;
@@ -19555,6 +19994,63 @@ exports.handler = (0, resolver_1.makeResolver)({
             return [2 /*return*/, (0, jiraResolvers_1.resolveDisconnectJiraProject)(context, req.payload)];
         });
     }); },
+    // Jira Project Creation from PRD (Deterministic Configuration)
+    getJiraProjectCreationState: function (req) { return __awaiter(void 0, void 0, void 0, function () {
+        var context;
+        return __generator(this, function (_a) {
+            context = req.context;
+            return [2 /*return*/, (0, jiraResolvers_1.resolveGetJiraProjectCreationState)(context, req.payload)];
+        });
+    }); },
+    getJiraProjectCreationOptions: function (req) { return __awaiter(void 0, void 0, void 0, function () {
+        var context;
+        return __generator(this, function (_a) {
+            context = req.context;
+            return [2 /*return*/, (0, jiraResolvers_1.resolveGetJiraProjectCreationOptions)(context, req.payload)];
+        });
+    }); },
+    searchJiraProjectLeads: function (req) { return __awaiter(void 0, void 0, void 0, function () {
+        var context;
+        return __generator(this, function (_a) {
+            context = req.context;
+            return [2 /*return*/, (0, jiraResolvers_1.resolveSearchJiraProjectLeads)(context, req.payload)];
+        });
+    }); },
+    checkJiraProjectKey: function (req) { return __awaiter(void 0, void 0, void 0, function () {
+        var context;
+        return __generator(this, function (_a) {
+            context = req.context;
+            return [2 /*return*/, (0, jiraResolvers_1.resolveCheckJiraProjectKey)(context, req.payload)];
+        });
+    }); },
+    saveJiraProjectDraft: function (req) { return __awaiter(void 0, void 0, void 0, function () {
+        var context;
+        return __generator(this, function (_a) {
+            context = req.context;
+            return [2 /*return*/, (0, jiraResolvers_1.resolveSaveJiraProjectDraft)(context, req.payload)];
+        });
+    }); },
+    validateJiraProjectCreation: function (req) { return __awaiter(void 0, void 0, void 0, function () {
+        var context;
+        return __generator(this, function (_a) {
+            context = req.context;
+            return [2 /*return*/, (0, jiraResolvers_1.resolveValidateJiraProjectCreation)(context, req.payload)];
+        });
+    }); },
+    createJiraProject: function (req) { return __awaiter(void 0, void 0, void 0, function () {
+        var context;
+        return __generator(this, function (_a) {
+            context = req.context;
+            return [2 /*return*/, (0, jiraResolvers_1.resolveCreateJiraProject)(context, req.payload)];
+        });
+    }); },
+    retryJiraProjectSetup: function (req) { return __awaiter(void 0, void 0, void 0, function () {
+        var context;
+        return __generator(this, function (_a) {
+            context = req.context;
+            return [2 /*return*/, (0, jiraResolvers_1.resolveRetryJiraProjectSetup)(context, req.payload)];
+        });
+    }); },
     getSavedDeliveryPlan: function (req) { return __awaiter(void 0, void 0, void 0, function () {
         var context;
         return __generator(this, function (_a) {
@@ -19658,7 +20154,7 @@ exports.handler = (0, resolver_1.makeResolver)({
 
 /***/ },
 
-/***/ 7436
+/***/ 7157
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -19729,20 +20225,31 @@ exports.resolveGetJiraChangeImpact = resolveGetJiraChangeImpact;
 exports.resolveAnalyzeJiraChangeImpact = resolveAnalyzeJiraChangeImpact;
 exports.resolveDecideJiraImpactProposal = resolveDecideJiraImpactProposal;
 exports.resolveApplyApprovedJiraUpdates = resolveApplyApprovedJiraUpdates;
+exports.resolveGetJiraProjectCreationState = resolveGetJiraProjectCreationState;
+exports.resolveGetJiraProjectCreationOptions = resolveGetJiraProjectCreationOptions;
+exports.resolveSearchJiraProjectLeads = resolveSearchJiraProjectLeads;
+exports.resolveCheckJiraProjectKey = resolveCheckJiraProjectKey;
+exports.resolveSaveJiraProjectDraft = resolveSaveJiraProjectDraft;
+exports.resolveValidateJiraProjectCreation = resolveValidateJiraProjectCreation;
+exports.resolveCreateJiraProject = resolveCreateJiraProject;
+exports.resolveRetryJiraProjectSetup = resolveRetryJiraProjectSetup;
 var zod_1 = __webpack_require__(7552);
-var JiraProjectRepository_1 = __webpack_require__(2117);
-var DeliveryPlanRepository_1 = __webpack_require__(1997);
-var JiraIssueMappingRepository_1 = __webpack_require__(4049);
-var JiraSyncRepository_1 = __webpack_require__(6153);
-var ChangeImpactService_1 = __webpack_require__(3605);
-var JiraSyncService_1 = __webpack_require__(3234);
-var DeliveryPlanService_1 = __webpack_require__(1542);
-var confluenceService_1 = __webpack_require__(6897);
-var JiraIssueService_1 = __webpack_require__(4492);
-var TraceabilityService_1 = __webpack_require__(5748);
-var JiraProjectService_1 = __webpack_require__(2838);
-var jiraService_1 = __webpack_require__(6379);
-var teamLensResolvers_1 = __webpack_require__(779);
+var JiraProjectRepository_1 = __webpack_require__(690);
+var JiraProjectCreationRepository_1 = __webpack_require__(4575);
+var jiraProjectCreationSchema_1 = __webpack_require__(5186);
+var JiraProjectCreationService_1 = __webpack_require__(8400);
+var DeliveryPlanRepository_1 = __webpack_require__(7048);
+var JiraIssueMappingRepository_1 = __webpack_require__(8084);
+var JiraSyncRepository_1 = __webpack_require__(5196);
+var ChangeImpactService_1 = __webpack_require__(8618);
+var JiraSyncService_1 = __webpack_require__(6265);
+var DeliveryPlanService_1 = __webpack_require__(8437);
+var confluenceService_1 = __webpack_require__(8430);
+var JiraIssueService_1 = __webpack_require__(8737);
+var TraceabilityService_1 = __webpack_require__(3323);
+var JiraProjectService_1 = __webpack_require__(1167);
+var jiraService_1 = __webpack_require__(6128);
+var teamLensResolvers_1 = __webpack_require__(1434);
 var discoverProjectsPayloadSchema = zod_1.z
     .object({
     pageId: zod_1.z.string().optional(),
@@ -19813,7 +20320,7 @@ function authorizePrdAccess(resolverContext, payload, confluence) {
     });
 }
 function getProjectService(deps) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     if (deps.projectService) {
         return deps.projectService;
     }
@@ -19821,6 +20328,7 @@ function getProjectService(deps) {
         confluence: (_a = deps.confluence) !== null && _a !== void 0 ? _a : confluenceService_1.confluenceService,
         jira: (_b = deps.jira) !== null && _b !== void 0 ? _b : jiraService_1.jiraService,
         projectRepository: (_c = deps.projectRepository) !== null && _c !== void 0 ? _c : JiraProjectRepository_1.jiraProjectRepository,
+        creationRepository: (_d = deps.creationRepository) !== null && _d !== void 0 ? _d : JiraProjectCreationRepository_1.jiraProjectCreationRepository,
     });
 }
 function resolveGetJiraConnectionStatus(resolverContext_1, payload_1) {
@@ -20490,11 +20998,265 @@ function resolveApplyApprovedJiraUpdates(resolverContext_1, payload_1) {
         });
     });
 }
+// ============================================================================
+// Jira Project Creation from PRD Resolvers (Deterministic Configuration)
+// ============================================================================
+function getCreationService(deps) {
+    var _a, _b, _c;
+    return (0, JiraProjectCreationService_1.createJiraProjectCreationService)({
+        jira: (_a = deps.jira) !== null && _a !== void 0 ? _a : jiraService_1.jiraService,
+        projectRepository: (_b = deps.projectRepository) !== null && _b !== void 0 ? _b : JiraProjectRepository_1.jiraProjectRepository,
+        creationRepository: (_c = deps.creationRepository) !== null && _c !== void 0 ? _c : JiraProjectCreationRepository_1.jiraProjectCreationRepository,
+    });
+}
+var searchLeadsPayloadSchema = zod_1.z.object({
+    pageId: zod_1.z.string().optional(),
+    query: zod_1.z.string().max(120),
+});
+var checkKeyPayloadSchema = zod_1.z.object({
+    pageId: zod_1.z.string().optional(),
+    key: zod_1.z.string().trim().min(1).max(20),
+});
+var saveDraftPayloadSchema = zod_1.z.object({
+    pageId: zod_1.z.string().optional(),
+    config: jiraProjectCreationSchema_1.jiraProjectEditedConfigSchema,
+});
+var validateCreationPayloadSchema = zod_1.z.object({
+    pageId: zod_1.z.string().optional(),
+    config: jiraProjectCreationSchema_1.jiraProjectEditedConfigSchema.optional(),
+});
+var createJiraProjectPayloadSchema = zod_1.z.object({
+    pageId: zod_1.z.string().optional(),
+    config: jiraProjectCreationSchema_1.jiraProjectEditedConfigSchema,
+    confirmed: zod_1.z.boolean(),
+    replaceExistingAssociation: zod_1.z.boolean().optional(),
+});
+function resolveGetJiraProjectCreationState(resolverContext_1, payload_1) {
+    return __awaiter(this, arguments, void 0, function (resolverContext, payload, deps) {
+        var confluence, auth;
+        var _a;
+        if (deps === void 0) { deps = {}; }
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    confluence = (_a = deps.confluence) !== null && _a !== void 0 ? _a : confluenceService_1.confluenceService;
+                    return [4 /*yield*/, authorizePrdAccess(resolverContext, payload, confluence)];
+                case 1:
+                    auth = _b.sent();
+                    if (!auth.ok) {
+                        return [2 /*return*/, { ok: false, error: auth.error, context: auth.context }];
+                    }
+                    return [2 /*return*/, getCreationService(deps).getCreationState(auth.page, auth.context)];
+            }
+        });
+    });
+}
+function resolveGetJiraProjectCreationOptions(resolverContext_1, payload_1) {
+    return __awaiter(this, arguments, void 0, function (resolverContext, payload, deps) {
+        var confluence, auth;
+        var _a;
+        if (deps === void 0) { deps = {}; }
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    confluence = (_a = deps.confluence) !== null && _a !== void 0 ? _a : confluenceService_1.confluenceService;
+                    return [4 /*yield*/, authorizePrdAccess(resolverContext, payload, confluence)];
+                case 1:
+                    auth = _b.sent();
+                    if (!auth.ok) {
+                        return [2 /*return*/, { ok: false, error: auth.error, context: auth.context }];
+                    }
+                    return [2 /*return*/, getCreationService(deps).getCreationOptions(auth.page, auth.context, auth.authorizedContext)];
+            }
+        });
+    });
+}
+function resolveSearchJiraProjectLeads(resolverContext_1, payload_1) {
+    return __awaiter(this, arguments, void 0, function (resolverContext, payload, deps) {
+        var parsed, confluence, auth;
+        var _a;
+        if (deps === void 0) { deps = {}; }
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    parsed = searchLeadsPayloadSchema.safeParse(payload);
+                    if (!parsed.success) {
+                        return [2 /*return*/, {
+                                ok: false,
+                                context: null,
+                                error: {
+                                    code: 'INVALID_INPUT',
+                                    retryable: false,
+                                    message: 'Provide a valid search query for Jira project leads.',
+                                },
+                            }];
+                    }
+                    confluence = (_a = deps.confluence) !== null && _a !== void 0 ? _a : confluenceService_1.confluenceService;
+                    return [4 /*yield*/, authorizePrdAccess(resolverContext, parsed.data, confluence)];
+                case 1:
+                    auth = _b.sent();
+                    if (!auth.ok) {
+                        return [2 /*return*/, { ok: false, error: auth.error, context: auth.context }];
+                    }
+                    return [2 /*return*/, getCreationService(deps).searchProjectLeads(auth.page, auth.context, parsed.data.query)];
+            }
+        });
+    });
+}
+function resolveCheckJiraProjectKey(resolverContext_1, payload_1) {
+    return __awaiter(this, arguments, void 0, function (resolverContext, payload, deps) {
+        var parsed, confluence, auth;
+        var _a;
+        if (deps === void 0) { deps = {}; }
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    parsed = checkKeyPayloadSchema.safeParse(payload);
+                    if (!parsed.success) {
+                        return [2 /*return*/, {
+                                ok: false,
+                                context: null,
+                                error: {
+                                    code: 'PROJECT_KEY_INVALID',
+                                    retryable: false,
+                                    message: 'Provide a project key between 1 and 20 characters to validate.',
+                                },
+                            }];
+                    }
+                    confluence = (_a = deps.confluence) !== null && _a !== void 0 ? _a : confluenceService_1.confluenceService;
+                    return [4 /*yield*/, authorizePrdAccess(resolverContext, parsed.data, confluence)];
+                case 1:
+                    auth = _b.sent();
+                    if (!auth.ok) {
+                        return [2 /*return*/, { ok: false, error: auth.error, context: auth.context }];
+                    }
+                    return [2 /*return*/, getCreationService(deps).checkProjectKey(auth.page, auth.context, parsed.data.key)];
+            }
+        });
+    });
+}
+function resolveSaveJiraProjectDraft(resolverContext_1, payload_1) {
+    return __awaiter(this, arguments, void 0, function (resolverContext, payload, deps) {
+        var parsed, confluence, auth;
+        var _a, _b, _c;
+        if (deps === void 0) { deps = {}; }
+        return __generator(this, function (_d) {
+            switch (_d.label) {
+                case 0:
+                    parsed = saveDraftPayloadSchema.safeParse(payload);
+                    if (!parsed.success) {
+                        return [2 /*return*/, {
+                                ok: false,
+                                context: null,
+                                error: {
+                                    code: 'INVALID_INPUT',
+                                    retryable: false,
+                                    message: "Invalid Jira project configuration draft: ".concat((_b = (_a = parsed.error.issues[0]) === null || _a === void 0 ? void 0 : _a.message) !== null && _b !== void 0 ? _b : 'invalid payload'),
+                                },
+                            }];
+                    }
+                    confluence = (_c = deps.confluence) !== null && _c !== void 0 ? _c : confluenceService_1.confluenceService;
+                    return [4 /*yield*/, authorizePrdAccess(resolverContext, parsed.data, confluence)];
+                case 1:
+                    auth = _d.sent();
+                    if (!auth.ok) {
+                        return [2 /*return*/, { ok: false, error: auth.error, context: auth.context }];
+                    }
+                    return [2 /*return*/, getCreationService(deps).saveDraftConfig(auth.page, auth.context, parsed.data.config)];
+            }
+        });
+    });
+}
+function resolveValidateJiraProjectCreation(resolverContext_1, payload_1) {
+    return __awaiter(this, arguments, void 0, function (resolverContext, payload, deps) {
+        var parsed, confluence, auth;
+        var _a, _b, _c;
+        if (deps === void 0) { deps = {}; }
+        return __generator(this, function (_d) {
+            switch (_d.label) {
+                case 0:
+                    parsed = validateCreationPayloadSchema.safeParse(payload);
+                    if (!parsed.success) {
+                        return [2 /*return*/, {
+                                ok: false,
+                                context: null,
+                                error: {
+                                    code: 'INVALID_INPUT',
+                                    retryable: false,
+                                    message: "Invalid validation payload: ".concat((_b = (_a = parsed.error.issues[0]) === null || _a === void 0 ? void 0 : _a.message) !== null && _b !== void 0 ? _b : 'invalid payload'),
+                                },
+                            }];
+                    }
+                    confluence = (_c = deps.confluence) !== null && _c !== void 0 ? _c : confluenceService_1.confluenceService;
+                    return [4 /*yield*/, authorizePrdAccess(resolverContext, parsed.data, confluence)];
+                case 1:
+                    auth = _d.sent();
+                    if (!auth.ok) {
+                        return [2 /*return*/, { ok: false, error: auth.error, context: auth.context }];
+                    }
+                    return [2 /*return*/, getCreationService(deps).validateCreation(auth.page, auth.context, parsed.data.config)];
+            }
+        });
+    });
+}
+function resolveCreateJiraProject(resolverContext_1, payload_1) {
+    return __awaiter(this, arguments, void 0, function (resolverContext, payload, deps) {
+        var parsed, confluence, auth;
+        var _a, _b, _c;
+        if (deps === void 0) { deps = {}; }
+        return __generator(this, function (_d) {
+            switch (_d.label) {
+                case 0:
+                    parsed = createJiraProjectPayloadSchema.safeParse(payload);
+                    if (!parsed.success) {
+                        return [2 /*return*/, {
+                                ok: false,
+                                record: null,
+                                context: null,
+                                error: {
+                                    code: 'INVALID_INPUT',
+                                    retryable: false,
+                                    message: "Invalid project creation request: ".concat((_b = (_a = parsed.error.issues[0]) === null || _a === void 0 ? void 0 : _a.message) !== null && _b !== void 0 ? _b : 'invalid payload'),
+                                },
+                            }];
+                    }
+                    confluence = (_c = deps.confluence) !== null && _c !== void 0 ? _c : confluenceService_1.confluenceService;
+                    return [4 /*yield*/, authorizePrdAccess(resolverContext, parsed.data, confluence)];
+                case 1:
+                    auth = _d.sent();
+                    if (!auth.ok) {
+                        return [2 /*return*/, { ok: false, error: auth.error, record: null, context: auth.context }];
+                    }
+                    return [2 /*return*/, getCreationService(deps).createProject(auth.page, auth.context, auth.authorizedContext, parsed.data)];
+            }
+        });
+    });
+}
+function resolveRetryJiraProjectSetup(resolverContext_1, payload_1) {
+    return __awaiter(this, arguments, void 0, function (resolverContext, payload, deps) {
+        var confluence, auth;
+        var _a;
+        if (deps === void 0) { deps = {}; }
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    confluence = (_a = deps.confluence) !== null && _a !== void 0 ? _a : confluenceService_1.confluenceService;
+                    return [4 /*yield*/, authorizePrdAccess(resolverContext, payload, confluence)];
+                case 1:
+                    auth = _b.sent();
+                    if (!auth.ok) {
+                        return [2 /*return*/, { ok: false, error: auth.error, record: null, context: auth.context }];
+                    }
+                    return [2 /*return*/, getCreationService(deps).retryFailedSetup(auth.page, auth.context, auth.authorizedContext)];
+            }
+        });
+    });
+}
 
 
 /***/ },
 
-/***/ 779
+/***/ 1434
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -20570,19 +21332,19 @@ exports.resolveGetQaSpecVersion = resolveGetQaSpecVersion;
 var node_crypto_1 = __webpack_require__(7598);
 var zod_1 = __webpack_require__(7552);
 var events_1 = __webpack_require__(7957);
-var designSpecificationSchema_1 = __webpack_require__(2670);
-var engineeringSpecificationSchema_1 = __webpack_require__(182);
-var qaSpecificationSchema_1 = __webpack_require__(4881);
-var lensGroundingUtils_1 = __webpack_require__(9229);
-var RequirementsExtractionService_1 = __webpack_require__(1899);
-var RequirementsIntelligenceService_1 = __webpack_require__(7149);
-var analysisRepository_1 = __webpack_require__(4536);
-var DesignSpecificationRepository_1 = __webpack_require__(8307);
-var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
-var lensStorageUtils_1 = __webpack_require__(6800);
-var QaSpecificationRepository_1 = __webpack_require__(8439);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
-var confluenceService_1 = __webpack_require__(6897);
+var designSpecificationSchema_1 = __webpack_require__(3130);
+var engineeringSpecificationSchema_1 = __webpack_require__(7455);
+var qaSpecificationSchema_1 = __webpack_require__(4066);
+var lensGroundingUtils_1 = __webpack_require__(9718);
+var RequirementsExtractionService_1 = __webpack_require__(4406);
+var RequirementsIntelligenceService_1 = __webpack_require__(5580);
+var analysisRepository_1 = __webpack_require__(5317);
+var DesignSpecificationRepository_1 = __webpack_require__(6192);
+var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
+var lensStorageUtils_1 = __webpack_require__(4037);
+var QaSpecificationRepository_1 = __webpack_require__(5700);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
+var confluenceService_1 = __webpack_require__(8430);
 var ANALYSIS_QUEUE_NAME = 'prd-analysis-queue';
 var STALE_JOB_TIMEOUT_MS = 320000;
 var defaultQueueClient = {
@@ -22128,7 +22890,7 @@ function resolveGetQaSpecVersion(resolverContext_1, payload_1) {
 
 /***/ },
 
-/***/ 3625
+/***/ 6408
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -22200,18 +22962,18 @@ exports.rovoAssessPrdReadiness = rovoAssessPrdReadiness;
 exports.rovoGetTraceabilityGaps = rovoGetTraceabilityGaps;
 exports.rovoAssessPrdChangeImpact = rovoAssessPrdChangeImpact;
 exports.rovoPrepareJiraDeliveryPlan = rovoPrepareJiraDeliveryPlan;
-var DeliveryPlanGenerator_1 = __webpack_require__(8235);
-var EngineeringSpecificationService_1 = __webpack_require__(904);
-var RequirementsIntelligenceService_1 = __webpack_require__(7149);
-var JiraProjectRepository_1 = __webpack_require__(2117);
-var ChangeImpactService_1 = __webpack_require__(3605);
-var DeliveryPlanService_1 = __webpack_require__(1542);
-var jiraService_1 = __webpack_require__(6379);
-var PrdExecutionGraphService_1 = __webpack_require__(3469);
-var TraceabilityService_1 = __webpack_require__(5748);
-var rovoAuth_1 = __webpack_require__(456);
-var rovoDataLoader_1 = __webpack_require__(6445);
-var rovoTypes_1 = __webpack_require__(7269);
+var DeliveryPlanGenerator_1 = __webpack_require__(6766);
+var EngineeringSpecificationService_1 = __webpack_require__(2877);
+var RequirementsIntelligenceService_1 = __webpack_require__(5580);
+var JiraProjectRepository_1 = __webpack_require__(690);
+var ChangeImpactService_1 = __webpack_require__(8618);
+var DeliveryPlanService_1 = __webpack_require__(8437);
+var jiraService_1 = __webpack_require__(6128);
+var PrdExecutionGraphService_1 = __webpack_require__(3336);
+var TraceabilityService_1 = __webpack_require__(3323);
+var rovoAuth_1 = __webpack_require__(7106);
+var rovoDataLoader_1 = __webpack_require__(3472);
+var rovoTypes_1 = __webpack_require__(6206);
 var ALL_LENSES = ['engineering', 'design', 'qa'];
 function truncateText(value, max) {
     if (max === void 0) { max = rovoTypes_1.ROVO_MAX_TEXT_PREVIEW; }
@@ -23676,7 +24438,7 @@ function rovoPrepareJiraDeliveryPlan(payload, context) {
 
 /***/ },
 
-/***/ 456
+/***/ 7106
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -23734,8 +24496,8 @@ exports.buildRovoResolverContext = buildRovoResolverContext;
 exports.buildRovoPrdRef = buildRovoPrdRef;
 exports.buildRovoError = buildRovoError;
 exports.authorizeRovoPrdAccess = authorizeRovoPrdAccess;
-var confluenceService_1 = __webpack_require__(6897);
-var prdWorkspaceService_1 = __webpack_require__(5190);
+var confluenceService_1 = __webpack_require__(8430);
+var prdWorkspaceService_1 = __webpack_require__(769);
 function asNonEmptyString(value) {
     if (typeof value !== 'string') {
         return undefined;
@@ -23907,7 +24669,7 @@ function authorizeRovoPrdAccess(params) {
 
 /***/ },
 
-/***/ 6445
+/***/ 3472
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -23962,16 +24724,16 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.deriveJobStatusLabel = deriveJobStatusLabel;
 exports.loadRovoPrdSnapshot = loadRovoPrdSnapshot;
-var analysisRepository_1 = __webpack_require__(4536);
-var ConfluencePublicationRepository_1 = __webpack_require__(8580);
-var DeliveryPlanRepository_1 = __webpack_require__(1997);
-var DesignSpecificationRepository_1 = __webpack_require__(8307);
-var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
-var JiraIssueMappingRepository_1 = __webpack_require__(4049);
-var JiraProjectRepository_1 = __webpack_require__(2117);
-var JiraSyncRepository_1 = __webpack_require__(6153);
-var QaSpecificationRepository_1 = __webpack_require__(8439);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
+var analysisRepository_1 = __webpack_require__(5317);
+var ConfluencePublicationRepository_1 = __webpack_require__(9627);
+var DeliveryPlanRepository_1 = __webpack_require__(7048);
+var DesignSpecificationRepository_1 = __webpack_require__(6192);
+var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
+var JiraIssueMappingRepository_1 = __webpack_require__(8084);
+var JiraProjectRepository_1 = __webpack_require__(690);
+var JiraSyncRepository_1 = __webpack_require__(5196);
+var QaSpecificationRepository_1 = __webpack_require__(5700);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
 var STALE_JOB_TIMEOUT_MS = 320000;
 function deriveJobStatusLabel(job) {
     if (!job) {
@@ -24084,7 +24846,7 @@ function loadRovoPrdSnapshot(pageId_1) {
 
 /***/ },
 
-/***/ 7269
+/***/ 6206
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -24093,7 +24855,7 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.rovoChangeImpactInputSchema = exports.rovoBaseInputSchema = exports.rovoPageIdSchema = exports.ROVO_MAX_TEXT_PREVIEW = exports.ROVO_MAX_EXAMPLE_ITEMS = exports.ROVO_ACTION_KEYS = exports.ROVO_AGENT_NAME = exports.ROVO_AGENT_KEY = void 0;
 exports.formatUnavailableStages = formatUnavailableStages;
 var zod_1 = __webpack_require__(7552);
-var index_1 = __webpack_require__(1321);
+var index_1 = __webpack_require__(9596);
 Object.defineProperty(exports, "ROVO_AGENT_KEY", ({ enumerable: true, get: function () { return index_1.ROVO_AGENT_KEY; } }));
 Object.defineProperty(exports, "ROVO_AGENT_NAME", ({ enumerable: true, get: function () { return index_1.ROVO_AGENT_NAME; } }));
 exports.ROVO_ACTION_KEYS = {
@@ -24128,7 +24890,135 @@ function formatUnavailableStages(stages) {
 
 /***/ },
 
-/***/ 3605
+/***/ 5186
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.legacyStoredBlueprintSchema = exports.jiraProjectEditedConfigSchema = exports.jiraProjectSourcePrdRefSchema = exports.jiraProjectConfigLabelSchema = exports.jiraProjectConfigComponentSchema = exports.jiraConfigProvenanceSchema = void 0;
+var zod_1 = __webpack_require__(7552);
+var jiraProjectTemplates_1 = __webpack_require__(4599);
+/**
+ * Accepts current deterministic provenance values as well as legacy stored values
+ * so existing KVS records remain readable without migration or AI calls.
+ */
+exports.jiraConfigProvenanceSchema = zod_1.z.enum([
+    'user_configured',
+    'default_config',
+    'confirmed_from_prd',
+    'ai_recommendation',
+    'manual_required',
+]);
+exports.jiraProjectConfigComponentSchema = zod_1.z.object({
+    id: zod_1.z.string().min(1),
+    name: zod_1.z.string().min(1).max(80),
+    description: zod_1.z.string().max(400),
+    rationale: zod_1.z.string().default(''),
+    referencedRequirementIds: zod_1.z.array(zod_1.z.string()).default([]),
+    provenance: exports.jiraConfigProvenanceSchema.default('user_configured'),
+    accepted: zod_1.z.boolean(),
+    manualOnlyReason: zod_1.z.string().optional(),
+});
+exports.jiraProjectConfigLabelSchema = zod_1.z.object({
+    id: zod_1.z.string().min(1),
+    label: zod_1.z.string().min(1).max(50),
+    rationale: zod_1.z.string().default(''),
+    provenance: exports.jiraConfigProvenanceSchema.default('user_configured'),
+    accepted: zod_1.z.boolean(),
+});
+exports.jiraProjectSourcePrdRefSchema = zod_1.z.object({
+    pageId: zod_1.z.string().min(1),
+    title: zod_1.z.string(),
+    webUrl: zod_1.z.string().optional(),
+    spaceId: zod_1.z.string().optional(),
+    spaceKey: zod_1.z.string().optional(),
+    spaceName: zod_1.z.string().optional(),
+});
+exports.jiraProjectEditedConfigSchema = zod_1.z.object({
+    projectName: zod_1.z.string().trim().max(jiraProjectTemplates_1.JIRA_PROJECT_NAME_MAX_LENGTH),
+    projectKey: zod_1.z.string().trim().max(20),
+    description: zod_1.z.string().trim().max(jiraProjectTemplates_1.JIRA_PROJECT_DESCRIPTION_MAX_LENGTH),
+    projectUrl: zod_1.z.string().trim().max(500).optional(),
+    projectTypeKey: zod_1.z.enum(['software', 'business']),
+    projectTemplateKey: zod_1.z.string().trim().min(1).max(200),
+    projectStyle: zod_1.z.enum(['team-managed', 'company-managed']),
+    assigneeType: zod_1.z.enum(['PROJECT_LEAD', 'UNASSIGNED']),
+    leadAccountId: zod_1.z.string().trim().max(200).optional(),
+    leadDisplayName: zod_1.z.string().trim().max(200).optional(),
+    categoryId: zod_1.z.string().trim().nullable(),
+    categoryName: zod_1.z.string().trim().nullable(),
+    components: zod_1.z.array(exports.jiraProjectConfigComponentSchema).max(20),
+    labels: zod_1.z.array(exports.jiraProjectConfigLabelSchema).max(20),
+    sourcePrdReference: exports.jiraProjectSourcePrdRefSchema.optional(),
+    updatedAt: zod_1.z.string().min(1),
+});
+/**
+ * Permissive reader schema solely for backward compatibility with legacy
+ * pre-refactor blueprint records already persisted in Forge KVS.
+ */
+exports.legacyStoredBlueprintSchema = zod_1.z
+    .object({
+    schemaVersion: zod_1.z.string().optional(),
+    identity: zod_1.z
+        .object({
+        suggestedName: zod_1.z.string().optional(),
+        suggestedKey: zod_1.z.string().optional(),
+        description: zod_1.z.string().optional(),
+        projectUrlSuggestion: zod_1.z.string().optional(),
+        suggestedCategoryId: zod_1.z.string().nullable().optional(),
+        suggestedCategoryName: zod_1.z.string().nullable().optional(),
+    })
+        .passthrough()
+        .optional(),
+    configuration: zod_1.z
+        .object({
+        recommendedProjectTypeKey: zod_1.z.enum(['software', 'business']).optional(),
+        recommendedTemplateKey: zod_1.z.string().optional(),
+        recommendedProjectStyle: zod_1.z
+            .enum(['team-managed', 'company-managed'])
+            .optional(),
+        recommendedAssigneeType: zod_1.z.enum(['PROJECT_LEAD', 'UNASSIGNED']).optional(),
+    })
+        .passthrough()
+        .optional(),
+    organization: zod_1.z
+        .object({
+        suggestedComponents: zod_1.z
+            .array(zod_1.z
+            .object({
+            id: zod_1.z.string().optional(),
+            name: zod_1.z.string(),
+            description: zod_1.z.string().optional(),
+            rationale: zod_1.z.string().optional(),
+            referencedRequirementIds: zod_1.z.array(zod_1.z.string()).optional(),
+            provenance: exports.jiraConfigProvenanceSchema.optional(),
+            accepted: zod_1.z.boolean().optional(),
+            manualOnlyReason: zod_1.z.string().optional(),
+        })
+            .passthrough())
+            .optional(),
+        suggestedLabels: zod_1.z
+            .array(zod_1.z
+            .object({
+            id: zod_1.z.string().optional(),
+            label: zod_1.z.string(),
+            rationale: zod_1.z.string().optional(),
+            provenance: exports.jiraConfigProvenanceSchema.optional(),
+            accepted: zod_1.z.boolean().optional(),
+        })
+            .passthrough())
+            .optional(),
+    })
+        .passthrough()
+        .optional(),
+})
+    .passthrough();
+
+
+/***/ },
+
+/***/ 8618
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -24186,20 +25076,20 @@ exports.detectSourceChangesAgainstPlan = detectSourceChangesAgainstPlan;
 exports.isJiraIssueActiveOrTerminal = isJiraIssueActiveOrTerminal;
 exports.createChangeImpactService = createChangeImpactService;
 var node_crypto_1 = __webpack_require__(7598);
-var jiraChangeImpactPrompt_1 = __webpack_require__(4760);
-var AIProviderFactory_1 = __webpack_require__(8936);
-var lensGroundingUtils_1 = __webpack_require__(9229);
-var RequirementsIntelligenceService_1 = __webpack_require__(7149);
-var analysisRepository_1 = __webpack_require__(4536);
-var DeliveryPlanRepository_1 = __webpack_require__(1997);
-var DesignSpecificationRepository_1 = __webpack_require__(8307);
-var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
-var JiraIssueMappingRepository_1 = __webpack_require__(4049);
-var JiraProjectRepository_1 = __webpack_require__(2117);
-var JiraSyncRepository_1 = __webpack_require__(6153);
-var QaSpecificationRepository_1 = __webpack_require__(8439);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
-var jiraService_1 = __webpack_require__(6379);
+var jiraChangeImpactPrompt_1 = __webpack_require__(2661);
+var AIProviderFactory_1 = __webpack_require__(2601);
+var lensGroundingUtils_1 = __webpack_require__(9718);
+var RequirementsIntelligenceService_1 = __webpack_require__(5580);
+var analysisRepository_1 = __webpack_require__(5317);
+var DeliveryPlanRepository_1 = __webpack_require__(7048);
+var DesignSpecificationRepository_1 = __webpack_require__(6192);
+var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
+var JiraIssueMappingRepository_1 = __webpack_require__(8084);
+var JiraProjectRepository_1 = __webpack_require__(690);
+var JiraSyncRepository_1 = __webpack_require__(5196);
+var QaSpecificationRepository_1 = __webpack_require__(5700);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
+var jiraService_1 = __webpack_require__(6128);
 function detectSourceChangesAgainstPlan(params) {
     var _a, _b;
     var page = params.page, plan = params.plan, extraction = params.extraction, intelligence = params.intelligence, engineeringSpec = params.engineeringSpec, designSpec = params.designSpec, qaSpec = params.qaSpec;
@@ -24656,7 +25546,7 @@ exports.changeImpactService = createChangeImpactService();
 
 /***/ },
 
-/***/ 7206
+/***/ 577
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -24728,22 +25618,22 @@ exports.countAcceptedRecommendations = countAcceptedRecommendations;
 var node_crypto_1 = __webpack_require__(7598);
 var api_1 = __webpack_require__(7274);
 var zod_1 = __webpack_require__(7552);
-var designSpecificationSchema_1 = __webpack_require__(2670);
-var engineeringSpecificationSchema_1 = __webpack_require__(182);
-var qaSpecificationSchema_1 = __webpack_require__(4881);
-var RequirementsIntelligenceService_1 = __webpack_require__(7149);
-var analysisRepository_1 = __webpack_require__(4536);
-var ConfluencePublicationRepository_1 = __webpack_require__(8580);
-var DesignSpecificationRepository_1 = __webpack_require__(8307);
-var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
-var lensStorageUtils_1 = __webpack_require__(6800);
-var QaSpecificationRepository_1 = __webpack_require__(8439);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
-var confluenceBodyParser_1 = __webpack_require__(5383);
-var confluenceService_1 = __webpack_require__(6897);
-var DesignSpecificationConfluenceRenderer_1 = __webpack_require__(7218);
-var EngineeringSpecificationConfluenceRenderer_1 = __webpack_require__(6851);
-var QaSpecificationConfluenceRenderer_1 = __webpack_require__(6494);
+var designSpecificationSchema_1 = __webpack_require__(3130);
+var engineeringSpecificationSchema_1 = __webpack_require__(7455);
+var qaSpecificationSchema_1 = __webpack_require__(4066);
+var RequirementsIntelligenceService_1 = __webpack_require__(5580);
+var analysisRepository_1 = __webpack_require__(5317);
+var ConfluencePublicationRepository_1 = __webpack_require__(9627);
+var DesignSpecificationRepository_1 = __webpack_require__(6192);
+var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
+var lensStorageUtils_1 = __webpack_require__(4037);
+var QaSpecificationRepository_1 = __webpack_require__(5700);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
+var confluenceBodyParser_1 = __webpack_require__(8734);
+var confluenceService_1 = __webpack_require__(8430);
+var DesignSpecificationConfluenceRenderer_1 = __webpack_require__(8045);
+var EngineeringSpecificationConfluenceRenderer_1 = __webpack_require__(8094);
+var QaSpecificationConfluenceRenderer_1 = __webpack_require__(6041);
 var MAX_READ_ATTEMPTS = 2;
 var publishRequestSchema = zod_1.z
     .object({
@@ -26692,7 +27582,7 @@ var templateObject_1, templateObject_2, templateObject_3, templateObject_4, temp
 
 /***/ },
 
-/***/ 1542
+/***/ 8437
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -26750,18 +27640,18 @@ exports.toDeliveryPlanError = toDeliveryPlanError;
 exports.createDeliveryPlanService = createDeliveryPlanService;
 var node_crypto_1 = __webpack_require__(7598);
 var events_1 = __webpack_require__(7957);
-var DeliveryPlanGenerator_1 = __webpack_require__(8235);
-var lensGroundingUtils_1 = __webpack_require__(9229);
-var deliveryPlanSchema_1 = __webpack_require__(5898);
-var RequirementsIntelligenceService_1 = __webpack_require__(7149);
-var analysisRepository_1 = __webpack_require__(4536);
-var DeliveryPlanRepository_1 = __webpack_require__(1997);
-var DesignSpecificationRepository_1 = __webpack_require__(8307);
-var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
-var JiraProjectRepository_1 = __webpack_require__(2117);
-var QaSpecificationRepository_1 = __webpack_require__(8439);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
-var WorkItemValidationService_1 = __webpack_require__(5096);
+var DeliveryPlanGenerator_1 = __webpack_require__(6766);
+var lensGroundingUtils_1 = __webpack_require__(9718);
+var deliveryPlanSchema_1 = __webpack_require__(6436);
+var RequirementsIntelligenceService_1 = __webpack_require__(5580);
+var analysisRepository_1 = __webpack_require__(5317);
+var DeliveryPlanRepository_1 = __webpack_require__(7048);
+var DesignSpecificationRepository_1 = __webpack_require__(6192);
+var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
+var JiraProjectRepository_1 = __webpack_require__(690);
+var QaSpecificationRepository_1 = __webpack_require__(5700);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
+var WorkItemValidationService_1 = __webpack_require__(7619);
 var ANALYSIS_QUEUE_NAME = 'prd-analysis-queue';
 var STALE_JOB_TIMEOUT_MS = 320000;
 var defaultQueueClient = {
@@ -27553,7 +28443,7 @@ exports.deliveryPlanService = createDeliveryPlanService();
 
 /***/ },
 
-/***/ 7218
+/***/ 8045
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -27561,7 +28451,7 @@ exports.deliveryPlanService = createDeliveryPlanService();
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.buildPublishedDesignSpecTitle = buildPublishedDesignSpecTitle;
 exports.renderDesignSpecificationToAdf = renderDesignSpecificationToAdf;
-var adfShared_1 = __webpack_require__(9820);
+var adfShared_1 = __webpack_require__(8423);
 var DESIGN_CHILD_TITLE_PREFIX = '[PRD Lenses] Design Specification — ';
 var MAX_TRACEABILITY_TABLE_ROWS = 25;
 function buildPublishedDesignSpecTitle(sourcePageTitle) {
@@ -27918,7 +28808,7 @@ function renderDesignSpecificationToAdf(input) {
 
 /***/ },
 
-/***/ 6851
+/***/ 8094
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -29438,7 +30328,7 @@ exports.engineeringSpecificationConfluenceRenderer = createEngineeringSpecificat
 
 /***/ },
 
-/***/ 4492
+/***/ 8737
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -29504,13 +30394,13 @@ exports.jiraIssueService = void 0;
 exports.buildJiraIssueAdfDescription = buildJiraIssueAdfDescription;
 exports.buildAcceptanceCriteriaAdf = buildAcceptanceCriteriaAdf;
 exports.createJiraIssueService = createJiraIssueService;
-var deliveryPlanSchema_1 = __webpack_require__(5898);
-var DeliveryPlanRepository_1 = __webpack_require__(1997);
-var JiraIssueMappingRepository_1 = __webpack_require__(4049);
-var JiraProjectRepository_1 = __webpack_require__(2117);
-var adfShared_1 = __webpack_require__(9820);
-var jiraService_1 = __webpack_require__(6379);
-var WorkItemValidationService_1 = __webpack_require__(5096);
+var deliveryPlanSchema_1 = __webpack_require__(6436);
+var DeliveryPlanRepository_1 = __webpack_require__(7048);
+var JiraIssueMappingRepository_1 = __webpack_require__(8084);
+var JiraProjectRepository_1 = __webpack_require__(690);
+var adfShared_1 = __webpack_require__(8423);
+var jiraService_1 = __webpack_require__(6128);
+var WorkItemValidationService_1 = __webpack_require__(7619);
 function buildJiraIssueAdfDescription(params) {
     var item = params.item, pageTitle = params.pageTitle, pageWebUrl = params.pageWebUrl, includeAcceptanceCriteriaInDescription = params.includeAcceptanceCriteriaInDescription;
     var b = new adfShared_1.SharedAdfBuilder();
@@ -30095,7 +30985,1109 @@ exports.jiraIssueService = createJiraIssueService();
 
 /***/ },
 
-/***/ 2838
+/***/ 8400
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.jiraProjectCreationService = void 0;
+exports.createJiraProjectCreationService = createJiraProjectCreationService;
+var node_crypto_1 = __webpack_require__(7598);
+var jiraProjectTemplates_1 = __webpack_require__(4599);
+var JiraProjectCreationRepository_1 = __webpack_require__(4575);
+var jiraProjectConfigBuilder_1 = __webpack_require__(909);
+var JiraProjectRepository_1 = __webpack_require__(690);
+var jiraService_1 = __webpack_require__(6128);
+var JiraProjectService_1 = __webpack_require__(1167);
+function computeConfigFingerprint(config) {
+    var _a, _b, _c, _d;
+    var acceptedComponents = config.components
+        .filter(function (c) { return c.accepted; })
+        .map(function (c) { return "".concat(c.name.trim().toLowerCase(), ":").concat(c.description.trim()); })
+        .sort();
+    var acceptedLabels = config.labels
+        .filter(function (l) { return l.accepted; })
+        .map(function (l) { return (0, jiraProjectTemplates_1.normalizeJiraLabel)(l.label); })
+        .filter(Boolean)
+        .sort();
+    return JSON.stringify({
+        name: config.projectName.trim(),
+        key: config.projectKey.trim().toUpperCase(),
+        desc: config.description.trim(),
+        url: (_b = (_a = config.projectUrl) === null || _a === void 0 ? void 0 : _a.trim()) !== null && _b !== void 0 ? _b : '',
+        type: config.projectTypeKey,
+        tpl: config.projectTemplateKey,
+        style: config.projectStyle,
+        assigneeType: config.assigneeType,
+        lead: (_c = config.leadAccountId) !== null && _c !== void 0 ? _c : '',
+        cat: (_d = config.categoryId) !== null && _d !== void 0 ? _d : '',
+        components: acceptedComponents,
+        labels: acceptedLabels,
+    });
+}
+function normalizeEditedConfig(config, now) {
+    var _a, _b, _c, _d, _e, _f, _g;
+    if (now === void 0) { now = new Date().toISOString(); }
+    var template = (0, jiraProjectTemplates_1.findTemplateByKey)(config.projectTemplateKey);
+    var projectStyle = (_a = template === null || template === void 0 ? void 0 : template.style) !== null && _a !== void 0 ? _a : config.projectStyle;
+    var supportsClassic = (_b = template === null || template === void 0 ? void 0 : template.supportsClassicComponents) !== null && _b !== void 0 ? _b : projectStyle === 'company-managed';
+    var components = config.components.map(function (c, idx) { return (__assign(__assign(__assign({}, c), { id: c.id.trim() || "CMP-".concat(idx + 1), name: c.name.trim().slice(0, 80), description: c.description.trim().slice(0, 400) }), (supportsClassic
+        ? { manualOnlyReason: undefined }
+        : {
+            manualOnlyReason: 'Team-managed and simplified business Jira projects do not support classic components via REST API; track with labels or Compass components in Jira.',
+        }))); });
+    var labels = config.labels.map(function (l, idx) { return (__assign(__assign({}, l), { id: l.id.trim() || "LBL-".concat(idx + 1), label: (0, jiraProjectTemplates_1.normalizeJiraLabel)(l.label) || l.label.trim().slice(0, 50) })); });
+    return __assign(__assign(__assign(__assign(__assign(__assign(__assign({ projectName: config.projectName.trim().slice(0, jiraProjectTemplates_1.JIRA_PROJECT_NAME_MAX_LENGTH), projectKey: config.projectKey.trim().toUpperCase(), description: config.description
+            .trim()
+            .slice(0, jiraProjectTemplates_1.JIRA_PROJECT_DESCRIPTION_MAX_LENGTH) }, (((_c = config.projectUrl) === null || _c === void 0 ? void 0 : _c.trim())
+        ? { projectUrl: config.projectUrl.trim() }
+        : {})), { projectTypeKey: config.projectTypeKey, projectTemplateKey: config.projectTemplateKey.trim(), projectStyle: projectStyle, assigneeType: config.assigneeType }), (((_d = config.leadAccountId) === null || _d === void 0 ? void 0 : _d.trim())
+        ? { leadAccountId: config.leadAccountId.trim() }
+        : {})), (((_e = config.leadDisplayName) === null || _e === void 0 ? void 0 : _e.trim())
+        ? { leadDisplayName: config.leadDisplayName.trim() }
+        : {})), { categoryId: ((_f = config.categoryId) === null || _f === void 0 ? void 0 : _f.trim()) || null, categoryName: ((_g = config.categoryName) === null || _g === void 0 ? void 0 : _g.trim()) || null, components: components, labels: labels }), (config.sourcePrdReference
+        ? { sourcePrdReference: config.sourcePrdReference }
+        : {})), { updatedAt: now });
+}
+function buildStorageError(error, fallback) {
+    if (error instanceof JiraProjectCreationRepository_1.JiraProjectCreationStorageError) {
+        return error.toJiraError();
+    }
+    return {
+        code: 'STORAGE_ERROR',
+        message: fallback,
+        retryable: true,
+    };
+}
+function makeEmptyRecord(page, now) {
+    return {
+        schemaVersion: '1.0',
+        pageId: page.id,
+        pageTitle: page.title,
+        spaceId: page.space.id,
+        lifecycleStatus: 'not_started',
+        reviewStatus: 'not_reviewed',
+        blueprintVersion: 0,
+        blueprint: null,
+        blueprintMetadata: null,
+        editedConfig: null,
+        validationSnapshot: null,
+        creationAttempt: null,
+        createdProject: null,
+        componentResults: [],
+        appliedLabels: [],
+        manualPendingItems: [],
+        lastError: null,
+        history: [],
+        updatedAt: now,
+    };
+}
+function createJiraProjectCreationService(deps) {
+    var _a, _b, _c;
+    if (deps === void 0) { deps = {}; }
+    var jira = (_a = deps.jira) !== null && _a !== void 0 ? _a : jiraService_1.jiraService;
+    var projectRepo = (_b = deps.projectRepository) !== null && _b !== void 0 ? _b : JiraProjectRepository_1.jiraProjectRepository;
+    var creationRepo = (_c = deps.creationRepository) !== null && _c !== void 0 ? _c : JiraProjectCreationRepository_1.jiraProjectCreationRepository;
+    function buildPrdInput(page) {
+        return {
+            pageId: page.id,
+            pageTitle: page.title,
+            webUrl: page.webUrl,
+            spaceId: page.space.id,
+            spaceKey: page.space.key,
+            spaceName: page.space.name,
+        };
+    }
+    function evaluateValidation(params) {
+        return __awaiter(this, void 0, void 0, function () {
+            var fieldIssues, manualOnlyItems, name, key, syntaxValid, template, _a, globalPermRes, projectTypesRes, keyCheckRes, existingAssoc, globalPermissions, hasAdminPermission, templateSupported, availableKeys, keyChecked, keyAvailable, acceptedComponents, acceptedLabels, hasBlockingErrors, isValid;
+            var _b, _c, _d;
+            return __generator(this, function (_e) {
+                switch (_e.label) {
+                    case 0:
+                        fieldIssues = [];
+                        manualOnlyItems = [];
+                        name = params.config.projectName.trim();
+                        if (name.length < jiraProjectTemplates_1.JIRA_PROJECT_NAME_MIN_LENGTH) {
+                            fieldIssues.push({
+                                field: 'projectName',
+                                severity: 'error',
+                                message: "Project name must be at least ".concat(jiraProjectTemplates_1.JIRA_PROJECT_NAME_MIN_LENGTH, " characters."),
+                            });
+                        }
+                        else if (name.length > jiraProjectTemplates_1.JIRA_PROJECT_NAME_MAX_LENGTH) {
+                            fieldIssues.push({
+                                field: 'projectName',
+                                severity: 'error',
+                                message: "Project name must be ".concat(jiraProjectTemplates_1.JIRA_PROJECT_NAME_MAX_LENGTH, " characters or fewer."),
+                            });
+                        }
+                        key = params.config.projectKey.trim().toUpperCase();
+                        syntaxValid = (0, jiraProjectTemplates_1.isValidJiraProjectKey)(key);
+                        if (!syntaxValid) {
+                            fieldIssues.push({
+                                field: 'projectKey',
+                                severity: 'error',
+                                message: 'Project key must be 2–10 uppercase letters or digits and start with a letter (e.g., PRD, PAYGW).',
+                            });
+                        }
+                        if (params.config.description.trim().length < 10) {
+                            fieldIssues.push({
+                                field: 'description',
+                                severity: 'error',
+                                message: 'Provide a concise project description (at least 10 characters) summarizing the PRD scope.',
+                            });
+                        }
+                        if (((_b = params.config.projectUrl) === null || _b === void 0 ? void 0 : _b.trim()) && !(0, jiraService_1.sanitizeHttpsUrl)(params.config.projectUrl)) {
+                            fieldIssues.push({
+                                field: 'projectUrl',
+                                severity: 'error',
+                                message: 'Project URL must be a valid HTTP or HTTPS URL.',
+                            });
+                        }
+                        if (!((_c = params.config.leadAccountId) === null || _c === void 0 ? void 0 : _c.trim())) {
+                            fieldIssues.push({
+                                field: 'leadAccountId',
+                                severity: 'error',
+                                message: 'Select an eligible Jira Project Lead account.',
+                            });
+                        }
+                        if (params.config.categoryId && !/^\d+$/.test(params.config.categoryId)) {
+                            fieldIssues.push({
+                                field: 'categoryId',
+                                severity: 'error',
+                                message: 'Selected Jira project category ID is invalid.',
+                            });
+                        }
+                        template = (0, jiraProjectTemplates_1.findTemplateByKey)(params.config.projectTemplateKey);
+                        if (!template) {
+                            fieldIssues.push({
+                                field: 'projectTemplateKey',
+                                severity: 'error',
+                                message: "Template \"".concat(params.config.projectTemplateKey, "\" is not in the supported template catalog."),
+                            });
+                        }
+                        else if (template.projectTypeKey !== params.config.projectTypeKey) {
+                            fieldIssues.push({
+                                field: 'projectTemplateKey',
+                                severity: 'error',
+                                message: "Template \"".concat(template.name, "\" does not match project type \"").concat(params.config.projectTypeKey, "\"."),
+                            });
+                        }
+                        return [4 /*yield*/, Promise.all([
+                                jira.getGlobalPermissions(),
+                                jira.getProjectTypes(),
+                                syntaxValid
+                                    ? jira.checkProjectKeyAvailability(key)
+                                    : Promise.resolve(null),
+                                projectRepo.getByPageId(params.page.id).catch(function () { return null; }),
+                            ])];
+                    case 1:
+                        _a = _e.sent(), globalPermRes = _a[0], projectTypesRes = _a[1], keyCheckRes = _a[2], existingAssoc = _a[3];
+                        globalPermissions = !('error' in globalPermRes)
+                            ? globalPermRes.permissions
+                            : null;
+                        hasAdminPermission = (globalPermissions === null || globalPermissions === void 0 ? void 0 : globalPermissions.administer) === true;
+                        if ('error' in globalPermRes) {
+                            fieldIssues.push({
+                                field: 'permissions',
+                                severity: 'error',
+                                message: "Unable to verify Jira global permissions: ".concat(globalPermRes.error.message),
+                            });
+                        }
+                        else if (!hasAdminPermission) {
+                            fieldIssues.push({
+                                field: 'permissions',
+                                severity: 'error',
+                                message: 'Your Jira account lacks the "Administer Jira" global permission required by POST /rest/api/3/project. Forge app scopes do not grant user-level Jira admin privileges. Ask a Jira Administrator to grant permission or create this project manually in Jira.',
+                            });
+                        }
+                        templateSupported = Boolean(template);
+                        if ('error' in projectTypesRes) {
+                            fieldIssues.push({
+                                field: 'projectTypeKey',
+                                severity: 'warning',
+                                message: "Could not verify live project types on this Jira instance: ".concat(projectTypesRes.error.message),
+                            });
+                        }
+                        else if (template) {
+                            availableKeys = new Set(projectTypesRes.projectTypes.map(function (t) { return t.key.toLowerCase(); }));
+                            if (availableKeys.size > 0 &&
+                                !availableKeys.has(template.projectTypeKey.toLowerCase())) {
+                                templateSupported = false;
+                                fieldIssues.push({
+                                    field: 'projectTypeKey',
+                                    severity: 'error',
+                                    message: "Jira project type \"".concat(template.projectTypeKey, "\" is not available on this site."),
+                                });
+                            }
+                        }
+                        keyChecked = false;
+                        keyAvailable = null;
+                        if (syntaxValid && keyCheckRes) {
+                            if (keyCheckRes.ok) {
+                                keyChecked = true;
+                                keyAvailable = keyCheckRes.result.available;
+                                if (keyAvailable === false &&
+                                    (!params.ignoreSelfAttemptKey || params.ignoreSelfAttemptKey !== key)) {
+                                    fieldIssues.push({
+                                        field: 'projectKey',
+                                        severity: 'error',
+                                        message: (_d = keyCheckRes.result.reason) !== null && _d !== void 0 ? _d : "Project key \"".concat(key, "\" is unavailable."),
+                                    });
+                                }
+                            }
+                            else {
+                                fieldIssues.push({
+                                    field: 'projectKey',
+                                    severity: 'warning',
+                                    message: "Unable to verify project key availability live: ".concat(keyCheckRes.error.message),
+                                });
+                            }
+                        }
+                        acceptedComponents = params.config.components.filter(function (c) { return c.accepted && c.name.trim().length > 0; });
+                        if (template && !template.supportsClassicComponents && acceptedComponents.length > 0) {
+                            manualOnlyItems.push("".concat(acceptedComponents.length, " suggested component(s) will not be auto-created because ").concat(template.name, " is a team-managed/simplified project (classic Jira components API is unsupported). Track them with labels or Compass components in Jira."));
+                        }
+                        acceptedLabels = params.config.labels.filter(function (l) { return l.accepted && (0, jiraProjectTemplates_1.normalizeJiraLabel)(l.label).length > 0; });
+                        if (acceptedLabels.length > 0) {
+                            manualOnlyItems.push("Labels (".concat(acceptedLabels.map(function (l) { return (0, jiraProjectTemplates_1.normalizeJiraLabel)(l.label); }).join(', '), ") have no project-level Jira API and will be saved as Phase 8 defaultLabels applied when creating issues."));
+                        }
+                        manualOnlyItems.push('Custom workflows, permission schemes, custom fields, and sprint boards are not automated; configure them in Jira after creation if required.');
+                        hasBlockingErrors = fieldIssues.some(function (i) { return i.severity === 'error'; });
+                        isValid = !hasBlockingErrors;
+                        return [2 /*return*/, {
+                                validation: {
+                                    isValid: isValid,
+                                    canCreate: isValid && hasAdminPermission && templateSupported && keyAvailable !== false,
+                                    hasAdminPermission: hasAdminPermission,
+                                    keyChecked: keyChecked,
+                                    keyAvailable: keyAvailable,
+                                    templateSupported: templateSupported,
+                                    existingAssociationDetected: Boolean(existingAssoc),
+                                    fieldIssues: fieldIssues,
+                                    manualOnlyItems: manualOnlyItems,
+                                    validatedAt: new Date().toISOString(),
+                                    configFingerprint: computeConfigFingerprint(params.config),
+                                },
+                                globalPermissions: globalPermissions,
+                                existingAssociation: existingAssoc,
+                            }];
+                }
+            });
+        });
+    }
+    function finalizeCreatedProject(params) {
+        return __awaiter(this, void 0, void 0, function () {
+            var now, projectRes, verifiedProject, projectTypeKey, projectStyle, webUrl, updatedCreatedProject, template, isClassic, acceptedComponents, componentResults, manualPendingItems, _i, acceptedComponents_1, comp, existingCompsRes, existingByName, _a, _b, ec, _c, acceptedComponents_2, comp, existingId, createCompRes, acceptedLabels, metaRes, association, associationFailedReason, assocRecord, err_1, failedComponents, hasSetupFailures, finalRecord;
+            var _d, _e, _f, _g, _h, _j, _k, _l, _m;
+            return __generator(this, function (_o) {
+                switch (_o.label) {
+                    case 0:
+                        now = new Date().toISOString();
+                        return [4 /*yield*/, jira.getProject(params.createdKey, params.siteUrl)];
+                    case 1:
+                        projectRes = _o.sent();
+                        verifiedProject = projectRes.ok ? projectRes.project : null;
+                        projectTypeKey = (_d = verifiedProject === null || verifiedProject === void 0 ? void 0 : verifiedProject.projectTypeKey) !== null && _d !== void 0 ? _d : params.config.projectTypeKey;
+                        projectStyle = (_e = verifiedProject === null || verifiedProject === void 0 ? void 0 : verifiedProject.style) !== null && _e !== void 0 ? _e : params.config.projectStyle;
+                        webUrl = (_f = verifiedProject === null || verifiedProject === void 0 ? void 0 : verifiedProject.webUrl) !== null && _f !== void 0 ? _f : (0, jiraService_1.buildJiraProjectWebUrl)(params.siteUrl, params.createdKey, projectTypeKey);
+                        updatedCreatedProject = __assign(__assign(__assign(__assign({ id: (_g = verifiedProject === null || verifiedProject === void 0 ? void 0 : verifiedProject.id) !== null && _g !== void 0 ? _g : params.createdId, key: (_h = verifiedProject === null || verifiedProject === void 0 ? void 0 : verifiedProject.key) !== null && _h !== void 0 ? _h : params.createdKey, name: (_j = verifiedProject === null || verifiedProject === void 0 ? void 0 : verifiedProject.name) !== null && _j !== void 0 ? _j : params.config.projectName }, (webUrl ? { webUrl: webUrl } : {})), { projectTypeKey: projectTypeKey }), (projectStyle ? { projectStyle: projectStyle } : {})), { createdAt: (_l = (_k = params.record.createdProject) === null || _k === void 0 ? void 0 : _k.createdAt) !== null && _l !== void 0 ? _l : now, verifiedAt: now });
+                        template = (0, jiraProjectTemplates_1.findTemplateByKey)(params.config.projectTemplateKey);
+                        isClassic = (verifiedProject === null || verifiedProject === void 0 ? void 0 : verifiedProject.style) === 'classic' ||
+                            ((verifiedProject === null || verifiedProject === void 0 ? void 0 : verifiedProject.style) === undefined &&
+                                ((_m = template === null || template === void 0 ? void 0 : template.supportsClassicComponents) !== null && _m !== void 0 ? _m : false));
+                        acceptedComponents = params.config.components.filter(function (c) { return c.accepted && c.name.trim().length > 0; });
+                        componentResults = [];
+                        manualPendingItems = [];
+                        if (!(acceptedComponents.length > 0)) return [3 /*break*/, 7];
+                        if (!!isClassic) return [3 /*break*/, 2];
+                        for (_i = 0, acceptedComponents_1 = acceptedComponents; _i < acceptedComponents_1.length; _i++) {
+                            comp = acceptedComponents_1[_i];
+                            componentResults.push(__assign(__assign({ name: comp.name }, (comp.description ? { description: comp.description } : {})), { status: 'manual_required', reason: 'Team-managed and simplified business Jira projects do not support classic components via REST API.' }));
+                        }
+                        manualPendingItems.push("Add ".concat(acceptedComponents.length, " module category/component label(s) or Compass components manually in Jira (").concat(acceptedComponents.map(function (c) { return c.name; }).join(', '), ")."));
+                        return [3 /*break*/, 7];
+                    case 2: return [4 /*yield*/, jira.getProjectComponents(updatedCreatedProject.key)];
+                    case 3:
+                        existingCompsRes = _o.sent();
+                        existingByName = new Map();
+                        if (existingCompsRes.ok) {
+                            for (_a = 0, _b = existingCompsRes.components; _a < _b.length; _a++) {
+                                ec = _b[_a];
+                                existingByName.set(ec.name.trim().toLowerCase(), ec.id);
+                            }
+                        }
+                        _c = 0, acceptedComponents_2 = acceptedComponents;
+                        _o.label = 4;
+                    case 4:
+                        if (!(_c < acceptedComponents_2.length)) return [3 /*break*/, 7];
+                        comp = acceptedComponents_2[_c];
+                        existingId = existingByName.get(comp.name.trim().toLowerCase());
+                        if (existingId) {
+                            componentResults.push(__assign(__assign({ name: comp.name }, (comp.description ? { description: comp.description } : {})), { status: 'already_existed', componentId: existingId }));
+                            return [3 /*break*/, 6];
+                        }
+                        return [4 /*yield*/, jira.createComponent(__assign(__assign({ project: updatedCreatedProject.key, name: comp.name, description: comp.description }, (params.config.leadAccountId
+                                ? { leadAccountId: params.config.leadAccountId }
+                                : {})), { assigneeType: 'PROJECT_DEFAULT' }))];
+                    case 5:
+                        createCompRes = _o.sent();
+                        if ('error' in createCompRes) {
+                            componentResults.push(__assign(__assign({ name: comp.name }, (comp.description ? { description: comp.description } : {})), { status: 'failed', error: createCompRes.error.message }));
+                        }
+                        else {
+                            componentResults.push(__assign(__assign({ name: comp.name }, (comp.description ? { description: comp.description } : {})), { status: 'created', componentId: createCompRes.component.id }));
+                        }
+                        _o.label = 6;
+                    case 6:
+                        _c++;
+                        return [3 /*break*/, 4];
+                    case 7:
+                        acceptedLabels = Array.from(new Set(params.config.labels
+                            .filter(function (l) { return l.accepted; })
+                            .map(function (l) { return (0, jiraProjectTemplates_1.normalizeJiraLabel)(l.label); })
+                            .filter(function (l) { return l.length > 0 && l.length <= 50; }))).slice(0, 10);
+                        return [4 /*yield*/, (0, JiraProjectService_1.loadProjectMetadataBundleWithClient)(jira, updatedCreatedProject.key, params.siteUrl)];
+                    case 8:
+                        metaRes = _o.sent();
+                        association = null;
+                        associationFailedReason = null;
+                        if (!('error' in metaRes)) return [3 /*break*/, 9];
+                        associationFailedReason = metaRes.error.message;
+                        return [3 /*break*/, 13];
+                    case 9:
+                        assocRecord = __assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign(__assign({ schemaVersion: '1.0', pageId: params.page.id, pageTitle: params.page.title, spaceId: params.page.space.id }, (params.cloudId ? { cloudId: params.cloudId } : {})), { siteUrl: params.siteUrl }), (params.siteName ? { siteName: params.siteName } : {})), { projectId: metaRes.metadata.project.id, projectKey: metaRes.metadata.project.key, projectName: metaRes.metadata.project.name, projectTypeKey: metaRes.metadata.project.projectTypeKey }), (metaRes.metadata.project.style
+                            ? { projectStyle: metaRes.metadata.project.style }
+                            : {})), (metaRes.metadata.project.webUrl
+                            ? { projectWebUrl: metaRes.metadata.project.webUrl }
+                            : webUrl
+                                ? { projectWebUrl: webUrl }
+                                : {})), { issueTypeMappings: metaRes.metadata.suggestedMappings, availableIssueTypes: metaRes.metadata.issueTypes }), (acceptedLabels.length > 0 ? { defaultLabels: acceptedLabels } : {})), { permissionsSnapshot: metaRes.metadata.permissions, warnings: metaRes.metadata.warnings, createdAt: now, updatedAt: now, lastVerifiedAt: now });
+                        _o.label = 10;
+                    case 10:
+                        _o.trys.push([10, 12, , 13]);
+                        return [4 /*yield*/, projectRepo.save(assocRecord)];
+                    case 11:
+                        _o.sent();
+                        association = assocRecord;
+                        return [3 /*break*/, 13];
+                    case 12:
+                        err_1 = _o.sent();
+                        associationFailedReason =
+                            err_1 instanceof Error
+                                ? err_1.message
+                                : 'Failed to save Jira project association in Forge storage.';
+                        return [3 /*break*/, 13];
+                    case 13:
+                        failedComponents = componentResults.filter(function (c) { return c.status === 'failed'; });
+                        if (failedComponents.length > 0) {
+                            manualPendingItems.push("".concat(failedComponents.length, " component(s) failed to create: ").concat(failedComponents.map(function (c) { return c.name; }).join(', '), ". You can retry failed setup or create them in Jira Project Settings."));
+                        }
+                        if (associationFailedReason) {
+                            manualPendingItems.push("Project was created in Jira, but connecting it to this PRD encountered an error: ".concat(associationFailedReason, ". Use \"Retry Failed Setup\" or connect it manually via Path A."));
+                        }
+                        hasSetupFailures = failedComponents.length > 0 ||
+                            Boolean(associationFailedReason) ||
+                            'error' in projectRes;
+                        finalRecord = __assign(__assign({}, params.record), { lifecycleStatus: hasSetupFailures ? 'partially_configured' : 'created', reviewStatus: 'approved_and_created', editedConfig: params.config, creationAttempt: params.record.creationAttempt
+                                ? __assign(__assign({}, params.record.creationAttempt), { retryRequiresVerification: false }) : null, createdProject: updatedCreatedProject, componentResults: componentResults, appliedLabels: acceptedLabels, manualPendingItems: manualPendingItems, lastError: hasSetupFailures
+                                ? {
+                                    code: 'JIRA_API_ERROR',
+                                    retryable: true,
+                                    message: associationFailedReason !== null && associationFailedReason !== void 0 ? associationFailedReason : ('error' in projectRes
+                                        ? "Project created (".concat(updatedCreatedProject.key, ") but verification call returned: ").concat(projectRes.error.message)
+                                        : "".concat(failedComponents.length, " optional component(s) could not be created automatically.")),
+                                }
+                                : null, updatedAt: now });
+                        return [4 /*yield*/, creationRepo.save(finalRecord)];
+                    case 14:
+                        _o.sent();
+                        return [2 /*return*/, {
+                                record: finalRecord,
+                                association: association,
+                                metadata: metaRes.ok ? metaRes.metadata : null,
+                            }];
+                }
+            });
+        });
+    }
+    return {
+        getCreationState: function (page, context, preloaded) {
+            return __awaiter(this, void 0, void 0, function () {
+                var record, _a, resolvedRecord, reusedLegacyBlueprint, prd, nextLifecycle, compatibleConfig, initialConfig, error_1;
+                var _b, _c;
+                return __generator(this, function (_d) {
+                    switch (_d.label) {
+                        case 0:
+                            _d.trys.push([0, 4, , 5]);
+                            if (!(preloaded && 'record' in preloaded)) return [3 /*break*/, 1];
+                            _a = ((_b = preloaded.record) !== null && _b !== void 0 ? _b : null);
+                            return [3 /*break*/, 3];
+                        case 1: return [4 /*yield*/, creationRepo.getByPageId(page.id)];
+                        case 2:
+                            _a = _d.sent();
+                            _d.label = 3;
+                        case 3:
+                            record = _a;
+                            resolvedRecord = record;
+                            reusedLegacyBlueprint = false;
+                            prd = buildPrdInput(page);
+                            if (resolvedRecord) {
+                                nextLifecycle = resolvedRecord.lifecycleStatus;
+                                // Normalize legacy pre-refactor AI blueprint statuses cleanly on read
+                                // without deleting stored data or calling any AI provider.
+                                if (nextLifecycle === 'blueprint_generating') {
+                                    nextLifecycle =
+                                        resolvedRecord.editedConfig || resolvedRecord.blueprint
+                                            ? 'awaiting_review'
+                                            : 'not_started';
+                                }
+                                else if (nextLifecycle === 'blueprint_ready') {
+                                    nextLifecycle = 'awaiting_review';
+                                }
+                                compatibleConfig = resolvedRecord.editedConfig;
+                                if (!compatibleConfig && resolvedRecord.blueprint) {
+                                    compatibleConfig = (0, jiraProjectConfigBuilder_1.extractCompatibleConfigFromLegacyBlueprint)(resolvedRecord.blueprint, { prd: prd });
+                                    if (compatibleConfig) {
+                                        reusedLegacyBlueprint = true;
+                                    }
+                                }
+                                if (nextLifecycle !== resolvedRecord.lifecycleStatus ||
+                                    compatibleConfig !== resolvedRecord.editedConfig) {
+                                    resolvedRecord = __assign(__assign({}, resolvedRecord), { lifecycleStatus: nextLifecycle, editedConfig: compatibleConfig });
+                                }
+                            }
+                            initialConfig = (_c = resolvedRecord === null || resolvedRecord === void 0 ? void 0 : resolvedRecord.editedConfig) !== null && _c !== void 0 ? _c : (0, jiraProjectConfigBuilder_1.buildDeterministicJiraProjectConfig)({ prd: prd }).config;
+                            return [2 /*return*/, {
+                                    ok: true,
+                                    record: resolvedRecord,
+                                    initialConfig: initialConfig,
+                                    reusedLegacyBlueprint: reusedLegacyBlueprint,
+                                    context: context,
+                                }];
+                        case 4:
+                            error_1 = _d.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    context: context,
+                                    error: buildStorageError(error_1, 'Unable to retrieve Jira project creation state.'),
+                                }];
+                        case 5: return [2 /*return*/];
+                    }
+                });
+            });
+        },
+        getCreationOptions: function (_page, context, resolverContext) {
+            return __awaiter(this, void 0, void 0, function () {
+                var siteRes, _a, permsRes, typesRes, catsRes, myselfRes, projectsRes, warnings, globalPermissions;
+                return __generator(this, function (_b) {
+                    switch (_b.label) {
+                        case 0: return [4 /*yield*/, jira.discoverSite(resolverContext)];
+                        case 1:
+                            siteRes = _b.sent();
+                            if ('error' in siteRes) {
+                                return [2 /*return*/, { ok: false, error: siteRes.error, context: context }];
+                            }
+                            return [4 /*yield*/, Promise.all([
+                                    jira.getGlobalPermissions(),
+                                    jira.getProjectTypes(),
+                                    jira.getProjectCategories(),
+                                    jira.getCurrentUser(),
+                                    jira.listProjects({ maxResults: 100 }).catch(function () { return null; }),
+                                ])];
+                        case 2:
+                            _a = _b.sent(), permsRes = _a[0], typesRes = _a[1], catsRes = _a[2], myselfRes = _a[3], projectsRes = _a[4];
+                            warnings = [];
+                            globalPermissions = !('error' in permsRes)
+                                ? permsRes.permissions
+                                : {
+                                    administer: false,
+                                    createProject: false,
+                                    userPicker: false,
+                                    checkedAt: new Date().toISOString(),
+                                };
+                            if ('error' in permsRes) {
+                                warnings.push("Could not verify Jira global permissions: ".concat(permsRes.error.message));
+                            }
+                            else if (!globalPermissions.administer) {
+                                warnings.push('Your account does not hold the "Administer Jira" global permission. You can configure and save a draft, but creating the project requires a Jira Administrator.');
+                            }
+                            if ('error' in typesRes) {
+                                warnings.push("Could not load live project types (".concat(typesRes.error.message, "); using standard Jira Cloud software/business templates."));
+                            }
+                            if ('error' in catsRes) {
+                                warnings.push("Could not load existing project categories: ".concat(catsRes.error.message));
+                            }
+                            if ('error' in myselfRes) {
+                                warnings.push("Could not resolve current Jira user (".concat(myselfRes.error.message, "); verify read:jira-user scope is granted."));
+                            }
+                            return [2 /*return*/, {
+                                    ok: true,
+                                    options: {
+                                        site: siteRes.site,
+                                        globalPermissions: globalPermissions,
+                                        projectTypes: !('error' in typesRes) ? typesRes.projectTypes : [],
+                                        categories: !('error' in catsRes) ? catsRes.categories : [],
+                                        existingProjectKeys: projectsRes && projectsRes.ok
+                                            ? projectsRes.projects.map(function (p) { return p.key; })
+                                            : [],
+                                        currentUser: !('error' in myselfRes) ? myselfRes.user : null,
+                                        warnings: warnings,
+                                        retrievedAt: new Date().toISOString(),
+                                    },
+                                    context: context,
+                                }];
+                    }
+                });
+            });
+        },
+        searchProjectLeads: function (_page, context, query) {
+            return __awaiter(this, void 0, void 0, function () {
+                var trimmed, usersRes, myselfRes;
+                return __generator(this, function (_a) {
+                    switch (_a.label) {
+                        case 0:
+                            trimmed = query.trim();
+                            return [4 /*yield*/, jira.searchUsers({ query: trimmed, maxResults: 20 })];
+                        case 1:
+                            usersRes = _a.sent();
+                            if (!('error' in usersRes)) {
+                                return [2 /*return*/, {
+                                        ok: true,
+                                        users: usersRes.users,
+                                        restrictedToSelf: false,
+                                        context: context,
+                                    }];
+                            }
+                            return [4 /*yield*/, jira.getCurrentUser()];
+                        case 2:
+                            myselfRes = _a.sent();
+                            if (!('error' in myselfRes)) {
+                                return [2 /*return*/, {
+                                        ok: true,
+                                        users: [myselfRes.user],
+                                        restrictedToSelf: true,
+                                        note: "User search is unavailable (".concat(usersRes.error.message, "). Showing your own account as an eligible Project Lead."),
+                                        context: context,
+                                    }];
+                            }
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: usersRes.error,
+                                    context: context,
+                                }];
+                    }
+                });
+            });
+        },
+        checkProjectKey: function (_page, context, key) {
+            return __awaiter(this, void 0, void 0, function () {
+                var res;
+                return __generator(this, function (_a) {
+                    switch (_a.label) {
+                        case 0: return [4 /*yield*/, jira.checkProjectKeyAvailability(key)];
+                        case 1:
+                            res = _a.sent();
+                            if ('error' in res) {
+                                return [2 /*return*/, { ok: false, error: res.error, context: context }];
+                            }
+                            return [2 /*return*/, { ok: true, result: res.result, context: context }];
+                    }
+                });
+            });
+        },
+        saveDraftConfig: function (page, context, config) {
+            return __awaiter(this, void 0, void 0, function () {
+                var existing, now, normalized, base, updated, error_2;
+                return __generator(this, function (_a) {
+                    switch (_a.label) {
+                        case 0:
+                            _a.trys.push([0, 3, , 4]);
+                            return [4 /*yield*/, creationRepo.getByPageId(page.id)];
+                        case 1:
+                            existing = _a.sent();
+                            if (existing &&
+                                (existing.lifecycleStatus === 'created' ||
+                                    existing.lifecycleStatus === 'creating')) {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        context: context,
+                                        error: {
+                                            code: existing.lifecycleStatus === 'creating'
+                                                ? 'CREATION_IN_PROGRESS'
+                                                : 'ALREADY_CREATED',
+                                            retryable: false,
+                                            message: 'Cannot edit project configuration after project creation has started or completed.',
+                                        },
+                                    }];
+                            }
+                            now = new Date().toISOString();
+                            normalized = normalizeEditedConfig(config, now);
+                            base = existing !== null && existing !== void 0 ? existing : makeEmptyRecord(page, now);
+                            updated = __assign(__assign({}, base), { pageTitle: page.title, spaceId: page.space.id, lifecycleStatus: 'awaiting_review', reviewStatus: 'in_review', editedConfig: normalized, validationSnapshot: null, lastError: null, updatedAt: now });
+                            return [4 /*yield*/, creationRepo.save(updated)];
+                        case 2:
+                            _a.sent();
+                            return [2 /*return*/, { ok: true, record: updated, context: context }];
+                        case 3:
+                            error_2 = _a.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    context: context,
+                                    error: buildStorageError(error_2, 'Unable to save edited Jira project configuration.'),
+                                }];
+                        case 4: return [2 /*return*/];
+                    }
+                });
+            });
+        },
+        validateCreation: function (page, context, overrideConfig) {
+            return __awaiter(this, void 0, void 0, function () {
+                var existing, now, fallbackFromLegacy, sourceConfig, config, validation, base, updated, error_3;
+                var _a, _b, _c;
+                return __generator(this, function (_d) {
+                    switch (_d.label) {
+                        case 0:
+                            _d.trys.push([0, 4, , 5]);
+                            return [4 /*yield*/, creationRepo.getByPageId(page.id)];
+                        case 1:
+                            existing = _d.sent();
+                            if (existing &&
+                                (existing.lifecycleStatus === 'created' ||
+                                    existing.lifecycleStatus === 'creating')) {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        context: context,
+                                        error: {
+                                            code: existing.lifecycleStatus === 'creating'
+                                                ? 'CREATION_IN_PROGRESS'
+                                                : 'ALREADY_CREATED',
+                                            retryable: false,
+                                            message: 'Project creation has already started or completed for this PRD.',
+                                        },
+                                    }];
+                            }
+                            now = new Date().toISOString();
+                            fallbackFromLegacy = !(existing === null || existing === void 0 ? void 0 : existing.editedConfig) && (existing === null || existing === void 0 ? void 0 : existing.blueprint)
+                                ? (0, jiraProjectConfigBuilder_1.extractCompatibleConfigFromLegacyBlueprint)(existing.blueprint, {
+                                    prd: buildPrdInput(page),
+                                    now: now,
+                                })
+                                : null;
+                            sourceConfig = (_b = (_a = overrideConfig !== null && overrideConfig !== void 0 ? overrideConfig : existing === null || existing === void 0 ? void 0 : existing.editedConfig) !== null && _a !== void 0 ? _a : fallbackFromLegacy) !== null && _b !== void 0 ? _b : (0, jiraProjectConfigBuilder_1.buildDeterministicJiraProjectConfig)({
+                                prd: buildPrdInput(page),
+                                now: now,
+                            }).config;
+                            config = normalizeEditedConfig(sourceConfig, now);
+                            return [4 /*yield*/, evaluateValidation({
+                                    page: page,
+                                    config: config,
+                                    ignoreSelfAttemptKey: ((_c = existing === null || existing === void 0 ? void 0 : existing.creationAttempt) === null || _c === void 0 ? void 0 : _c.retryRequiresVerification)
+                                        ? existing.creationAttempt.attemptedKey
+                                        : undefined,
+                                })];
+                        case 2:
+                            validation = (_d.sent()).validation;
+                            base = existing !== null && existing !== void 0 ? existing : makeEmptyRecord(page, now);
+                            updated = __assign(__assign({}, base), { pageTitle: page.title, spaceId: page.space.id, lifecycleStatus: validation.canCreate
+                                    ? 'ready_to_create'
+                                    : 'awaiting_review', reviewStatus: validation.canCreate ? 'ready_to_create' : 'in_review', editedConfig: config, validationSnapshot: validation, lastError: null, updatedAt: now });
+                            return [4 /*yield*/, creationRepo.save(updated)];
+                        case 3:
+                            _d.sent();
+                            return [2 /*return*/, { ok: true, record: updated, validation: validation, context: context }];
+                        case 4:
+                            error_3 = _d.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    context: context,
+                                    error: buildStorageError(error_3, 'Unable to validate Jira project creation configuration.'),
+                                }];
+                        case 5: return [2 /*return*/];
+                    }
+                });
+            });
+        },
+        createProject: function (page, context, resolverContext, payload) {
+            return __awaiter(this, void 0, void 0, function () {
+                var lock, current, record, existingRecord, now, existingAssoc, siteRes, config, priorAttempt, keyCheckExisting, matchesPriorAttempt, finalized_1, collisionError, failedRecord, validation, firstBlocking, errorCode, err, rejectedRecord, attempt, creatingRecord, createRes, isAmbiguousTransportFailure, failedRecord, createdAt, persistedCreated, finalized, error_4, err;
+                var _a;
+                return __generator(this, function (_b) {
+                    switch (_b.label) {
+                        case 0:
+                            if (!payload.confirmed) {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        record: null,
+                                        context: context,
+                                        error: {
+                                            code: 'INVALID_INPUT',
+                                            retryable: false,
+                                            message: 'Explicit user confirmation is required before creating a Jira project.',
+                                        },
+                                    }];
+                            }
+                            return [4 /*yield*/, creationRepo.acquireLock({
+                                    pageId: page.id,
+                                    action: 'create_project',
+                                    actorAccountId: resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.accountId,
+                                })];
+                        case 1:
+                            lock = _b.sent();
+                            if (!!lock) return [3 /*break*/, 3];
+                            return [4 /*yield*/, creationRepo.getByPageId(page.id).catch(function () { return null; })];
+                        case 2:
+                            current = _b.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    record: current,
+                                    context: context,
+                                    error: {
+                                        code: 'CREATION_IN_PROGRESS',
+                                        retryable: false,
+                                        message: 'A Jira project creation request is already running for this PRD. Wait for it to finish before retrying.',
+                                    },
+                                }];
+                        case 3:
+                            record = null;
+                            _b.label = 4;
+                        case 4:
+                            _b.trys.push([4, 22, 23, 25]);
+                            return [4 /*yield*/, creationRepo.getByPageId(page.id)];
+                        case 5:
+                            existingRecord = _b.sent();
+                            now = new Date().toISOString();
+                            record = existingRecord !== null && existingRecord !== void 0 ? existingRecord : makeEmptyRecord(page, now);
+                            if (record.createdProject &&
+                                (record.lifecycleStatus === 'created' ||
+                                    record.lifecycleStatus === 'partially_configured')) {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        record: record,
+                                        context: context,
+                                        error: {
+                                            code: 'ALREADY_CREATED',
+                                            retryable: false,
+                                            message: "Jira project \"".concat(record.createdProject.key, "\" has already been created for this PRD."),
+                                        },
+                                    }];
+                            }
+                            return [4 /*yield*/, projectRepo.getByPageId(page.id).catch(function () { return null; })];
+                        case 6:
+                            existingAssoc = _b.sent();
+                            if (existingAssoc && !payload.replaceExistingAssociation) {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        record: record,
+                                        context: context,
+                                        error: {
+                                            code: 'ASSOCIATION_EXISTS',
+                                            retryable: false,
+                                            message: "This PRD is already connected to Jira project \"".concat(existingAssoc.projectKey, "\". Explicitly confirm replacement before creating a new project."),
+                                        },
+                                    }];
+                            }
+                            return [4 /*yield*/, jira.discoverSite(resolverContext)];
+                        case 7:
+                            siteRes = _b.sent();
+                            if ('error' in siteRes) {
+                                return [2 /*return*/, { ok: false, record: record, context: context, error: siteRes.error }];
+                            }
+                            config = normalizeEditedConfig(payload.config, now);
+                            priorAttempt = record.creationAttempt;
+                            return [4 /*yield*/, jira.getProject(config.projectKey, siteRes.site.siteUrl)];
+                        case 8:
+                            keyCheckExisting = _b.sent();
+                            if (!keyCheckExisting.ok) return [3 /*break*/, 12];
+                            matchesPriorAttempt = Boolean(priorAttempt) &&
+                                priorAttempt.attemptedKey.toUpperCase() ===
+                                    config.projectKey.toUpperCase() &&
+                                (priorAttempt.retryRequiresVerification ||
+                                    record.lifecycleStatus === 'creating' ||
+                                    record.lifecycleStatus === 'failed') &&
+                                keyCheckExisting.project.name.trim().toLowerCase() ===
+                                    priorAttempt.attemptedName.trim().toLowerCase();
+                            if (!matchesPriorAttempt) return [3 /*break*/, 10];
+                            return [4 /*yield*/, finalizeCreatedProject({
+                                    page: page,
+                                    record: record,
+                                    config: config,
+                                    createdId: keyCheckExisting.project.id,
+                                    createdKey: keyCheckExisting.project.key,
+                                    siteUrl: siteRes.site.siteUrl,
+                                    cloudId: siteRes.site.cloudId,
+                                    siteName: siteRes.site.siteName,
+                                    retryMode: true,
+                                })];
+                        case 9:
+                            finalized_1 = _b.sent();
+                            return [2 /*return*/, {
+                                    ok: true,
+                                    record: finalized_1.record,
+                                    association: finalized_1.association,
+                                    metadata: finalized_1.metadata,
+                                    recoveredExisting: true,
+                                    context: context,
+                                }];
+                        case 10:
+                            collisionError = {
+                                code: 'PROJECT_KEY_UNAVAILABLE',
+                                retryable: false,
+                                message: "Project key \"".concat(config.projectKey, "\" is already used by existing Jira project \"").concat(keyCheckExisting.project.name, "\". Choose a different project key."),
+                            };
+                            failedRecord = __assign(__assign({}, record), { lifecycleStatus: 'awaiting_review', editedConfig: config, validationSnapshot: null, lastError: collisionError, updatedAt: now });
+                            return [4 /*yield*/, creationRepo.save(failedRecord)];
+                        case 11:
+                            _b.sent();
+                            return [2 /*return*/, { ok: false, record: failedRecord, context: context, error: collisionError }];
+                        case 12: return [4 /*yield*/, evaluateValidation({
+                                page: page,
+                                config: config,
+                                ignoreSelfAttemptKey: (priorAttempt === null || priorAttempt === void 0 ? void 0 : priorAttempt.retryRequiresVerification)
+                                    ? priorAttempt.attemptedKey
+                                    : undefined,
+                            })];
+                        case 13:
+                            validation = (_b.sent()).validation;
+                            if (!!validation.canCreate) return [3 /*break*/, 15];
+                            firstBlocking = validation.fieldIssues.find(function (i) { return i.severity === 'error'; });
+                            errorCode = !validation.hasAdminPermission
+                                ? 'ADMIN_PERMISSION_REQUIRED'
+                                : validation.keyAvailable === false
+                                    ? 'PROJECT_KEY_UNAVAILABLE'
+                                    : !validation.templateSupported
+                                        ? 'UNSUPPORTED_PROJECT_TEMPLATE'
+                                        : 'INVALID_PROJECT_CONFIG';
+                            err = {
+                                code: errorCode,
+                                retryable: false,
+                                message: (_a = firstBlocking === null || firstBlocking === void 0 ? void 0 : firstBlocking.message) !== null && _a !== void 0 ? _a : 'Project configuration failed pre-creation validation.',
+                            };
+                            rejectedRecord = __assign(__assign({}, record), { lifecycleStatus: 'awaiting_review', editedConfig: config, validationSnapshot: validation, lastError: err, updatedAt: now });
+                            return [4 /*yield*/, creationRepo.save(rejectedRecord)];
+                        case 14:
+                            _b.sent();
+                            return [2 /*return*/, { ok: false, record: rejectedRecord, context: context, error: err }];
+                        case 15:
+                            attempt = {
+                                attemptId: (0, node_crypto_1.randomUUID)(),
+                                attemptedKey: config.projectKey,
+                                attemptedName: config.projectName,
+                                startedAt: now,
+                                retryRequiresVerification: true,
+                            };
+                            creatingRecord = __assign(__assign({}, record), { lifecycleStatus: 'creating', editedConfig: config, validationSnapshot: validation, creationAttempt: attempt, lastError: null, updatedAt: now });
+                            return [4 /*yield*/, creationRepo.save(creatingRecord)];
+                        case 16:
+                            _b.sent();
+                            return [4 /*yield*/, jira.createProject(__assign(__assign({ key: config.projectKey, name: config.projectName, projectTypeKey: config.projectTypeKey, projectTemplateKey: config.projectTemplateKey, description: config.description, leadAccountId: config.leadAccountId, assigneeType: config.assigneeType }, (config.projectUrl ? { url: config.projectUrl } : {})), (config.categoryId && /^\d+$/.test(config.categoryId)
+                                    ? { categoryId: Number(config.categoryId) }
+                                    : {})))];
+                        case 17:
+                            createRes = _b.sent();
+                            if (!('error' in createRes)) return [3 /*break*/, 19];
+                            isAmbiguousTransportFailure = createRes.error.code === 'NETWORK_ERROR' ||
+                                createRes.error.code === 'INVALID_RESPONSE';
+                            failedRecord = __assign(__assign({}, creatingRecord), { lifecycleStatus: 'failed', creationAttempt: __assign(__assign({}, attempt), { retryRequiresVerification: isAmbiguousTransportFailure }), lastError: createRes.error, updatedAt: new Date().toISOString() });
+                            return [4 /*yield*/, creationRepo.save(failedRecord)];
+                        case 18:
+                            _b.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    record: failedRecord,
+                                    context: context,
+                                    error: createRes.error,
+                                }];
+                        case 19:
+                            createdAt = new Date().toISOString();
+                            persistedCreated = __assign(__assign({}, creatingRecord), { createdProject: {
+                                    id: createRes.id,
+                                    key: createRes.key,
+                                    name: config.projectName,
+                                    webUrl: (0, jiraService_1.buildJiraProjectWebUrl)(siteRes.site.siteUrl, createRes.key, config.projectTypeKey),
+                                    projectTypeKey: config.projectTypeKey,
+                                    projectStyle: config.projectStyle,
+                                    createdAt: createdAt,
+                                }, creationAttempt: __assign(__assign({}, attempt), { retryRequiresVerification: false }), updatedAt: createdAt });
+                            return [4 /*yield*/, creationRepo.save(persistedCreated)];
+                        case 20:
+                            _b.sent();
+                            return [4 /*yield*/, finalizeCreatedProject({
+                                    page: page,
+                                    record: persistedCreated,
+                                    config: config,
+                                    createdId: createRes.id,
+                                    createdKey: createRes.key,
+                                    siteUrl: siteRes.site.siteUrl,
+                                    cloudId: siteRes.site.cloudId,
+                                    siteName: siteRes.site.siteName,
+                                })];
+                        case 21:
+                            finalized = _b.sent();
+                            return [2 /*return*/, {
+                                    ok: true,
+                                    record: finalized.record,
+                                    association: finalized.association,
+                                    metadata: finalized.metadata,
+                                    recoveredExisting: false,
+                                    context: context,
+                                }];
+                        case 22:
+                            error_4 = _b.sent();
+                            err = buildStorageError(error_4, 'Unexpected error while creating Jira project.');
+                            return [2 /*return*/, { ok: false, record: record, context: context, error: err }];
+                        case 23: return [4 /*yield*/, creationRepo.releaseLock(page.id, lock.lockId)];
+                        case 24:
+                            _b.sent();
+                            return [7 /*endfinally*/];
+                        case 25: return [2 /*return*/];
+                    }
+                });
+            });
+        },
+        retryFailedSetup: function (page, context, resolverContext) {
+            return __awaiter(this, void 0, void 0, function () {
+                var lock, current, record, siteRes, finalized, error_5;
+                return __generator(this, function (_a) {
+                    switch (_a.label) {
+                        case 0: return [4 /*yield*/, creationRepo.acquireLock({
+                                pageId: page.id,
+                                action: 'retry_setup',
+                                actorAccountId: resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.accountId,
+                            })];
+                        case 1:
+                            lock = _a.sent();
+                            if (!!lock) return [3 /*break*/, 3];
+                            return [4 /*yield*/, creationRepo.getByPageId(page.id).catch(function () { return null; })];
+                        case 2:
+                            current = _a.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    record: current,
+                                    context: context,
+                                    error: {
+                                        code: 'CREATION_IN_PROGRESS',
+                                        retryable: false,
+                                        message: 'Another Jira setup operation is already running for this PRD.',
+                                    },
+                                }];
+                        case 3:
+                            _a.trys.push([3, 7, 8, 10]);
+                            return [4 /*yield*/, creationRepo.getByPageId(page.id)];
+                        case 4:
+                            record = _a.sent();
+                            if (!(record === null || record === void 0 ? void 0 : record.createdProject) || !record.editedConfig) {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        record: record,
+                                        context: context,
+                                        error: {
+                                            code: 'NOT_FOUND',
+                                            retryable: false,
+                                            message: 'No previously created Jira project found to retry optional setup.',
+                                        },
+                                    }];
+                            }
+                            return [4 /*yield*/, jira.discoverSite(resolverContext)];
+                        case 5:
+                            siteRes = _a.sent();
+                            if ('error' in siteRes) {
+                                return [2 /*return*/, { ok: false, record: record, context: context, error: siteRes.error }];
+                            }
+                            return [4 /*yield*/, finalizeCreatedProject({
+                                    page: page,
+                                    record: record,
+                                    config: record.editedConfig,
+                                    createdId: record.createdProject.id,
+                                    createdKey: record.createdProject.key,
+                                    siteUrl: siteRes.site.siteUrl,
+                                    cloudId: siteRes.site.cloudId,
+                                    siteName: siteRes.site.siteName,
+                                    retryMode: true,
+                                })];
+                        case 6:
+                            finalized = _a.sent();
+                            return [2 /*return*/, {
+                                    ok: true,
+                                    record: finalized.record,
+                                    association: finalized.association,
+                                    metadata: finalized.metadata,
+                                    context: context,
+                                }];
+                        case 7:
+                            error_5 = _a.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    record: null,
+                                    context: context,
+                                    error: buildStorageError(error_5, 'Unable to retry Jira project configuration setup.'),
+                                }];
+                        case 8: return [4 /*yield*/, creationRepo.releaseLock(page.id, lock.lockId)];
+                        case 9:
+                            _a.sent();
+                            return [7 /*endfinally*/];
+                        case 10: return [2 /*return*/];
+                    }
+                });
+            });
+        },
+    };
+}
+exports.jiraProjectCreationService = createJiraProjectCreationService();
+
+
+/***/ },
+
+/***/ 1167
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -30157,12 +32149,15 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     return to.concat(ar || Array.prototype.slice.call(from));
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.jiraProjectService = void 0;
+exports.jiraProjectService = exports.STALE_JIRA_PROJECT_MESSAGE = void 0;
 exports.buildSuggestedIssueTypeMappings = buildSuggestedIssueTypeMappings;
 exports.applyIssueTypeMappingOverrides = applyIssueTypeMappingOverrides;
+exports.loadProjectMetadataBundleWithClient = loadProjectMetadataBundleWithClient;
 exports.createJiraProjectService = createJiraProjectService;
-var JiraProjectRepository_1 = __webpack_require__(2117);
-var jiraService_1 = __webpack_require__(6379);
+var JiraProjectRepository_1 = __webpack_require__(690);
+var JiraProjectCreationRepository_1 = __webpack_require__(4575);
+var jiraService_1 = __webpack_require__(6128);
+exports.STALE_JIRA_PROJECT_MESSAGE = 'The previously connected Jira project no longer exists or has been moved to the trash. You can connect an existing project or create a new Jira project.';
 function findMatchingIssueType(issueTypes, kind) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
     var lowerMatch = function (names, filter) {
@@ -30355,92 +32350,200 @@ function buildMetadataWarnings(params) {
     }
     return Array.from(new Set(warnings));
 }
+function loadProjectMetadataBundleWithClient(jira, projectIdOrKey, siteUrl) {
+    return __awaiter(this, void 0, void 0, function () {
+        var projectRes, _a, issueTypesRes, permissionsRes, prioritiesRes, linkTypesRes, issueTypes, permissions, suggestedMappings, uniqueMappedTypes, _loop_1, _i, _b, mapping, fieldResults, issueTypeFields, warnings;
+        return __generator(this, function (_c) {
+            switch (_c.label) {
+                case 0: return [4 /*yield*/, jira.getProject(projectIdOrKey, siteUrl)];
+                case 1:
+                    projectRes = _c.sent();
+                    if ('error' in projectRes) {
+                        return [2 /*return*/, { ok: false, error: projectRes.error }];
+                    }
+                    return [4 /*yield*/, Promise.all([
+                            jira.getProjectIssueTypes(projectRes.project.key),
+                            jira.getProjectPermissions(projectRes.project.key),
+                            jira.getPriorities(),
+                            jira.getIssueLinkTypes(),
+                        ])];
+                case 2:
+                    _a = _c.sent(), issueTypesRes = _a[0], permissionsRes = _a[1], prioritiesRes = _a[2], linkTypesRes = _a[3];
+                    issueTypes = !('error' in issueTypesRes)
+                        ? issueTypesRes.issueTypes
+                        : projectRes.fallbackIssueTypes;
+                    if ('error' in issueTypesRes && issueTypes.length === 0) {
+                        return [2 /*return*/, {
+                                ok: false,
+                                error: issueTypesRes.error,
+                            }];
+                    }
+                    permissions = !('error' in permissionsRes)
+                        ? permissionsRes.permissions
+                        : {
+                            browseProjects: true,
+                            createIssues: false,
+                            editIssues: false,
+                            linkIssues: false,
+                            checkedAt: new Date().toISOString(),
+                        };
+                    suggestedMappings = buildSuggestedIssueTypeMappings(issueTypes);
+                    uniqueMappedTypes = new Map();
+                    _loop_1 = function (mapping) {
+                        if (mapping.issueTypeId) {
+                            var meta = issueTypes.find(function (t) { return t.id === mapping.issueTypeId; });
+                            if (meta) {
+                                uniqueMappedTypes.set(meta.id, meta);
+                            }
+                        }
+                    };
+                    for (_i = 0, _b = Object.values(suggestedMappings); _i < _b.length; _i++) {
+                        mapping = _b[_i];
+                        _loop_1(mapping);
+                    }
+                    return [4 /*yield*/, Promise.all(Array.from(uniqueMappedTypes.values()).map(function (it) {
+                            return jira.getIssueTypeFields(projectRes.project.key, it.id, it);
+                        }))];
+                case 3:
+                    fieldResults = _c.sent();
+                    issueTypeFields = fieldResults
+                        .filter(function (res) {
+                        return res.ok;
+                    })
+                        .map(function (res) { return res.fieldSummary; });
+                    warnings = buildMetadataWarnings({
+                        permissions: permissions,
+                        mappings: suggestedMappings,
+                        issueTypeFields: issueTypeFields,
+                    });
+                    if ('error' in permissionsRes) {
+                        warnings.unshift("Unable to verify full Jira permissions: ".concat(permissionsRes.error.message));
+                    }
+                    return [2 /*return*/, {
+                            ok: true,
+                            metadata: {
+                                project: projectRes.project,
+                                issueTypes: issueTypes,
+                                suggestedMappings: suggestedMappings,
+                                issueTypeFields: issueTypeFields,
+                                priorities: prioritiesRes.ok ? prioritiesRes.priorities : [],
+                                issueLinkTypes: linkTypesRes.ok ? linkTypesRes.linkTypes : [],
+                                permissions: permissions,
+                                warnings: Array.from(new Set(warnings)),
+                                retrievedAt: new Date().toISOString(),
+                            },
+                        }];
+            }
+        });
+    });
+}
+function verifyConnectedProjectExistence(jira, association, siteUrl) {
+    return __awaiter(this, void 0, void 0, function () {
+        var projectRes, searchRes, byIdRes;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0: return [4 /*yield*/, jira.getProject(association.projectKey, siteUrl)];
+                case 1:
+                    projectRes = _a.sent();
+                    if (!('error' in projectRes)) {
+                        if (projectRes.project.deleted === true) {
+                            return [2 /*return*/, { status: 'trashed' }];
+                        }
+                        if (projectRes.project.archived === true) {
+                            return [2 /*return*/, { status: 'archived', project: projectRes.project }];
+                        }
+                        return [2 /*return*/, { status: 'exists', project: projectRes.project }];
+                    }
+                    if (projectRes.error.code === 'PERMISSION_DENIED') {
+                        return [2 /*return*/, { status: 'permission_denied', error: projectRes.error }];
+                    }
+                    if (projectRes.error.code !== 'PROJECT_NOT_FOUND') {
+                        return [2 /*return*/, { status: 'unavailable', error: projectRes.error }];
+                    }
+                    return [4 /*yield*/, jira.checkProjectKeyAvailability(association.projectKey)];
+                case 2:
+                    searchRes = _a.sent();
+                    if ('error' in searchRes) {
+                        if (searchRes.error.code === 'PERMISSION_DENIED') {
+                            return [2 /*return*/, { status: 'permission_denied', error: searchRes.error }];
+                        }
+                        return [2 /*return*/, { status: 'unavailable', error: searchRes.error }];
+                    }
+                    if (searchRes.result.existingProjectStatus === 'deleted') {
+                        return [2 /*return*/, { status: 'trashed' }];
+                    }
+                    if (searchRes.result.existingProjectStatus === 'archived') {
+                        return [2 /*return*/, { status: 'archived' }];
+                    }
+                    if (searchRes.result.existingProjectStatus === 'live') {
+                        // Exists in search, so direct lookup 404 is permission/visibility related.
+                        return [2 /*return*/, { status: 'permission_denied', error: projectRes.error }];
+                    }
+                    if (!(association.projectId &&
+                        association.projectId.toUpperCase() !== association.projectKey.toUpperCase())) return [3 /*break*/, 4];
+                    return [4 /*yield*/, jira.getProject(association.projectId, siteUrl)];
+                case 3:
+                    byIdRes = _a.sent();
+                    if (!('error' in byIdRes)) {
+                        if (byIdRes.project.deleted === true) {
+                            return [2 /*return*/, { status: 'trashed' }];
+                        }
+                        if (byIdRes.project.archived === true) {
+                            return [2 /*return*/, { status: 'archived', project: byIdRes.project }];
+                        }
+                        return [2 /*return*/, { status: 'exists', project: byIdRes.project }];
+                    }
+                    if (byIdRes.error.code === 'PERMISSION_DENIED') {
+                        return [2 /*return*/, { status: 'permission_denied', error: byIdRes.error }];
+                    }
+                    if (byIdRes.error.code !== 'PROJECT_NOT_FOUND') {
+                        return [2 /*return*/, { status: 'unavailable', error: byIdRes.error }];
+                    }
+                    _a.label = 4;
+                case 4: return [2 /*return*/, { status: 'deleted' }];
+            }
+        });
+    });
+}
 function createJiraProjectService(deps) {
-    var _a, _b;
+    var _a, _b, _c;
     if (deps === void 0) { deps = {}; }
     var jira = (_a = deps.jira) !== null && _a !== void 0 ? _a : jiraService_1.jiraService;
     var projectRepo = (_b = deps.projectRepository) !== null && _b !== void 0 ? _b : JiraProjectRepository_1.jiraProjectRepository;
-    function loadProjectMetadataBundle(projectIdOrKey, siteUrl) {
+    var creationRepo = (_c = deps.creationRepository) !== null && _c !== void 0 ? _c : JiraProjectCreationRepository_1.jiraProjectCreationRepository;
+    var loadProjectMetadataBundle = function (projectIdOrKey, siteUrl) { return loadProjectMetadataBundleWithClient(jira, projectIdOrKey, siteUrl); };
+    function clearMatchingCreationRecord(pageId, association) {
         return __awaiter(this, void 0, void 0, function () {
-            var projectRes, _a, issueTypesRes, permissionsRes, prioritiesRes, linkTypesRes, issueTypes, permissions, suggestedMappings, uniqueMappedTypes, _loop_1, _i, _b, mapping, fieldResults, issueTypeFields, warnings;
-            return __generator(this, function (_c) {
-                switch (_c.label) {
-                    case 0: return [4 /*yield*/, jira.getProject(projectIdOrKey, siteUrl)];
+            var creationRecord, matchesId, matchesKey, error_1;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        _a.trys.push([0, 3, , 4]);
+                        return [4 /*yield*/, creationRepo.getByPageId(pageId)];
                     case 1:
-                        projectRes = _c.sent();
-                        if ('error' in projectRes) {
-                            return [2 /*return*/, { ok: false, error: projectRes.error }];
+                        creationRecord = _a.sent();
+                        if (!(creationRecord === null || creationRecord === void 0 ? void 0 : creationRecord.createdProject)) {
+                            return [2 /*return*/];
                         }
-                        return [4 /*yield*/, Promise.all([
-                                jira.getProjectIssueTypes(projectRes.project.key),
-                                jira.getProjectPermissions(projectRes.project.key),
-                                jira.getPriorities(),
-                                jira.getIssueLinkTypes(),
-                            ])];
+                        matchesId = creationRecord.createdProject.id === association.projectId;
+                        matchesKey = creationRecord.createdProject.key.toUpperCase() ===
+                            association.projectKey.toUpperCase();
+                        if (!matchesId && !matchesKey) {
+                            return [2 /*return*/];
+                        }
+                        // Clear only the stale active creation state so the user can create a
+                        // replacement project; preserve history for auditability.
+                        return [4 /*yield*/, creationRepo.save(__assign(__assign({}, creationRecord), { lifecycleStatus: 'not_started', reviewStatus: 'not_reviewed', editedConfig: null, validationSnapshot: null, creationAttempt: null, createdProject: null, componentResults: [], appliedLabels: [], manualPendingItems: [], lastError: null, updatedAt: new Date().toISOString() }))];
                     case 2:
-                        _a = _c.sent(), issueTypesRes = _a[0], permissionsRes = _a[1], prioritiesRes = _a[2], linkTypesRes = _a[3];
-                        issueTypes = !('error' in issueTypesRes)
-                            ? issueTypesRes.issueTypes
-                            : projectRes.fallbackIssueTypes;
-                        if ('error' in issueTypesRes && issueTypes.length === 0) {
-                            return [2 /*return*/, {
-                                    ok: false,
-                                    error: issueTypesRes.error,
-                                }];
-                        }
-                        permissions = !('error' in permissionsRes)
-                            ? permissionsRes.permissions
-                            : {
-                                browseProjects: true,
-                                createIssues: false,
-                                editIssues: false,
-                                linkIssues: false,
-                                checkedAt: new Date().toISOString(),
-                            };
-                        suggestedMappings = buildSuggestedIssueTypeMappings(issueTypes);
-                        uniqueMappedTypes = new Map();
-                        _loop_1 = function (mapping) {
-                            if (mapping.issueTypeId) {
-                                var meta = issueTypes.find(function (t) { return t.id === mapping.issueTypeId; });
-                                if (meta) {
-                                    uniqueMappedTypes.set(meta.id, meta);
-                                }
-                            }
-                        };
-                        for (_i = 0, _b = Object.values(suggestedMappings); _i < _b.length; _i++) {
-                            mapping = _b[_i];
-                            _loop_1(mapping);
-                        }
-                        return [4 /*yield*/, Promise.all(Array.from(uniqueMappedTypes.values()).map(function (it) {
-                                return jira.getIssueTypeFields(projectRes.project.key, it.id, it);
-                            }))];
+                        // Clear only the stale active creation state so the user can create a
+                        // replacement project; preserve history for auditability.
+                        _a.sent();
+                        return [3 /*break*/, 4];
                     case 3:
-                        fieldResults = _c.sent();
-                        issueTypeFields = fieldResults
-                            .filter(function (res) { return res.ok; })
-                            .map(function (res) { return res.fieldSummary; });
-                        warnings = buildMetadataWarnings({
-                            permissions: permissions,
-                            mappings: suggestedMappings,
-                            issueTypeFields: issueTypeFields,
-                        });
-                        if ('error' in permissionsRes) {
-                            warnings.unshift("Unable to verify full Jira permissions: ".concat(permissionsRes.error.message));
-                        }
-                        return [2 /*return*/, {
-                                ok: true,
-                                metadata: {
-                                    project: projectRes.project,
-                                    issueTypes: issueTypes,
-                                    suggestedMappings: suggestedMappings,
-                                    issueTypeFields: issueTypeFields,
-                                    priorities: prioritiesRes.ok ? prioritiesRes.priorities : [],
-                                    issueLinkTypes: linkTypesRes.ok ? linkTypesRes.linkTypes : [],
-                                    permissions: permissions,
-                                    warnings: Array.from(new Set(warnings)),
-                                    retrievedAt: new Date().toISOString(),
-                                },
-                            }];
+                        error_1 = _a.sent();
+                        console.warn('[JiraProjectService] Could not reset stale creation record after project deletion', { errorName: error_1 instanceof Error ? error_1.name : 'UnknownError' });
+                        return [3 /*break*/, 4];
+                    case 4: return [2 /*return*/];
                 }
             });
         });
@@ -30448,7 +32551,7 @@ function createJiraProjectService(deps) {
     return {
         getConnectionStatus: function (page, context, resolverContext, preloaded) {
             return __awaiter(this, void 0, void 0, function () {
-                var association, _a, error_1, siteResult, checkedAt, permRes, permissions, warnings, readiness;
+                var association, _a, error_2, siteResult, checkedAt, existence, error_3, invalidatedAssociation, permRes, permissions, warnings, readiness;
                 var _b, _c;
                 return __generator(this, function (_d) {
                     switch (_d.label) {
@@ -30468,13 +32571,13 @@ function createJiraProjectService(deps) {
                             association = _a;
                             return [3 /*break*/, 6];
                         case 5:
-                            error_1 = _d.sent();
+                            error_2 = _d.sent();
                             return [2 /*return*/, {
                                     ok: false,
                                     association: null,
                                     context: context,
-                                    error: error_1 instanceof JiraProjectRepository_1.JiraProjectStorageError
-                                        ? error_1.toJiraError()
+                                    error: error_2 instanceof JiraProjectRepository_1.JiraProjectStorageError
+                                        ? error_2.toJiraError()
                                         : {
                                             code: 'STORAGE_ERROR',
                                             message: 'Unable to read saved Jira project configuration.',
@@ -30513,8 +32616,102 @@ function createJiraProjectService(deps) {
                                         context: context,
                                     }];
                             }
-                            return [4 /*yield*/, jira.getProjectPermissions(association.projectKey)];
+                            return [4 /*yield*/, verifyConnectedProjectExistence(jira, association, siteResult.site.siteUrl)];
                         case 8:
+                            existence = _d.sent();
+                            if (!(existence.status === 'deleted' || existence.status === 'trashed')) return [3 /*break*/, 14];
+                            _d.label = 9;
+                        case 9:
+                            _d.trys.push([9, 11, , 12]);
+                            return [4 /*yield*/, projectRepo.deleteByPageId(page.id)];
+                        case 10:
+                            _d.sent();
+                            return [3 /*break*/, 12];
+                        case 11:
+                            error_3 = _d.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    association: association,
+                                    context: context,
+                                    error: error_3 instanceof JiraProjectRepository_1.JiraProjectStorageError
+                                        ? error_3.toJiraError()
+                                        : {
+                                            code: 'STORAGE_ERROR',
+                                            message: 'Detected deleted Jira project, but failed to clear the stale project association.',
+                                            retryable: true,
+                                        },
+                                }];
+                        case 12: return [4 /*yield*/, clearMatchingCreationRecord(page.id, association)];
+                        case 13:
+                            _d.sent();
+                            invalidatedAssociation = {
+                                projectId: association.projectId,
+                                projectKey: association.projectKey,
+                                projectName: association.projectName,
+                                reason: existence.status,
+                                detectedAt: checkedAt,
+                                message: exports.STALE_JIRA_PROJECT_MESSAGE,
+                            };
+                            return [2 /*return*/, {
+                                    ok: true,
+                                    readiness: 'not_configured',
+                                    site: siteResult.site,
+                                    accessibleSites: siteResult.accessibleSites,
+                                    association: null,
+                                    permissions: null,
+                                    warnings: [exports.STALE_JIRA_PROJECT_MESSAGE],
+                                    invalidatedAssociation: invalidatedAssociation,
+                                    checkedAt: checkedAt,
+                                    context: context,
+                                }];
+                        case 14:
+                            if (existence.status === 'permission_denied') {
+                                return [2 /*return*/, {
+                                        ok: true,
+                                        readiness: 'permission_limited',
+                                        site: siteResult.site,
+                                        accessibleSites: siteResult.accessibleSites,
+                                        association: association,
+                                        permissions: association.permissionsSnapshot,
+                                        warnings: Array.from(new Set(__spreadArray([
+                                            "Unable to access Jira project \"".concat(association.projectKey, "\" due to insufficient permissions. The connection has been preserved.")
+                                        ], association.warnings, true))),
+                                        checkedAt: checkedAt,
+                                        context: context,
+                                    }];
+                            }
+                            if (existence.status === 'unavailable') {
+                                return [2 /*return*/, {
+                                        ok: true,
+                                        readiness: 'unavailable',
+                                        site: siteResult.site,
+                                        accessibleSites: siteResult.accessibleSites,
+                                        association: association,
+                                        permissions: association.permissionsSnapshot,
+                                        warnings: Array.from(new Set(__spreadArray(__spreadArray([
+                                            existence.error.message
+                                        ], (existence.error.guidance ? [existence.error.guidance] : []), true), association.warnings, true))),
+                                        checkedAt: checkedAt,
+                                        context: context,
+                                    }];
+                            }
+                            if (existence.status === 'archived') {
+                                return [2 /*return*/, {
+                                        ok: true,
+                                        readiness: 'permission_limited',
+                                        site: siteResult.site,
+                                        accessibleSites: siteResult.accessibleSites,
+                                        association: association,
+                                        permissions: association.permissionsSnapshot,
+                                        warnings: Array.from(new Set(__spreadArray([
+                                            "Jira project \"".concat(association.projectKey, "\" is currently archived. Restore it in Jira or connect another project.")
+                                        ], association.warnings, true))),
+                                        checkedAt: checkedAt,
+                                        context: context,
+                                    }];
+                            }
+                            return [4 /*yield*/, jira.getProjectPermissions(association.projectKey)];
+                        case 15:
                             permRes = _d.sent();
                             permissions = !('error' in permRes)
                                 ? permRes.permissions
@@ -30653,7 +32850,7 @@ function createJiraProjectService(deps) {
         },
         saveProjectAssociation: function (page, context, resolverContext, payload) {
             return __awaiter(this, void 0, void 0, function () {
-                var siteResult, metaRes, metadata, mappedRes, hasAnySupportedType, acFieldKey, acFieldName, allFields, matched, autoCandidate, existing, now, labels, warnings, association, error_2;
+                var siteResult, metaRes, metadata, mappedRes, hasAnySupportedType, acFieldKey, acFieldName, allFields, matched, autoCandidate, existing, now, labels, warnings, association, error_4;
                 var _a, _b;
                 return __generator(this, function (_c) {
                     switch (_c.label) {
@@ -30777,11 +32974,11 @@ function createJiraProjectService(deps) {
                             _c.sent();
                             return [3 /*break*/, 7];
                         case 6:
-                            error_2 = _c.sent();
+                            error_4 = _c.sent();
                             return [2 /*return*/, {
                                     ok: false,
-                                    error: error_2 instanceof JiraProjectRepository_1.JiraProjectStorageError
-                                        ? error_2.toJiraError()
+                                    error: error_4 instanceof JiraProjectRepository_1.JiraProjectStorageError
+                                        ? error_4.toJiraError()
                                         : {
                                             code: 'STORAGE_ERROR',
                                             message: 'Failed to save Jira project association.',
@@ -30801,7 +32998,7 @@ function createJiraProjectService(deps) {
         },
         disconnectProject: function (page, context) {
             return __awaiter(this, void 0, void 0, function () {
-                var disconnected, error_3;
+                var disconnected, error_5;
                 return __generator(this, function (_a) {
                     switch (_a.label) {
                         case 0:
@@ -30815,11 +33012,11 @@ function createJiraProjectService(deps) {
                                     context: context,
                                 }];
                         case 2:
-                            error_3 = _a.sent();
+                            error_5 = _a.sent();
                             return [2 /*return*/, {
                                     ok: false,
-                                    error: error_3 instanceof JiraProjectRepository_1.JiraProjectStorageError
-                                        ? error_3.toJiraError()
+                                    error: error_5 instanceof JiraProjectRepository_1.JiraProjectStorageError
+                                        ? error_5.toJiraError()
                                         : {
                                             code: 'STORAGE_ERROR',
                                             message: 'Failed to disconnect Jira project.',
@@ -30839,7 +33036,7 @@ exports.jiraProjectService = createJiraProjectService();
 
 /***/ },
 
-/***/ 3234
+/***/ 6265
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -30904,12 +33101,12 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.jiraSyncService = void 0;
 exports.createJiraSyncService = createJiraSyncService;
 var node_crypto_1 = __webpack_require__(7598);
-var DeliveryPlanRepository_1 = __webpack_require__(1997);
-var JiraIssueMappingRepository_1 = __webpack_require__(4049);
-var JiraProjectRepository_1 = __webpack_require__(2117);
-var JiraSyncRepository_1 = __webpack_require__(6153);
-var JiraIssueService_1 = __webpack_require__(4492);
-var jiraService_1 = __webpack_require__(6379);
+var DeliveryPlanRepository_1 = __webpack_require__(7048);
+var JiraIssueMappingRepository_1 = __webpack_require__(8084);
+var JiraProjectRepository_1 = __webpack_require__(690);
+var JiraSyncRepository_1 = __webpack_require__(5196);
+var JiraIssueService_1 = __webpack_require__(8737);
+var jiraService_1 = __webpack_require__(6128);
 function createJiraSyncService(deps) {
     var _a, _b, _c, _d, _e;
     if (deps === void 0) { deps = {}; }
@@ -31297,7 +33494,7 @@ exports.jiraSyncService = createJiraSyncService();
 
 /***/ },
 
-/***/ 3469
+/***/ 3336
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -31362,19 +33559,19 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.prdExecutionGraphService = void 0;
 exports.assemblePrdExecutionGraph = assemblePrdExecutionGraph;
 exports.createPrdExecutionGraphService = createPrdExecutionGraphService;
-var RequirementsIntelligenceService_1 = __webpack_require__(7149);
-var analysisRepository_1 = __webpack_require__(4536);
-var ConfluencePublicationRepository_1 = __webpack_require__(8580);
-var DeliveryPlanRepository_1 = __webpack_require__(1997);
-var DesignSpecificationRepository_1 = __webpack_require__(8307);
-var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
-var JiraIssueMappingRepository_1 = __webpack_require__(4049);
-var JiraProjectRepository_1 = __webpack_require__(2117);
-var JiraSyncRepository_1 = __webpack_require__(6153);
-var QaSpecificationRepository_1 = __webpack_require__(8439);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
-var ChangeImpactService_1 = __webpack_require__(3605);
-var TraceabilityService_1 = __webpack_require__(5748);
+var RequirementsIntelligenceService_1 = __webpack_require__(5580);
+var analysisRepository_1 = __webpack_require__(5317);
+var ConfluencePublicationRepository_1 = __webpack_require__(9627);
+var DeliveryPlanRepository_1 = __webpack_require__(7048);
+var DesignSpecificationRepository_1 = __webpack_require__(6192);
+var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
+var JiraIssueMappingRepository_1 = __webpack_require__(8084);
+var JiraProjectRepository_1 = __webpack_require__(690);
+var JiraSyncRepository_1 = __webpack_require__(5196);
+var QaSpecificationRepository_1 = __webpack_require__(5700);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
+var ChangeImpactService_1 = __webpack_require__(8618);
+var TraceabilityService_1 = __webpack_require__(3323);
 var ENGINEERING_SECTION_KEYS = [
     'engineeringObjectives',
     'functionalRequirements',
@@ -32780,7 +34977,7 @@ exports.prdExecutionGraphService = createPrdExecutionGraphService();
 
 /***/ },
 
-/***/ 6494
+/***/ 6041
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -32788,7 +34985,7 @@ exports.prdExecutionGraphService = createPrdExecutionGraphService();
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.buildPublishedQaSpecTitle = buildPublishedQaSpecTitle;
 exports.renderQaSpecificationToAdf = renderQaSpecificationToAdf;
-var adfShared_1 = __webpack_require__(9820);
+var adfShared_1 = __webpack_require__(8423);
 var QA_CHILD_TITLE_PREFIX = '[PRD Lenses] QA Specification — ';
 var MAX_TRACEABILITY_TABLE_ROWS = 25;
 function buildPublishedQaSpecTitle(sourcePageTitle) {
@@ -33116,7 +35313,7 @@ function renderQaSpecificationToAdf(input) {
 
 /***/ },
 
-/***/ 5748
+/***/ 3323
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -33181,13 +35378,13 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.traceabilityService = void 0;
 exports.computeTraceabilitySnapshot = computeTraceabilitySnapshot;
 exports.createTraceabilityService = createTraceabilityService;
-var RequirementsIntelligenceService_1 = __webpack_require__(7149);
-var analysisRepository_1 = __webpack_require__(4536);
-var DeliveryPlanRepository_1 = __webpack_require__(1997);
-var JiraIssueMappingRepository_1 = __webpack_require__(4049);
-var JiraProjectRepository_1 = __webpack_require__(2117);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
-var jiraService_1 = __webpack_require__(6379);
+var RequirementsIntelligenceService_1 = __webpack_require__(5580);
+var analysisRepository_1 = __webpack_require__(5317);
+var DeliveryPlanRepository_1 = __webpack_require__(7048);
+var JiraIssueMappingRepository_1 = __webpack_require__(8084);
+var JiraProjectRepository_1 = __webpack_require__(690);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
+var jiraService_1 = __webpack_require__(6128);
 function mergeSpecRefs(refs) {
     var byLens = new Map();
     for (var _i = 0, refs_1 = refs; _i < refs_1.length; _i++) {
@@ -33523,7 +35720,7 @@ exports.traceabilityService = createTraceabilityService();
 
 /***/ },
 
-/***/ 5096
+/***/ 7619
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -33712,7 +35909,7 @@ function getCreationEligibleWorkItems(plan, issueTypeMappings) {
 
 /***/ },
 
-/***/ 9820
+/***/ 8423
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -33734,7 +35931,7 @@ exports.humanizeAdfToken = humanizeAdfToken;
 exports.formatIsoDateForAdf = formatIsoDateForAdf;
 exports.buildConfluenceLensTitle = buildConfluenceLensTitle;
 exports.renderSharedLensItemBlocks = renderSharedLensItemBlocks;
-var EngineeringSpecificationConfluenceRenderer_1 = __webpack_require__(6851);
+var EngineeringSpecificationConfluenceRenderer_1 = __webpack_require__(8094);
 Object.defineProperty(exports, "validateAdfDocument", ({ enumerable: true, get: function () { return EngineeringSpecificationConfluenceRenderer_1.validateAdfDocument; } }));
 exports.MAX_CONFLUENCE_TITLE_LENGTH = 255;
 exports.SHARED_CLASSIFICATION_BADGE = {
@@ -34030,14 +36227,14 @@ function renderSharedLensItemBlocks(params) {
 
 /***/ },
 
-/***/ 4245
+/***/ 2870
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
 
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.aiService = void 0;
-var AIProviderFactory_1 = __webpack_require__(8936);
+var AIProviderFactory_1 = __webpack_require__(2601);
 exports.aiService = {
     getModuleStatus: function () {
         var config = AIProviderFactory_1.defaultAIProviderFactory.getConfiguration();
@@ -34051,7 +36248,7 @@ exports.aiService = {
 
 /***/ },
 
-/***/ 5383
+/***/ 8734
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -34780,7 +36977,7 @@ function parseConfluenceBody(representation, rawValue) {
 
 /***/ },
 
-/***/ 6897
+/***/ 8430
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -34841,7 +37038,7 @@ exports.confluenceService = exports.defaultConfluenceApiClient = void 0;
 exports.buildSafeWebUrl = buildSafeWebUrl;
 exports.createConfluenceService = createConfluenceService;
 var api_1 = __webpack_require__(7274);
-var confluenceBodyParser_1 = __webpack_require__(5383);
+var confluenceBodyParser_1 = __webpack_require__(8734);
 exports.defaultConfluenceApiClient = {
     requestAsUser: function (path, init) {
         return __awaiter(this, void 0, void 0, function () {
@@ -35250,7 +37447,7 @@ var templateObject_1, templateObject_2;
 
 /***/ },
 
-/***/ 6379
+/***/ 6128
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -35321,8 +37518,10 @@ exports.isSafeJiraIdentifier = isSafeJiraIdentifier;
 exports.sanitizeHttpsUrl = sanitizeHttpsUrl;
 exports.extractSiteNameFromUrl = extractSiteNameFromUrl;
 exports.mapJiraHttpFailure = mapJiraHttpFailure;
+exports.buildJiraProjectWebUrl = buildJiraProjectWebUrl;
 exports.createJiraService = createJiraService;
 var api_1 = __webpack_require__(7274);
+var jiraProjectTemplates_1 = __webpack_require__(4599);
 exports.defaultJiraApiClient = {
     requestAsUser: function (path, init) {
         return __awaiter(this, void 0, void 0, function () {
@@ -35473,7 +37672,7 @@ function mapJiraHttpFailure(response, operationLabel) {
                                 httpStatus: response.status,
                                 retryable: false,
                                 message: "Jira rejected the request during ".concat(operationLabel, " because required Forge Jira scopes are not yet granted."),
-                                guidance: 'Deploy the updated manifest and upgrade your site installation so read:jira-work and write:jira-work permissions are approved.',
+                                guidance: 'Deploy the updated manifest and upgrade your Confluence and Jira site installations so read:jira-work, write:jira-work, read:jira-user, manage:jira-project, and manage:jira-configuration permissions are approved.',
                             }];
                     }
                     if (response.status === 401 || response.status === 403) {
@@ -35535,6 +37734,16 @@ function parseIssueType(raw) {
         : undefined;
     return __assign(__assign(__assign({ id: id, name: name, subtask: Boolean(raw.subtask) }, (description ? { description: description } : {})), (hierarchyLevel !== undefined ? { hierarchyLevel: hierarchyLevel } : {})), (iconUrl ? { iconUrl: iconUrl } : {}));
 }
+function buildJiraProjectWebUrl(siteUrl, projectKey, projectTypeKey) {
+    var base = sanitizeHttpsUrl(siteUrl);
+    if (!base) {
+        return undefined;
+    }
+    var section = projectTypeKey === 'software'
+        ? '/jira/software/projects/'
+        : '/jira/core/projects/';
+    return "".concat(base).concat(section).concat(encodeURIComponent(projectKey), "/summary");
+}
 function parseProjectSummary(raw, siteUrl) {
     var _a, _b;
     if (!isRecord(raw)) {
@@ -35550,11 +37759,8 @@ function parseProjectSummary(raw, siteUrl) {
     var style = asNonEmptyString(raw.style);
     var avatarUrls = isRecord(raw.avatarUrls) ? raw.avatarUrls : undefined;
     var avatarUrl = sanitizeHttpsUrl((_b = asNonEmptyString(avatarUrls === null || avatarUrls === void 0 ? void 0 : avatarUrls['48x48'])) !== null && _b !== void 0 ? _b : asNonEmptyString(avatarUrls === null || avatarUrls === void 0 ? void 0 : avatarUrls['24x24']));
-    var base = sanitizeHttpsUrl(siteUrl);
-    var webUrl = base
-        ? "".concat(base, "/jira/core/projects/").concat(encodeURIComponent(key), "/summary").replace('/jira/core/projects/', projectTypeKey === 'software' ? '/jira/software/projects/' : '/jira/core/projects/')
-        : undefined;
-    return __assign(__assign(__assign(__assign(__assign({ id: id, key: key, name: name, projectTypeKey: projectTypeKey }, (style ? { style: style } : {})), (typeof raw.simplified === 'boolean' ? { simplified: raw.simplified } : {})), (typeof raw.isPrivate === 'boolean' ? { isPrivate: raw.isPrivate } : {})), (avatarUrl ? { avatarUrl: avatarUrl } : {})), (webUrl ? { webUrl: webUrl } : {}));
+    var webUrl = buildJiraProjectWebUrl(siteUrl, key, projectTypeKey);
+    return __assign(__assign(__assign(__assign(__assign(__assign(__assign({ id: id, key: key, name: name, projectTypeKey: projectTypeKey }, (style ? { style: style } : {})), (typeof raw.simplified === 'boolean' ? { simplified: raw.simplified } : {})), (typeof raw.isPrivate === 'boolean' ? { isPrivate: raw.isPrivate } : {})), (typeof raw.deleted === 'boolean' ? { deleted: raw.deleted } : {})), (typeof raw.archived === 'boolean' ? { archived: raw.archived } : {})), (avatarUrl ? { avatarUrl: avatarUrl } : {})), (webUrl ? { webUrl: webUrl } : {}));
 }
 function parseAllowedValues(raw) {
     if (!Array.isArray(raw) || raw.length === 0) {
@@ -36683,7 +38889,801 @@ function createJiraService(apiClient) {
                 });
             });
         },
+        getGlobalPermissions: function () {
+            return __awaiter(this, void 0, void 0, function () {
+                var response, _a, payload, _b, permsMap, hasPerm;
+                var _c;
+                return __generator(this, function (_d) {
+                    switch (_d.label) {
+                        case 0:
+                            _d.trys.push([0, 2, , 3]);
+                            return [4 /*yield*/, apiClient.requestAsUser((0, api_1.route)(templateObject_16 || (templateObject_16 = __makeTemplateObject(["/rest/api/3/mypermissions?permissions=ADMINISTER,CREATE_PROJECT,USER_PICKER"], ["/rest/api/3/mypermissions?permissions=ADMINISTER,CREATE_PROJECT,USER_PICKER"]))))];
+                        case 1:
+                            response = _d.sent();
+                            return [3 /*break*/, 3];
+                        case 2:
+                            _a = _d.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: {
+                                        code: 'NETWORK_ERROR',
+                                        retryable: true,
+                                        message: 'Network error while checking Jira global permissions.',
+                                    },
+                                }];
+                        case 3:
+                            if (!!response.ok) return [3 /*break*/, 5];
+                            _c = {
+                                ok: false
+                            };
+                            return [4 /*yield*/, mapJiraHttpFailure(response, 'global permission check')];
+                        case 4: return [2 /*return*/, (_c.error = _d.sent(),
+                                _c)];
+                        case 5:
+                            _d.trys.push([5, 7, , 8]);
+                            return [4 /*yield*/, response.json()];
+                        case 6:
+                            payload = _d.sent();
+                            return [3 /*break*/, 8];
+                        case 7:
+                            _b = _d.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: {
+                                        code: 'INVALID_RESPONSE',
+                                        retryable: true,
+                                        message: 'Unreadable JSON response from Jira mypermissions.',
+                                    },
+                                }];
+                        case 8:
+                            permsMap = isRecord(payload) && isRecord(payload.permissions)
+                                ? payload.permissions
+                                : null;
+                            if (!permsMap) {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        error: {
+                                            code: 'INVALID_RESPONSE',
+                                            retryable: true,
+                                            message: 'Unexpected Jira mypermissions response format.',
+                                        },
+                                    }];
+                            }
+                            hasPerm = function (key) {
+                                var entry = permsMap[key];
+                                return isRecord(entry) && entry.havePermission === true;
+                            };
+                            return [2 /*return*/, {
+                                    ok: true,
+                                    permissions: {
+                                        administer: hasPerm('ADMINISTER'),
+                                        createProject: hasPerm('CREATE_PROJECT'),
+                                        userPicker: hasPerm('USER_PICKER'),
+                                        checkedAt: new Date().toISOString(),
+                                    },
+                                }];
+                    }
+                });
+            });
+        },
+        getProjectTypes: function () {
+            return __awaiter(this, void 0, void 0, function () {
+                var response, _a, payload, _b, projectTypes, _i, payload_2, raw, key, formattedKey, descriptionI18nKey, icon, color;
+                var _c;
+                return __generator(this, function (_d) {
+                    switch (_d.label) {
+                        case 0:
+                            _d.trys.push([0, 2, , 3]);
+                            return [4 /*yield*/, apiClient.requestAsUser((0, api_1.route)(templateObject_17 || (templateObject_17 = __makeTemplateObject(["/rest/api/3/project/type"], ["/rest/api/3/project/type"]))))];
+                        case 1:
+                            response = _d.sent();
+                            return [3 /*break*/, 3];
+                        case 2:
+                            _a = _d.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: {
+                                        code: 'NETWORK_ERROR',
+                                        retryable: true,
+                                        message: 'Network error while fetching supported Jira project types.',
+                                    },
+                                }];
+                        case 3:
+                            if (!!response.ok) return [3 /*break*/, 5];
+                            _c = {
+                                ok: false
+                            };
+                            return [4 /*yield*/, mapJiraHttpFailure(response, 'project type discovery')];
+                        case 4: return [2 /*return*/, (_c.error = _d.sent(),
+                                _c)];
+                        case 5:
+                            _d.trys.push([5, 7, , 8]);
+                            return [4 /*yield*/, response.json()];
+                        case 6:
+                            payload = _d.sent();
+                            return [3 /*break*/, 8];
+                        case 7:
+                            _b = _d.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: {
+                                        code: 'INVALID_RESPONSE',
+                                        retryable: true,
+                                        message: 'Unreadable JSON response from Jira project types endpoint.',
+                                    },
+                                }];
+                        case 8:
+                            if (!Array.isArray(payload)) {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        error: {
+                                            code: 'INVALID_RESPONSE',
+                                            retryable: true,
+                                            message: 'Unexpected Jira project types response structure.',
+                                        },
+                                    }];
+                            }
+                            projectTypes = [];
+                            for (_i = 0, payload_2 = payload; _i < payload_2.length; _i++) {
+                                raw = payload_2[_i];
+                                if (!isRecord(raw))
+                                    continue;
+                                key = asNonEmptyString(raw.key);
+                                if (!key)
+                                    continue;
+                                formattedKey = asNonEmptyString(raw.formattedKey);
+                                descriptionI18nKey = asNonEmptyString(raw.descriptionI18nKey);
+                                icon = asNonEmptyString(raw.icon);
+                                color = asNonEmptyString(raw.color);
+                                projectTypes.push(__assign(__assign(__assign(__assign({ key: key }, (formattedKey ? { formattedKey: formattedKey } : {})), (descriptionI18nKey ? { descriptionI18nKey: descriptionI18nKey } : {})), (icon ? { icon: icon } : {})), (color ? { color: color } : {})));
+                            }
+                            return [2 /*return*/, { ok: true, projectTypes: projectTypes }];
+                    }
+                });
+            });
+        },
+        getProjectCategories: function () {
+            return __awaiter(this, void 0, void 0, function () {
+                var response, _a, payload, _b, categories, _i, payload_3, raw, id, name_4, description;
+                var _c;
+                return __generator(this, function (_d) {
+                    switch (_d.label) {
+                        case 0:
+                            _d.trys.push([0, 2, , 3]);
+                            return [4 /*yield*/, apiClient.requestAsUser((0, api_1.route)(templateObject_18 || (templateObject_18 = __makeTemplateObject(["/rest/api/3/projectCategory"], ["/rest/api/3/projectCategory"]))))];
+                        case 1:
+                            response = _d.sent();
+                            return [3 /*break*/, 3];
+                        case 2:
+                            _a = _d.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: {
+                                        code: 'NETWORK_ERROR',
+                                        retryable: true,
+                                        message: 'Network error while fetching Jira project categories.',
+                                    },
+                                }];
+                        case 3:
+                            if (!!response.ok) return [3 /*break*/, 5];
+                            _c = {
+                                ok: false
+                            };
+                            return [4 /*yield*/, mapJiraHttpFailure(response, 'project category discovery')];
+                        case 4: return [2 /*return*/, (_c.error = _d.sent(),
+                                _c)];
+                        case 5:
+                            _d.trys.push([5, 7, , 8]);
+                            return [4 /*yield*/, response.json()];
+                        case 6:
+                            payload = _d.sent();
+                            return [3 /*break*/, 8];
+                        case 7:
+                            _b = _d.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: {
+                                        code: 'INVALID_RESPONSE',
+                                        retryable: true,
+                                        message: 'Unreadable JSON response from Jira projectCategory endpoint.',
+                                    },
+                                }];
+                        case 8:
+                            if (!Array.isArray(payload)) {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        error: {
+                                            code: 'INVALID_RESPONSE',
+                                            retryable: true,
+                                            message: 'Unexpected Jira projectCategory response structure.',
+                                        },
+                                    }];
+                            }
+                            categories = [];
+                            for (_i = 0, payload_3 = payload; _i < payload_3.length; _i++) {
+                                raw = payload_3[_i];
+                                if (!isRecord(raw))
+                                    continue;
+                                id = asStringId(raw.id);
+                                name_4 = asNonEmptyString(raw.name);
+                                if (!id || !name_4)
+                                    continue;
+                                description = asNonEmptyString(raw.description);
+                                categories.push(__assign({ id: id, name: name_4 }, (description ? { description: description } : {})));
+                            }
+                            return [2 /*return*/, { ok: true, categories: categories }];
+                    }
+                });
+            });
+        },
+        checkProjectKeyAvailability: function (rawKey) {
+            return __awaiter(this, void 0, void 0, function () {
+                var key, checkedAt, response, _a, _b, payload, _c, values, collision, existingName, existingStatus;
+                var _d, _e;
+                return __generator(this, function (_f) {
+                    switch (_f.label) {
+                        case 0:
+                            key = rawKey.trim().toUpperCase();
+                            checkedAt = new Date().toISOString();
+                            if (!(0, jiraProjectTemplates_1.isValidJiraProjectKey)(key)) {
+                                return [2 /*return*/, {
+                                        ok: true,
+                                        result: {
+                                            key: key,
+                                            syntaxValid: false,
+                                            available: false,
+                                            reason: 'Project key must be 2–10 uppercase letters or numbers and start with a letter (e.g., PRD, PAYGW2).',
+                                            checkedAt: checkedAt,
+                                        },
+                                    }];
+                            }
+                            _f.label = 1;
+                        case 1:
+                            _f.trys.push([1, 3, , 4]);
+                            return [4 /*yield*/, apiClient.requestAsUser((0, api_1.route)(templateObject_19 || (templateObject_19 = __makeTemplateObject(["/rest/api/3/project/search?keys=", "&status=live&status=archived&status=deleted&maxResults=10"], ["/rest/api/3/project/search?keys=", "&status=live&status=archived&status=deleted&maxResults=10"])), key))];
+                        case 2:
+                            response = _f.sent();
+                            return [3 /*break*/, 4];
+                        case 3:
+                            _a = _f.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: {
+                                        code: 'NETWORK_ERROR',
+                                        retryable: true,
+                                        message: "Network error while checking availability of project key \"".concat(key, "\"."),
+                                    },
+                                }];
+                        case 4:
+                            if (!!response.ok) return [3 /*break*/, 13];
+                            if (!(response.status === 400 || response.status === 403)) return [3 /*break*/, 11];
+                            _f.label = 5;
+                        case 5:
+                            _f.trys.push([5, 7, , 8]);
+                            return [4 /*yield*/, apiClient.requestAsUser((0, api_1.route)(templateObject_20 || (templateObject_20 = __makeTemplateObject(["/rest/api/3/project/search?keys=", "&maxResults=10"], ["/rest/api/3/project/search?keys=", "&maxResults=10"])), key))];
+                        case 6:
+                            response = _f.sent();
+                            return [3 /*break*/, 8];
+                        case 7:
+                            _b = _f.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: {
+                                        code: 'NETWORK_ERROR',
+                                        retryable: true,
+                                        message: "Network error while checking availability of project key \"".concat(key, "\"."),
+                                    },
+                                }];
+                        case 8:
+                            if (!!response.ok) return [3 /*break*/, 10];
+                            _d = {
+                                ok: false
+                            };
+                            return [4 /*yield*/, mapJiraHttpFailure(response, "project key \"".concat(key, "\" availability check"))];
+                        case 9: return [2 /*return*/, (_d.error = _f.sent(),
+                                _d)];
+                        case 10: return [3 /*break*/, 13];
+                        case 11:
+                            _e = {
+                                ok: false
+                            };
+                            return [4 /*yield*/, mapJiraHttpFailure(response, "project key \"".concat(key, "\" availability check"))];
+                        case 12: return [2 /*return*/, (_e.error = _f.sent(),
+                                _e)];
+                        case 13:
+                            _f.trys.push([13, 15, , 16]);
+                            return [4 /*yield*/, response.json()];
+                        case 14:
+                            payload = _f.sent();
+                            return [3 /*break*/, 16];
+                        case 15:
+                            _c = _f.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: {
+                                        code: 'INVALID_RESPONSE',
+                                        retryable: true,
+                                        message: 'Unreadable JSON response from Jira project search.',
+                                    },
+                                }];
+                        case 16:
+                            values = isRecord(payload) && Array.isArray(payload.values)
+                                ? payload.values
+                                : [];
+                            collision = values.find(function (v) {
+                                var _a;
+                                return isRecord(v) &&
+                                    ((_a = asNonEmptyString(v.key)) === null || _a === void 0 ? void 0 : _a.toUpperCase()) === key;
+                            });
+                            if (collision) {
+                                existingName = asNonEmptyString(collision.name);
+                                existingStatus = collision.deleted === true
+                                    ? 'deleted'
+                                    : collision.archived === true
+                                        ? 'archived'
+                                        : 'live';
+                                return [2 /*return*/, {
+                                        ok: true,
+                                        result: __assign(__assign({ key: key, syntaxValid: true, available: false, reason: "Key \"".concat(key, "\" is already used by ").concat(existingStatus, " project").concat(existingName ? " \"".concat(existingName, "\"") : '', ".") }, (existingName ? { existingProjectName: existingName } : {})), { existingProjectStatus: existingStatus, checkedAt: checkedAt }),
+                                    }];
+                            }
+                            return [2 /*return*/, {
+                                    ok: true,
+                                    result: {
+                                        key: key,
+                                        syntaxValid: true,
+                                        available: true,
+                                        visibilityNote: 'Availability checked against projects visible to your account. Jira enforces final global uniqueness (including hidden, archived, or reserved keys) during creation.',
+                                        checkedAt: checkedAt,
+                                    },
+                                }];
+                    }
+                });
+            });
+        },
+        getCurrentUser: function () {
+            return __awaiter(this, void 0, void 0, function () {
+                var response, _a, payload, _b, parsed;
+                var _c;
+                return __generator(this, function (_d) {
+                    switch (_d.label) {
+                        case 0:
+                            _d.trys.push([0, 2, , 3]);
+                            return [4 /*yield*/, apiClient.requestAsUser((0, api_1.route)(templateObject_21 || (templateObject_21 = __makeTemplateObject(["/rest/api/3/myself"], ["/rest/api/3/myself"]))))];
+                        case 1:
+                            response = _d.sent();
+                            return [3 /*break*/, 3];
+                        case 2:
+                            _a = _d.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: {
+                                        code: 'NETWORK_ERROR',
+                                        retryable: true,
+                                        message: 'Network error while fetching current Jira user profile.',
+                                    },
+                                }];
+                        case 3:
+                            if (!!response.ok) return [3 /*break*/, 5];
+                            _c = {
+                                ok: false
+                            };
+                            return [4 /*yield*/, mapJiraHttpFailure(response, 'current Jira user lookup')];
+                        case 4: return [2 /*return*/, (_c.error = _d.sent(),
+                                _c)];
+                        case 5:
+                            _d.trys.push([5, 7, , 8]);
+                            return [4 /*yield*/, response.json()];
+                        case 6:
+                            payload = _d.sent();
+                            return [3 /*break*/, 8];
+                        case 7:
+                            _b = _d.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: {
+                                        code: 'INVALID_RESPONSE',
+                                        retryable: true,
+                                        message: 'Unreadable JSON response from Jira myself endpoint.',
+                                    },
+                                }];
+                        case 8:
+                            parsed = parseJiraUser(payload);
+                            if (!parsed) {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        error: {
+                                            code: 'INVALID_RESPONSE',
+                                            retryable: true,
+                                            message: 'Jira myself response lacked required accountId or displayName.',
+                                        },
+                                    }];
+                            }
+                            return [2 /*return*/, { ok: true, user: parsed }];
+                    }
+                });
+            });
+        },
+        searchUsers: function (params) {
+            return __awaiter(this, void 0, void 0, function () {
+                var query, maxResults, response, _a, payload, _b, users;
+                var _c;
+                var _d;
+                return __generator(this, function (_e) {
+                    switch (_e.label) {
+                        case 0:
+                            query = params.query.trim();
+                            maxResults = Math.min(Math.max(1, Math.floor((_d = params.maxResults) !== null && _d !== void 0 ? _d : 20)), 50);
+                            _e.label = 1;
+                        case 1:
+                            _e.trys.push([1, 3, , 4]);
+                            return [4 /*yield*/, apiClient.requestAsUser((0, api_1.route)(templateObject_22 || (templateObject_22 = __makeTemplateObject(["/rest/api/3/user/search?query=", "&maxResults=", ""], ["/rest/api/3/user/search?query=", "&maxResults=", ""])), query, maxResults))];
+                        case 2:
+                            response = _e.sent();
+                            return [3 /*break*/, 4];
+                        case 3:
+                            _a = _e.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: {
+                                        code: 'NETWORK_ERROR',
+                                        retryable: true,
+                                        message: 'Network error while searching eligible Jira project leads.',
+                                    },
+                                }];
+                        case 4:
+                            if (!!response.ok) return [3 /*break*/, 6];
+                            _c = {
+                                ok: false
+                            };
+                            return [4 /*yield*/, mapJiraHttpFailure(response, 'Jira user search')];
+                        case 5: return [2 /*return*/, (_c.error = _e.sent(),
+                                _c)];
+                        case 6:
+                            _e.trys.push([6, 8, , 9]);
+                            return [4 /*yield*/, response.json()];
+                        case 7:
+                            payload = _e.sent();
+                            return [3 /*break*/, 9];
+                        case 8:
+                            _b = _e.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: {
+                                        code: 'INVALID_RESPONSE',
+                                        retryable: true,
+                                        message: 'Unreadable JSON response from Jira user search.',
+                                    },
+                                }];
+                        case 9:
+                            if (!Array.isArray(payload)) {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        error: {
+                                            code: 'INVALID_RESPONSE',
+                                            retryable: true,
+                                            message: 'Unexpected Jira user search response structure.',
+                                        },
+                                    }];
+                            }
+                            users = payload
+                                .map(parseJiraUser)
+                                .filter(function (u) {
+                                return Boolean(u) &&
+                                    u.active &&
+                                    (!u.accountType || u.accountType === 'atlassian');
+                            });
+                            return [2 /*return*/, { ok: true, users: users }];
+                    }
+                });
+            });
+        },
+        createProject: function (payload) {
+            return __awaiter(this, void 0, void 0, function () {
+                var body, safeUrl, response, _a, mapped, json, _b, id, key, self;
+                return __generator(this, function (_c) {
+                    switch (_c.label) {
+                        case 0:
+                            body = {
+                                key: payload.key.trim().toUpperCase(),
+                                name: payload.name.trim(),
+                                projectTypeKey: payload.projectTypeKey.trim(),
+                                projectTemplateKey: payload.projectTemplateKey.trim(),
+                                description: payload.description.trim(),
+                                leadAccountId: payload.leadAccountId.trim(),
+                                assigneeType: payload.assigneeType,
+                            };
+                            if (payload.url) {
+                                safeUrl = sanitizeHttpsUrl(payload.url);
+                                if (safeUrl) {
+                                    body.url = safeUrl;
+                                }
+                            }
+                            if (typeof payload.categoryId === 'number' && Number.isFinite(payload.categoryId)) {
+                                body.categoryId = payload.categoryId;
+                            }
+                            _c.label = 1;
+                        case 1:
+                            _c.trys.push([1, 3, , 4]);
+                            return [4 /*yield*/, apiClient.requestAsUser((0, api_1.route)(templateObject_23 || (templateObject_23 = __makeTemplateObject(["/rest/api/3/project"], ["/rest/api/3/project"]))), {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify(body),
+                                })];
+                        case 2:
+                            response = _c.sent();
+                            return [3 /*break*/, 4];
+                        case 3:
+                            _a = _c.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: {
+                                        code: 'NETWORK_ERROR',
+                                        retryable: true,
+                                        message: 'Network error while creating the Jira project. Jira may still have created it — verify before retrying.',
+                                    },
+                                }];
+                        case 4:
+                            if (!!response.ok) return [3 /*break*/, 6];
+                            return [4 /*yield*/, mapJiraHttpFailure(response, 'project creation')];
+                        case 5:
+                            mapped = _c.sent();
+                            if (response.status === 403 && mapped.code === 'PERMISSION_DENIED') {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        error: __assign(__assign({}, mapped), { code: 'ADMIN_PERMISSION_REQUIRED', guidance: 'Creating a Jira project via REST API requires the "Administer Jira" global permission for your user account. Ask a Jira Administrator to grant permission or create the project manually in Jira with your configured settings.' }),
+                                    }];
+                            }
+                            if (response.status === 400 &&
+                                mapped.message.toLowerCase().includes('key')) {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        error: __assign(__assign({}, mapped), { code: 'PROJECT_KEY_UNAVAILABLE' }),
+                                    }];
+                            }
+                            return [2 /*return*/, { ok: false, error: mapped }];
+                        case 6:
+                            _c.trys.push([6, 8, , 9]);
+                            return [4 /*yield*/, response.json()];
+                        case 7:
+                            json = _c.sent();
+                            return [3 /*break*/, 9];
+                        case 8:
+                            _b = _c.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: {
+                                        code: 'INVALID_RESPONSE',
+                                        retryable: false,
+                                        message: 'Jira created the project but returned an unreadable JSON response. Verify the project exists before retrying.',
+                                    },
+                                }];
+                        case 9:
+                            if (!isRecord(json)) {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        error: {
+                                            code: 'INVALID_RESPONSE',
+                                            retryable: false,
+                                            message: 'Unexpected response structure from Jira project creation.',
+                                        },
+                                    }];
+                            }
+                            id = asStringId(json.id);
+                            key = asNonEmptyString(json.key);
+                            if (!id || !key) {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        error: {
+                                            code: 'INVALID_RESPONSE',
+                                            retryable: false,
+                                            message: 'Jira project creation response lacked id or key.',
+                                        },
+                                    }];
+                            }
+                            self = asNonEmptyString(json.self);
+                            return [2 /*return*/, __assign({ ok: true, id: id, key: key }, (self ? { self: self } : {}))];
+                    }
+                });
+            });
+        },
+        getProjectComponents: function (projectIdOrKey) {
+            return __awaiter(this, void 0, void 0, function () {
+                var target, response, _a, payload, _b, components, _i, payload_4, raw, id, name_5, description;
+                var _c;
+                return __generator(this, function (_d) {
+                    switch (_d.label) {
+                        case 0:
+                            target = projectIdOrKey.trim();
+                            if (!isSafeJiraIdentifier(target)) {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        error: {
+                                            code: 'INVALID_INPUT',
+                                            retryable: false,
+                                            message: 'Invalid Jira project key or ID.',
+                                        },
+                                    }];
+                            }
+                            _d.label = 1;
+                        case 1:
+                            _d.trys.push([1, 3, , 4]);
+                            return [4 /*yield*/, apiClient.requestAsUser((0, api_1.route)(templateObject_24 || (templateObject_24 = __makeTemplateObject(["/rest/api/3/project/", "/components"], ["/rest/api/3/project/", "/components"])), target))];
+                        case 2:
+                            response = _d.sent();
+                            return [3 /*break*/, 4];
+                        case 3:
+                            _a = _d.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: {
+                                        code: 'NETWORK_ERROR',
+                                        retryable: true,
+                                        message: "Network error while loading components for project ".concat(target, "."),
+                                    },
+                                }];
+                        case 4:
+                            if (!!response.ok) return [3 /*break*/, 6];
+                            _c = {
+                                ok: false
+                            };
+                            return [4 /*yield*/, mapJiraHttpFailure(response, "component lookup for ".concat(target))];
+                        case 5: return [2 /*return*/, (_c.error = _d.sent(),
+                                _c)];
+                        case 6:
+                            _d.trys.push([6, 8, , 9]);
+                            return [4 /*yield*/, response.json()];
+                        case 7:
+                            payload = _d.sent();
+                            return [3 /*break*/, 9];
+                        case 8:
+                            _b = _d.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: {
+                                        code: 'INVALID_RESPONSE',
+                                        retryable: true,
+                                        message: 'Unreadable JSON response from Jira components endpoint.',
+                                    },
+                                }];
+                        case 9:
+                            if (!Array.isArray(payload)) {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        error: {
+                                            code: 'INVALID_RESPONSE',
+                                            retryable: true,
+                                            message: 'Unexpected Jira components response structure.',
+                                        },
+                                    }];
+                            }
+                            components = [];
+                            for (_i = 0, payload_4 = payload; _i < payload_4.length; _i++) {
+                                raw = payload_4[_i];
+                                if (!isRecord(raw))
+                                    continue;
+                                id = asStringId(raw.id);
+                                name_5 = asNonEmptyString(raw.name);
+                                if (!id || !name_5)
+                                    continue;
+                                description = asNonEmptyString(raw.description);
+                                components.push(__assign({ id: id, name: name_5 }, (description ? { description: description } : {})));
+                            }
+                            return [2 /*return*/, { ok: true, components: components }];
+                    }
+                });
+            });
+        },
+        createComponent: function (payload) {
+            return __awaiter(this, void 0, void 0, function () {
+                var body, response, _a, json, _b, id, name, description;
+                var _c;
+                var _d, _e, _f, _g;
+                return __generator(this, function (_h) {
+                    switch (_h.label) {
+                        case 0:
+                            body = {
+                                project: payload.project.trim(),
+                                name: payload.name.trim(),
+                                assigneeType: (_d = payload.assigneeType) !== null && _d !== void 0 ? _d : 'PROJECT_DEFAULT',
+                            };
+                            if ((_e = payload.description) === null || _e === void 0 ? void 0 : _e.trim()) {
+                                body.description = payload.description.trim();
+                            }
+                            if ((_f = payload.leadAccountId) === null || _f === void 0 ? void 0 : _f.trim()) {
+                                body.leadAccountId = payload.leadAccountId.trim();
+                            }
+                            _h.label = 1;
+                        case 1:
+                            _h.trys.push([1, 3, , 4]);
+                            return [4 /*yield*/, apiClient.requestAsUser((0, api_1.route)(templateObject_25 || (templateObject_25 = __makeTemplateObject(["/rest/api/3/component"], ["/rest/api/3/component"]))), {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify(body),
+                                })];
+                        case 2:
+                            response = _h.sent();
+                            return [3 /*break*/, 4];
+                        case 3:
+                            _a = _h.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: {
+                                        code: 'NETWORK_ERROR',
+                                        retryable: true,
+                                        message: "Network error while creating Jira component \"".concat(payload.name, "\"."),
+                                    },
+                                }];
+                        case 4:
+                            if (!!response.ok) return [3 /*break*/, 6];
+                            _c = {
+                                ok: false
+                            };
+                            return [4 /*yield*/, mapJiraHttpFailure(response, "component \"".concat(payload.name, "\" creation"))];
+                        case 5: return [2 /*return*/, (_c.error = _h.sent(),
+                                _c)];
+                        case 6:
+                            _h.trys.push([6, 8, , 9]);
+                            return [4 /*yield*/, response.json()];
+                        case 7:
+                            json = _h.sent();
+                            return [3 /*break*/, 9];
+                        case 8:
+                            _b = _h.sent();
+                            return [2 /*return*/, {
+                                    ok: false,
+                                    error: {
+                                        code: 'INVALID_RESPONSE',
+                                        retryable: false,
+                                        message: "Component \"".concat(payload.name, "\" may have been created, but response was unreadable."),
+                                    },
+                                }];
+                        case 9:
+                            if (!isRecord(json)) {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        error: {
+                                            code: 'INVALID_RESPONSE',
+                                            retryable: false,
+                                            message: 'Unexpected response format after Jira component creation.',
+                                        },
+                                    }];
+                            }
+                            id = asStringId(json.id);
+                            name = (_g = asNonEmptyString(json.name)) !== null && _g !== void 0 ? _g : payload.name.trim();
+                            if (!id) {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        error: {
+                                            code: 'INVALID_RESPONSE',
+                                            retryable: false,
+                                            message: 'Jira component creation response lacked component id.',
+                                        },
+                                    }];
+                            }
+                            description = asNonEmptyString(json.description);
+                            return [2 /*return*/, {
+                                    ok: true,
+                                    component: __assign({ id: id, name: name }, (description ? { description: description } : {})),
+                                }];
+                    }
+                });
+            });
+        },
     };
+}
+function parseJiraUser(raw) {
+    var _a;
+    if (!isRecord(raw))
+        return null;
+    var accountId = asNonEmptyString(raw.accountId);
+    var displayName = asNonEmptyString(raw.displayName);
+    if (!accountId || !displayName)
+        return null;
+    var avatarUrls = isRecord(raw.avatarUrls) ? raw.avatarUrls : undefined;
+    var avatarUrl = sanitizeHttpsUrl((_a = asNonEmptyString(avatarUrls === null || avatarUrls === void 0 ? void 0 : avatarUrls['48x48'])) !== null && _a !== void 0 ? _a : asNonEmptyString(avatarUrls === null || avatarUrls === void 0 ? void 0 : avatarUrls['24x24']));
+    var accountType = asNonEmptyString(raw.accountType);
+    return __assign(__assign({ accountId: accountId, displayName: displayName, active: raw.active !== false }, (avatarUrl ? { avatarUrl: avatarUrl } : {})), (accountType ? { accountType: accountType } : {}));
 }
 function parseLiveIssue(raw, siteUrl) {
     var _a;
@@ -36720,12 +39720,12 @@ function parseLiveIssue(raw, siteUrl) {
         : {})), (fields.description !== undefined ? { description: fields.description } : {})), (labels ? { labels: labels } : {})), (webUrl ? { webUrl: webUrl } : {}));
 }
 exports.jiraService = createJiraService();
-var templateObject_1, templateObject_2, templateObject_3, templateObject_4, templateObject_5, templateObject_6, templateObject_7, templateObject_8, templateObject_9, templateObject_10, templateObject_11, templateObject_12, templateObject_13, templateObject_14, templateObject_15;
+var templateObject_1, templateObject_2, templateObject_3, templateObject_4, templateObject_5, templateObject_6, templateObject_7, templateObject_8, templateObject_9, templateObject_10, templateObject_11, templateObject_12, templateObject_13, templateObject_14, templateObject_15, templateObject_16, templateObject_17, templateObject_18, templateObject_19, templateObject_20, templateObject_21, templateObject_22, templateObject_23, templateObject_24, templateObject_25;
 
 
 /***/ },
 
-/***/ 5190
+/***/ 769
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -36787,20 +39787,20 @@ exports.getPrdWorkflowSummary = getPrdWorkflowSummary;
 exports.listSelectablePrds = listSelectablePrds;
 var api_1 = __webpack_require__(7274);
 var kvs_1 = __webpack_require__(328);
-var PrdMetadataRepository_1 = __webpack_require__(1247);
-var EngineeringSpecificationService_1 = __webpack_require__(904);
-var RequirementsIntelligenceService_1 = __webpack_require__(7149);
-var analysisRepository_1 = __webpack_require__(4536);
-var ConfluencePublicationRepository_1 = __webpack_require__(8580);
-var DesignSpecificationRepository_1 = __webpack_require__(8307);
-var DeliveryPlanRepository_1 = __webpack_require__(1997);
-var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
-var JiraIssueMappingRepository_1 = __webpack_require__(4049);
-var JiraProjectRepository_1 = __webpack_require__(2117);
-var QaSpecificationRepository_1 = __webpack_require__(8439);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
-var ConfluencePublishingService_1 = __webpack_require__(7206);
-var confluenceService_1 = __webpack_require__(6897);
+var PrdMetadataRepository_1 = __webpack_require__(1172);
+var EngineeringSpecificationService_1 = __webpack_require__(2877);
+var RequirementsIntelligenceService_1 = __webpack_require__(5580);
+var analysisRepository_1 = __webpack_require__(5317);
+var ConfluencePublicationRepository_1 = __webpack_require__(9627);
+var DesignSpecificationRepository_1 = __webpack_require__(6192);
+var DeliveryPlanRepository_1 = __webpack_require__(7048);
+var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
+var JiraIssueMappingRepository_1 = __webpack_require__(8084);
+var JiraProjectRepository_1 = __webpack_require__(690);
+var QaSpecificationRepository_1 = __webpack_require__(5700);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
+var ConfluencePublishingService_1 = __webpack_require__(577);
+var confluenceService_1 = __webpack_require__(8430);
 var ANALYSIS_KEY_PREFIX = 'prd:analysis:';
 var STALE_JOB_TIMEOUT_MS = 320000;
 var GENERATED_CHILD_PAGE_PREFIX = '[PRD Lenses] ';
@@ -37762,7 +40762,7 @@ var templateObject_1, templateObject_2, templateObject_3, templateObject_4;
 
 /***/ },
 
-/***/ 1474
+/***/ 8627
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -37816,23 +40816,25 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.getWorkspaceBundle = getWorkspaceBundle;
-var EngineeringSpecificationService_1 = __webpack_require__(904);
-var RequirementsIntelligenceService_1 = __webpack_require__(7149);
-var analysisRepository_1 = __webpack_require__(4536);
-var DeliveryPlanRepository_1 = __webpack_require__(1997);
-var DesignSpecificationRepository_1 = __webpack_require__(8307);
-var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
-var JiraIssueMappingRepository_1 = __webpack_require__(4049);
-var JiraProjectRepository_1 = __webpack_require__(2117);
-var JiraSyncRepository_1 = __webpack_require__(6153);
-var QaSpecificationRepository_1 = __webpack_require__(8439);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
-var ChangeImpactService_1 = __webpack_require__(3605);
-var ConfluencePublishingService_1 = __webpack_require__(7206);
-var confluenceService_1 = __webpack_require__(6897);
-var DeliveryPlanService_1 = __webpack_require__(1542);
-var JiraProjectService_1 = __webpack_require__(2838);
-var TraceabilityService_1 = __webpack_require__(5748);
+var EngineeringSpecificationService_1 = __webpack_require__(2877);
+var RequirementsIntelligenceService_1 = __webpack_require__(5580);
+var analysisRepository_1 = __webpack_require__(5317);
+var DeliveryPlanRepository_1 = __webpack_require__(7048);
+var DesignSpecificationRepository_1 = __webpack_require__(6192);
+var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
+var JiraIssueMappingRepository_1 = __webpack_require__(8084);
+var JiraProjectRepository_1 = __webpack_require__(690);
+var JiraProjectCreationRepository_1 = __webpack_require__(4575);
+var JiraSyncRepository_1 = __webpack_require__(5196);
+var QaSpecificationRepository_1 = __webpack_require__(5700);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
+var ChangeImpactService_1 = __webpack_require__(8618);
+var ConfluencePublishingService_1 = __webpack_require__(577);
+var confluenceService_1 = __webpack_require__(8430);
+var DeliveryPlanService_1 = __webpack_require__(8437);
+var JiraProjectService_1 = __webpack_require__(1167);
+var JiraProjectCreationService_1 = __webpack_require__(8400);
+var TraceabilityService_1 = __webpack_require__(3323);
 var STALE_JOB_TIMEOUT_MS = 320000;
 function isActiveJob(job) {
     if (!job || (job.status !== 'pending' && job.status !== 'running')) {
@@ -37857,7 +40859,7 @@ function buildTargetedContext(resolverContext, payload) {
 }
 function getWorkspaceBundle(resolverContext, payload) {
     return __awaiter(this, void 0, void 0, function () {
-        var targetedContext, pageResult, page, context, _a, savedExtraction, extractionJob, savedIntelligence, intelligenceHistory, intelligenceJob, savedEngSpec, engSpecHistory, engSpecJob, savedDesignSpec, designSpecHistory, designSpecJob, savedQaSpec, qaSpecHistory, qaSpecJob, jiraAssociation, deliveryPlan, deliveryPlanHistory, deliveryPlanJob, jiraMappings, impactSnapshot, jiraSyncHistory, currentExtractionId, currentIntelligenceAnalysisId, currentEngineeringSpecId, _b, engPublication, designPublication, qaPublication, jiraConnection, jiraDeliveryPlan, jiraTraceability, jiraChangeImpact;
+        var targetedContext, pageResult, page, context, _a, savedExtraction, extractionJob, savedIntelligence, intelligenceHistory, intelligenceJob, savedEngSpec, engSpecHistory, engSpecJob, savedDesignSpec, designSpecHistory, designSpecJob, savedQaSpec, qaSpecHistory, qaSpecJob, jiraAssociation, jiraCreationRecord, deliveryPlan, deliveryPlanHistory, deliveryPlanJob, jiraMappings, impactSnapshot, jiraSyncHistory, currentExtractionId, currentIntelligenceAnalysisId, currentEngineeringSpecId, _b, engPublication, designPublication, qaPublication, jiraConnection, jiraProjectCreation, jiraDeliveryPlan, jiraTraceability, jiraChangeImpact;
         var _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q;
         return __generator(this, function (_r) {
             switch (_r.label) {
@@ -37896,6 +40898,7 @@ function getWorkspaceBundle(resolverContext, payload) {
                             QaSpecificationRepository_1.qaSpecificationRepository.getHistoryByPageId(page.id).catch(function () { return []; }),
                             QaSpecificationRepository_1.qaSpecificationRepository.getJobByPageId(page.id).catch(function () { return null; }),
                             JiraProjectRepository_1.jiraProjectRepository.getByPageId(page.id).catch(function () { return null; }),
+                            JiraProjectCreationRepository_1.jiraProjectCreationRepository.getByPageId(page.id).catch(function () { return null; }),
                             DeliveryPlanRepository_1.deliveryPlanRepository.getLatestByPageId(page.id).catch(function () { return null; }),
                             DeliveryPlanRepository_1.deliveryPlanRepository.getHistoryByPageId(page.id).catch(function () { return []; }),
                             DeliveryPlanRepository_1.deliveryPlanRepository.getJobByPageId(page.id).catch(function () { return null; }),
@@ -37904,7 +40907,7 @@ function getWorkspaceBundle(resolverContext, payload) {
                             JiraSyncRepository_1.jiraSyncRepository.getSyncHistory(page.id).catch(function () { return []; }),
                         ])];
                 case 2:
-                    _a = _r.sent(), savedExtraction = _a[0], extractionJob = _a[1], savedIntelligence = _a[2], intelligenceHistory = _a[3], intelligenceJob = _a[4], savedEngSpec = _a[5], engSpecHistory = _a[6], engSpecJob = _a[7], savedDesignSpec = _a[8], designSpecHistory = _a[9], designSpecJob = _a[10], savedQaSpec = _a[11], qaSpecHistory = _a[12], qaSpecJob = _a[13], jiraAssociation = _a[14], deliveryPlan = _a[15], deliveryPlanHistory = _a[16], deliveryPlanJob = _a[17], jiraMappings = _a[18], impactSnapshot = _a[19], jiraSyncHistory = _a[20];
+                    _a = _r.sent(), savedExtraction = _a[0], extractionJob = _a[1], savedIntelligence = _a[2], intelligenceHistory = _a[3], intelligenceJob = _a[4], savedEngSpec = _a[5], engSpecHistory = _a[6], engSpecJob = _a[7], savedDesignSpec = _a[8], designSpecHistory = _a[9], designSpecJob = _a[10], savedQaSpec = _a[11], qaSpecHistory = _a[12], qaSpecJob = _a[13], jiraAssociation = _a[14], jiraCreationRecord = _a[15], deliveryPlan = _a[16], deliveryPlanHistory = _a[17], deliveryPlanJob = _a[18], jiraMappings = _a[19], impactSnapshot = _a[20], jiraSyncHistory = _a[21];
                     currentExtractionId = savedExtraction
                         ? (0, RequirementsIntelligenceService_1.deriveExtractionId)(savedExtraction)
                         : null;
@@ -37935,6 +40938,9 @@ function getWorkspaceBundle(resolverContext, payload) {
                             JiraProjectService_1.jiraProjectService.getConnectionStatus(page, context, targetedContext, {
                                 association: jiraAssociation,
                             }),
+                            JiraProjectCreationService_1.jiraProjectCreationService.getCreationState(page, context, {
+                                record: jiraCreationRecord,
+                            }),
                             DeliveryPlanService_1.deliveryPlanService.getSavedPlan(page, context, {
                                 association: jiraAssociation,
                                 plan: deliveryPlan,
@@ -37964,7 +40970,7 @@ function getWorkspaceBundle(resolverContext, payload) {
                             }),
                         ])];
                 case 3:
-                    _b = _r.sent(), engPublication = _b[0], designPublication = _b[1], qaPublication = _b[2], jiraConnection = _b[3], jiraDeliveryPlan = _b[4], jiraTraceability = _b[5], jiraChangeImpact = _b[6];
+                    _b = _r.sent(), engPublication = _b[0], designPublication = _b[1], qaPublication = _b[2], jiraConnection = _b[3], jiraProjectCreation = _b[4], jiraDeliveryPlan = _b[5], jiraTraceability = _b[6], jiraChangeImpact = _b[7];
                     return [2 /*return*/, {
                             ok: true,
                             page: page,
@@ -38033,6 +41039,7 @@ function getWorkspaceBundle(resolverContext, payload) {
                                 deliveryPlan: jiraDeliveryPlan,
                                 traceability: jiraTraceability,
                                 changeImpact: jiraChangeImpact,
+                                projectCreation: jiraProjectCreation,
                             },
                         }];
             }
@@ -38043,7 +41050,7 @@ function getWorkspaceBundle(resolverContext, payload) {
 
 /***/ },
 
-/***/ 1321
+/***/ 9596
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -38063,12 +41070,12 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
     for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-__exportStar(__webpack_require__(7965), exports);
+__exportStar(__webpack_require__(7462), exports);
 
 
 /***/ },
 
-/***/ 1153
+/***/ 342
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -38137,22 +41144,22 @@ exports.processQaSpecJob = processQaSpecJob;
 exports.processDeliveryPlanJob = processDeliveryPlanJob;
 exports.processAnalysisJob = processAnalysisJob;
 exports.analysisConsumerHandler = analysisConsumerHandler;
-var DesignSpecificationService_1 = __webpack_require__(9909);
-var EngineeringSpecificationService_1 = __webpack_require__(904);
-var lensGroundingUtils_1 = __webpack_require__(9229);
-var QaSpecificationService_1 = __webpack_require__(8921);
-var DeliveryPlanGenerator_1 = __webpack_require__(8235);
-var RequirementsExtractionService_1 = __webpack_require__(1899);
-var RequirementsIntelligenceService_1 = __webpack_require__(7149);
-var analysisRepository_1 = __webpack_require__(4536);
-var DesignSpecificationRepository_1 = __webpack_require__(8307);
-var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
-var lensStorageUtils_1 = __webpack_require__(6800);
-var QaSpecificationRepository_1 = __webpack_require__(8439);
-var DeliveryPlanRepository_1 = __webpack_require__(1997);
-var JiraProjectRepository_1 = __webpack_require__(2117);
-var DeliveryPlanService_1 = __webpack_require__(1542);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
+var DesignSpecificationService_1 = __webpack_require__(3114);
+var EngineeringSpecificationService_1 = __webpack_require__(2877);
+var lensGroundingUtils_1 = __webpack_require__(9718);
+var QaSpecificationService_1 = __webpack_require__(5986);
+var DeliveryPlanGenerator_1 = __webpack_require__(6766);
+var RequirementsExtractionService_1 = __webpack_require__(4406);
+var RequirementsIntelligenceService_1 = __webpack_require__(5580);
+var analysisRepository_1 = __webpack_require__(5317);
+var DesignSpecificationRepository_1 = __webpack_require__(6192);
+var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
+var lensStorageUtils_1 = __webpack_require__(4037);
+var QaSpecificationRepository_1 = __webpack_require__(5700);
+var DeliveryPlanRepository_1 = __webpack_require__(7048);
+var JiraProjectRepository_1 = __webpack_require__(690);
+var DeliveryPlanService_1 = __webpack_require__(8437);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
 function toExtractionError(error) {
     if (error instanceof RequirementsExtractionService_1.ExtractionServiceError) {
         return error.toExtractionError();
@@ -39071,7 +42078,464 @@ function analysisConsumerHandler(event) {
 
 /***/ },
 
-/***/ 7965
+/***/ 909
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.DEFAULT_PHASE8_JIRA_LABEL = void 0;
+exports.deriveProjectNameFromPrdTitle = deriveProjectNameFromPrdTitle;
+exports.buildDeterministicProjectDescription = buildDeterministicProjectDescription;
+exports.getSupportedProjectTypeKeys = getSupportedProjectTypeKeys;
+exports.resolveSupportedTemplate = resolveSupportedTemplate;
+exports.buildDeterministicJiraProjectConfig = buildDeterministicJiraProjectConfig;
+exports.extractCompatibleConfigFromLegacyBlueprint = extractCompatibleConfigFromLegacyBlueprint;
+var jiraProjectTemplates_1 = __webpack_require__(4599);
+exports.DEFAULT_PHASE8_JIRA_LABEL = 'prd-lenses';
+function sanitizeHttpsOrHttpUrl(raw) {
+    if (!raw)
+        return undefined;
+    var trimmed = raw.trim();
+    if (!trimmed)
+        return undefined;
+    try {
+        var parsed = new URL(trimmed);
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+            return trimmed;
+        }
+        return undefined;
+    }
+    catch (_a) {
+        return undefined;
+    }
+}
+function deriveProjectNameFromPrdTitle(rawTitle) {
+    var cleaned = (rawTitle !== null && rawTitle !== void 0 ? rawTitle : '')
+        .replace(/[\u0000-\u001F\u007F]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    if (cleaned.length < jiraProjectTemplates_1.JIRA_PROJECT_NAME_MIN_LENGTH) {
+        return 'New Jira Project';
+    }
+    return cleaned.slice(0, jiraProjectTemplates_1.JIRA_PROJECT_NAME_MAX_LENGTH).trim();
+}
+function buildDeterministicProjectDescription(params) {
+    var safeTitle = deriveProjectNameFromPrdTitle(params.pageTitle);
+    var safeUrl = sanitizeHttpsOrHttpUrl(params.webUrl);
+    var base = safeUrl
+        ? "Jira project created from Confluence PRD: ".concat(safeTitle, "\nSource PRD: ").concat(safeUrl)
+        : "Jira project created from Confluence PRD: ".concat(safeTitle);
+    return base.slice(0, jiraProjectTemplates_1.JIRA_PROJECT_DESCRIPTION_MAX_LENGTH);
+}
+function getSupportedProjectTypeKeys(projectTypes) {
+    var live = new Set((projectTypes !== null && projectTypes !== void 0 ? projectTypes : [])
+        .map(function (t) { return t.key.trim().toLowerCase(); })
+        .filter(function (k) { return k === 'software' || k === 'business'; }));
+    if (live.size === 0) {
+        return ['software', 'business'];
+    }
+    var ordered = [];
+    if (live.has('software'))
+        ordered.push('software');
+    if (live.has('business'))
+        ordered.push('business');
+    return ordered;
+}
+function resolveSupportedTemplate(params) {
+    var _a, _b, _c, _d;
+    var supportedTypes = getSupportedProjectTypeKeys(params.projectTypes);
+    var supportedSet = new Set(supportedTypes);
+    var explicitTemplate = (0, jiraProjectTemplates_1.findTemplateByKey)(params.preferredTemplateKey);
+    if (explicitTemplate && supportedSet.has(explicitTemplate.projectTypeKey)) {
+        return {
+            projectTypeKey: explicitTemplate.projectTypeKey,
+            projectTemplateKey: explicitTemplate.key,
+            projectStyle: explicitTemplate.style,
+            supportsClassicComponents: explicitTemplate.supportsClassicComponents,
+        };
+    }
+    var normalizedType = (_a = params.preferredTypeKey) === null || _a === void 0 ? void 0 : _a.trim().toLowerCase();
+    var chosenType = normalizedType === 'business' && supportedSet.has('business')
+        ? 'business'
+        : normalizedType === 'software' && supportedSet.has('software')
+            ? 'software'
+            : (_b = supportedTypes[0]) !== null && _b !== void 0 ? _b : 'software';
+    var fallback = (0, jiraProjectTemplates_1.getDefaultTemplateForTypeAndStyle)(chosenType, (_c = params.preferredStyle) !== null && _c !== void 0 ? _c : 'team-managed');
+    var typeTemplates = (0, jiraProjectTemplates_1.getTemplatesForType)(chosenType);
+    var resolved = typeTemplates.some(function (t) { return t.key === fallback.key; })
+        ? fallback
+        : (_d = typeTemplates[0]) !== null && _d !== void 0 ? _d : fallback;
+    return {
+        projectTypeKey: resolved.projectTypeKey,
+        projectTemplateKey: resolved.key,
+        projectStyle: resolved.style,
+        supportsClassicComponents: resolved.supportsClassicComponents,
+    };
+}
+function buildDefaultLabels(rawLabels, nowPrefix) {
+    if (nowPrefix === void 0) { nowPrefix = 'LBL-DEFAULT'; }
+    var source = rawLabels && rawLabels.length > 0 ? rawLabels : [exports.DEFAULT_PHASE8_JIRA_LABEL];
+    var seen = new Set();
+    var labels = [];
+    for (var _i = 0, source_1 = source; _i < source_1.length; _i++) {
+        var raw = source_1[_i];
+        var normalized = (0, jiraProjectTemplates_1.normalizeJiraLabel)(raw);
+        if (!normalized || seen.has(normalized))
+            continue;
+        seen.add(normalized);
+        labels.push({
+            id: "".concat(nowPrefix, "-").concat(labels.length + 1),
+            label: normalized,
+            rationale: normalized === exports.DEFAULT_PHASE8_JIRA_LABEL
+                ? 'Default Phase 8 label applied to issues created from PRD Lenses.'
+                : 'Configured default label.',
+            provenance: 'user_configured',
+            accepted: true,
+        });
+        if (labels.length >= 20)
+            break;
+    }
+    return labels;
+}
+/**
+ * Pure, deterministic Jira project configuration builder.
+ * Makes zero AI/LLM calls and never invents requirements, objectives, or components.
+ */
+function buildDeterministicJiraProjectConfig(input) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
+    var now = (_a = input.now) !== null && _a !== void 0 ? _a : new Date().toISOString();
+    var overrides = (_b = input.userOverrides) !== null && _b !== void 0 ? _b : null;
+    var supportedProjectTypes = getSupportedProjectTypeKeys(input.projectTypes);
+    var safePrdUrl = sanitizeHttpsOrHttpUrl(input.prd.webUrl);
+    var projectName = (overrides === null || overrides === void 0 ? void 0 : overrides.projectName) !== undefined
+        ? overrides.projectName.trim().slice(0, jiraProjectTemplates_1.JIRA_PROJECT_NAME_MAX_LENGTH)
+        : deriveProjectNameFromPrdTitle(input.prd.pageTitle);
+    var rawSuggestedKey = (0, jiraProjectTemplates_1.deriveFallbackProjectKeyFromTitle)(input.prd.pageTitle || projectName);
+    var takenKeys = new Set(((_c = input.existingProjectKeys) !== null && _c !== void 0 ? _c : [])
+        .map(function (k) { return k.trim().toUpperCase(); })
+        .filter(Boolean));
+    var keyPick = (0, jiraProjectTemplates_1.pickAvailableJiraProjectKey)(rawSuggestedKey, takenKeys);
+    var keyAdjustedFrom = keyPick.adjusted && rawSuggestedKey !== keyPick.key
+        ? rawSuggestedKey
+        : undefined;
+    var projectKey = (overrides === null || overrides === void 0 ? void 0 : overrides.projectKey) !== undefined
+        ? overrides.projectKey.trim().toUpperCase()
+        : keyPick.key;
+    var description = (overrides === null || overrides === void 0 ? void 0 : overrides.description) !== undefined
+        ? overrides.description.trim().slice(0, jiraProjectTemplates_1.JIRA_PROJECT_DESCRIPTION_MAX_LENGTH)
+        : buildDeterministicProjectDescription({
+            pageTitle: input.prd.pageTitle,
+            webUrl: safePrdUrl,
+        });
+    var projectUrl = (overrides === null || overrides === void 0 ? void 0 : overrides.projectUrl) !== undefined
+        ? (_d = sanitizeHttpsOrHttpUrl(overrides.projectUrl)) !== null && _d !== void 0 ? _d : overrides.projectUrl.trim()
+        : safePrdUrl;
+    var templateChoice = resolveSupportedTemplate({
+        preferredTypeKey: overrides === null || overrides === void 0 ? void 0 : overrides.projectTypeKey,
+        preferredTemplateKey: overrides === null || overrides === void 0 ? void 0 : overrides.projectTemplateKey,
+        preferredStyle: overrides === null || overrides === void 0 ? void 0 : overrides.projectStyle,
+        projectTypes: input.projectTypes,
+    });
+    // Only keep category if explicitly set in userOverrides and valid (when live categories are available).
+    var categoryId = (_e = overrides === null || overrides === void 0 ? void 0 : overrides.categoryId) !== null && _e !== void 0 ? _e : null;
+    var categoryName = (_f = overrides === null || overrides === void 0 ? void 0 : overrides.categoryName) !== null && _f !== void 0 ? _f : null;
+    if (categoryId && input.categories && input.categories.length > 0) {
+        var match = input.categories.find(function (c) { return c.id === categoryId; });
+        if (match) {
+            categoryName = match.name;
+        }
+        else {
+            categoryId = null;
+            categoryName = null;
+        }
+    }
+    var components = (overrides === null || overrides === void 0 ? void 0 : overrides.components)
+        ? overrides.components.map(function (c, idx) {
+            var _a, _b, _c, _d, _e;
+            return (__assign(__assign(__assign({}, c), { id: ((_a = c.id) === null || _a === void 0 ? void 0 : _a.trim()) || "CMP-".concat(idx + 1), name: c.name.trim().slice(0, 80), description: ((_b = c.description) !== null && _b !== void 0 ? _b : '').trim().slice(0, 400), rationale: (_c = c.rationale) !== null && _c !== void 0 ? _c : 'Configured by user.', referencedRequirementIds: (_d = c.referencedRequirementIds) !== null && _d !== void 0 ? _d : [], provenance: templateChoice.supportsClassicComponents
+                    ? (_e = c.provenance) !== null && _e !== void 0 ? _e : 'user_configured'
+                    : 'manual_required' }), (templateChoice.supportsClassicComponents
+                ? {}
+                : {
+                    manualOnlyReason: 'Team-managed and simplified business Jira projects do not support classic components via REST API.',
+                })));
+        })
+        : [];
+    var labels = (overrides === null || overrides === void 0 ? void 0 : overrides.labels)
+        ? overrides.labels.map(function (l, idx) {
+            var _a, _b, _c;
+            return (__assign(__assign({}, l), { id: ((_a = l.id) === null || _a === void 0 ? void 0 : _a.trim()) || "LBL-".concat(idx + 1), label: (0, jiraProjectTemplates_1.normalizeJiraLabel)(l.label) || l.label.trim().slice(0, 50), rationale: (_b = l.rationale) !== null && _b !== void 0 ? _b : 'Configured by user.', provenance: (_c = l.provenance) !== null && _c !== void 0 ? _c : 'user_configured' }));
+        })
+        : buildDefaultLabels(input.defaultLabels);
+    var leadAccountId = ((_g = overrides === null || overrides === void 0 ? void 0 : overrides.leadAccountId) === null || _g === void 0 ? void 0 : _g.trim()) ||
+        ((_j = (_h = input.currentUser) === null || _h === void 0 ? void 0 : _h.accountId) === null || _j === void 0 ? void 0 : _j.trim()) ||
+        undefined;
+    var leadDisplayName = ((_k = overrides === null || overrides === void 0 ? void 0 : overrides.leadDisplayName) === null || _k === void 0 ? void 0 : _k.trim()) ||
+        ((overrides === null || overrides === void 0 ? void 0 : overrides.leadAccountId) ? undefined : (_m = (_l = input.currentUser) === null || _l === void 0 ? void 0 : _l.displayName) === null || _m === void 0 ? void 0 : _m.trim()) ||
+        undefined;
+    var config = __assign(__assign(__assign(__assign(__assign({ projectName: projectName, projectKey: projectKey, description: description }, (projectUrl ? { projectUrl: projectUrl } : {})), { projectTypeKey: templateChoice.projectTypeKey, projectTemplateKey: templateChoice.projectTemplateKey, projectStyle: templateChoice.projectStyle, assigneeType: (_o = overrides === null || overrides === void 0 ? void 0 : overrides.assigneeType) !== null && _o !== void 0 ? _o : 'PROJECT_LEAD' }), (leadAccountId ? { leadAccountId: leadAccountId } : {})), (leadDisplayName ? { leadDisplayName: leadDisplayName } : {})), { categoryId: categoryId, categoryName: categoryName, components: components, labels: labels, sourcePrdReference: __assign(__assign(__assign(__assign({ pageId: input.prd.pageId, title: input.prd.pageTitle }, (safePrdUrl ? { webUrl: safePrdUrl } : {})), (input.prd.spaceId ? { spaceId: input.prd.spaceId } : {})), (input.prd.spaceKey ? { spaceKey: input.prd.spaceKey } : {})), (input.prd.spaceName ? { spaceName: input.prd.spaceName } : {})), updatedAt: now });
+    return __assign(__assign({ config: config, suggestedKey: keyPick.key }, (keyAdjustedFrom ? { keyAdjustedFrom: keyAdjustedFrom } : {})), { supportedProjectTypes: supportedProjectTypes });
+}
+/**
+ * Extracts user-editable configuration from a legacy stored blueprint record
+ * without invoking any AI provider or regenerating anything.
+ */
+function extractCompatibleConfigFromLegacyBlueprint(blueprint, defaults) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
+    if (!blueprint || !blueprint.identity || !blueprint.configuration) {
+        return null;
+    }
+    var now = (_a = defaults === null || defaults === void 0 ? void 0 : defaults.now) !== null && _a !== void 0 ? _a : new Date().toISOString();
+    var templateChoice = resolveSupportedTemplate({
+        preferredTypeKey: blueprint.configuration.recommendedProjectTypeKey,
+        preferredTemplateKey: blueprint.configuration.recommendedTemplateKey,
+        preferredStyle: blueprint.configuration.recommendedProjectStyle,
+    });
+    var safePrdUrl = sanitizeHttpsOrHttpUrl((_b = blueprint.identity.projectUrlSuggestion) !== null && _b !== void 0 ? _b : (_c = defaults === null || defaults === void 0 ? void 0 : defaults.prd) === null || _c === void 0 ? void 0 : _c.webUrl);
+    var components = ((_e = (_d = blueprint.organization) === null || _d === void 0 ? void 0 : _d.suggestedComponents) !== null && _e !== void 0 ? _e : [])
+        .filter(function (c) { return c && typeof c.name === 'string' && c.name.trim().length > 0; })
+        .map(function (c, idx) {
+        var _a, _b, _c;
+        return (__assign({ id: c.id || "CMP-".concat(idx + 1), name: c.name.trim().slice(0, 80), description: ((_a = c.description) !== null && _a !== void 0 ? _a : '').trim().slice(0, 400), rationale: (_b = c.rationale) !== null && _b !== void 0 ? _b : 'Carried over from previous project draft.', referencedRequirementIds: Array.isArray(c.referencedRequirementIds)
+                ? c.referencedRequirementIds
+                : [], provenance: templateChoice.supportsClassicComponents
+                ? (_c = c.provenance) !== null && _c !== void 0 ? _c : 'user_configured'
+                : 'manual_required', accepted: Boolean(c.accepted) }, (c.manualOnlyReason ? { manualOnlyReason: c.manualOnlyReason } : {})));
+    });
+    var labels = ((_g = (_f = blueprint.organization) === null || _f === void 0 ? void 0 : _f.suggestedLabels) !== null && _g !== void 0 ? _g : [])
+        .filter(function (l) { return l && typeof l.label === 'string' && l.label.trim().length > 0; })
+        .map(function (l, idx) {
+        var _a, _b;
+        return ({
+            id: l.id || "LBL-".concat(idx + 1),
+            label: (0, jiraProjectTemplates_1.normalizeJiraLabel)(l.label) || l.label.trim().slice(0, 50),
+            rationale: (_a = l.rationale) !== null && _a !== void 0 ? _a : 'Carried over from previous project draft.',
+            provenance: (_b = l.provenance) !== null && _b !== void 0 ? _b : 'user_configured',
+            accepted: Boolean(l.accepted),
+        });
+    });
+    return __assign(__assign(__assign(__assign(__assign(__assign(__assign({ projectName: ((_h = blueprint.identity.suggestedName) !== null && _h !== void 0 ? _h : '').trim().slice(0, jiraProjectTemplates_1.JIRA_PROJECT_NAME_MAX_LENGTH), projectKey: ((_j = blueprint.identity.suggestedKey) !== null && _j !== void 0 ? _j : '').trim().toUpperCase(), description: ((_k = blueprint.identity.description) !== null && _k !== void 0 ? _k : '')
+            .trim()
+            .slice(0, jiraProjectTemplates_1.JIRA_PROJECT_DESCRIPTION_MAX_LENGTH) }, (safePrdUrl ? { projectUrl: safePrdUrl } : {})), { projectTypeKey: templateChoice.projectTypeKey, projectTemplateKey: templateChoice.projectTemplateKey, projectStyle: templateChoice.projectStyle, assigneeType: (_l = blueprint.configuration.recommendedAssigneeType) !== null && _l !== void 0 ? _l : 'PROJECT_LEAD' }), ((defaults === null || defaults === void 0 ? void 0 : defaults.leadAccountId) ? { leadAccountId: defaults.leadAccountId } : {})), ((defaults === null || defaults === void 0 ? void 0 : defaults.leadDisplayName) ? { leadDisplayName: defaults.leadDisplayName } : {})), { categoryId: (_m = blueprint.identity.suggestedCategoryId) !== null && _m !== void 0 ? _m : null, categoryName: (_o = blueprint.identity.suggestedCategoryName) !== null && _o !== void 0 ? _o : null, components: components, labels: labels }), ((defaults === null || defaults === void 0 ? void 0 : defaults.prd)
+        ? {
+            sourcePrdReference: __assign(__assign(__assign(__assign({ pageId: defaults.prd.pageId, title: defaults.prd.pageTitle }, (safePrdUrl ? { webUrl: safePrdUrl } : {})), (defaults.prd.spaceId ? { spaceId: defaults.prd.spaceId } : {})), (defaults.prd.spaceKey ? { spaceKey: defaults.prd.spaceKey } : {})), (defaults.prd.spaceName ? { spaceName: defaults.prd.spaceName } : {})),
+        }
+        : {})), { updatedAt: now });
+}
+
+
+/***/ },
+
+/***/ 4599
+(__unused_webpack_module, exports) {
+
+"use strict";
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.JIRA_PROJECT_DESCRIPTION_MAX_LENGTH = exports.JIRA_PROJECT_NAME_MAX_LENGTH = exports.JIRA_PROJECT_NAME_MIN_LENGTH = exports.JIRA_PROJECT_KEY_REGEX = exports.DEFAULT_TEMPLATE_BY_TYPE = exports.SUPPORTED_JIRA_PROJECT_TEMPLATES = void 0;
+exports.getTemplatesForType = getTemplatesForType;
+exports.findTemplateByKey = findTemplateByKey;
+exports.getDefaultTemplateForTypeAndStyle = getDefaultTemplateForTypeAndStyle;
+exports.isValidJiraProjectKey = isValidJiraProjectKey;
+exports.normalizeJiraProjectKey = normalizeJiraProjectKey;
+exports.deriveFallbackProjectKeyFromTitle = deriveFallbackProjectKeyFromTitle;
+exports.pickAvailableJiraProjectKey = pickAvailableJiraProjectKey;
+exports.normalizeJiraLabel = normalizeJiraLabel;
+exports.SUPPORTED_JIRA_PROJECT_TEMPLATES = [
+    {
+        key: 'com.pyxis.greenhopper.jira:gh-simplified-agility-scrum',
+        projectTypeKey: 'software',
+        style: 'team-managed',
+        name: 'Scrum (Team-managed)',
+        shortDescription: 'Autonomous team-managed agile project with sprints, backlog, and board.',
+        bestFor: 'Iterative software delivery by a single autonomous team without complex global Jira schemes.',
+        supportsClassicComponents: false,
+        defaultIssueTypesHint: 'Epic, Story, Task, Bug, Subtask',
+    },
+    {
+        key: 'com.pyxis.greenhopper.jira:gh-simplified-agility-kanban',
+        projectTypeKey: 'software',
+        style: 'team-managed',
+        name: 'Kanban (Team-managed)',
+        shortDescription: 'Continuous flow team-managed board without fixed sprints.',
+        bestFor: 'Continuous delivery, platform enhancements, or smaller incremental initiatives.',
+        supportsClassicComponents: false,
+        defaultIssueTypesHint: 'Epic, Story, Task, Bug, Subtask',
+    },
+    {
+        key: 'com.pyxis.greenhopper.jira:gh-simplified-scrum-classic',
+        projectTypeKey: 'software',
+        style: 'company-managed',
+        name: 'Scrum (Company-managed)',
+        shortDescription: 'Centrally administered Scrum project supporting classic Jira components and shared schemes.',
+        bestFor: 'Cross-team initiatives needing classic components, standardized workflows, or shared governance.',
+        supportsClassicComponents: true,
+        defaultIssueTypesHint: 'Epic, Story, Task, Bug, Sub-task',
+    },
+    {
+        key: 'com.pyxis.greenhopper.jira:gh-simplified-kanban-classic',
+        projectTypeKey: 'software',
+        style: 'company-managed',
+        name: 'Kanban (Company-managed)',
+        shortDescription: 'Centrally administered Kanban project supporting classic Jira components and shared schemes.',
+        bestFor: 'Cross-team continuous flow delivery with classic component tracking and shared governance.',
+        supportsClassicComponents: true,
+        defaultIssueTypesHint: 'Epic, Story, Task, Bug, Sub-task',
+    },
+    {
+        key: 'com.atlassian.jira-core-project-templates:jira-core-simplified-project-management',
+        projectTypeKey: 'business',
+        style: 'team-managed',
+        name: 'Project Management (Business)',
+        shortDescription: 'Business project for cross-functional tracking, milestones, and deliverables.',
+        bestFor: 'Non-engineering initiatives, operational rollouts, or cross-functional programs.',
+        supportsClassicComponents: false,
+        defaultIssueTypesHint: 'Task, Subtask',
+    },
+    {
+        key: 'com.atlassian.jira-core-project-templates:jira-core-simplified-task-tracking',
+        projectTypeKey: 'business',
+        style: 'team-managed',
+        name: 'Task Tracking (Business)',
+        shortDescription: 'Lightweight business project focused on tracking structured tasks.',
+        bestFor: 'Simple checklists, process tasks, or smaller operational initiatives.',
+        supportsClassicComponents: false,
+        defaultIssueTypesHint: 'Task, Subtask',
+    },
+    {
+        key: 'com.atlassian.jira-core-project-templates:jira-core-simplified-process-control',
+        projectTypeKey: 'business',
+        style: 'team-managed',
+        name: 'Process Control (Business)',
+        shortDescription: 'Business template tailored to repeatable review and approval workflows.',
+        bestFor: 'Compliance, QA/governance reviews, or standardized operational pipelines.',
+        supportsClassicComponents: false,
+        defaultIssueTypesHint: 'Task, Subtask',
+    },
+    {
+        key: 'com.atlassian.jira-core-project-templates:jira-core-simplified-content-management',
+        projectTypeKey: 'business',
+        style: 'team-managed',
+        name: 'Content Management (Business)',
+        shortDescription: 'Business template designed for drafting, reviewing, and publishing content.',
+        bestFor: 'Documentation, enablement, or content-driven launches.',
+        supportsClassicComponents: false,
+        defaultIssueTypesHint: 'Task, Subtask',
+    },
+];
+exports.DEFAULT_TEMPLATE_BY_TYPE = {
+    software: 'com.pyxis.greenhopper.jira:gh-simplified-agility-scrum',
+    business: 'com.atlassian.jira-core-project-templates:jira-core-simplified-project-management',
+};
+exports.JIRA_PROJECT_KEY_REGEX = /^[A-Z][A-Z0-9]{1,9}$/;
+exports.JIRA_PROJECT_NAME_MIN_LENGTH = 2;
+exports.JIRA_PROJECT_NAME_MAX_LENGTH = 80;
+exports.JIRA_PROJECT_DESCRIPTION_MAX_LENGTH = 2000;
+function getTemplatesForType(projectTypeKey) {
+    var normalized = projectTypeKey.trim().toLowerCase();
+    return exports.SUPPORTED_JIRA_PROJECT_TEMPLATES.filter(function (tpl) { return tpl.projectTypeKey === normalized; });
+}
+function findTemplateByKey(templateKey) {
+    if (!templateKey) {
+        return undefined;
+    }
+    var normalized = templateKey.trim();
+    return exports.SUPPORTED_JIRA_PROJECT_TEMPLATES.find(function (tpl) { return tpl.key === normalized; });
+}
+function getDefaultTemplateForTypeAndStyle(projectTypeKey, style) {
+    var _a, _b;
+    if (style === void 0) { style = 'team-managed'; }
+    var typeNormalized = projectTypeKey.trim().toLowerCase() === 'business'
+        ? 'business'
+        : 'software';
+    if (typeNormalized === 'software') {
+        var preferred = style === 'company-managed'
+            ? 'com.pyxis.greenhopper.jira:gh-simplified-scrum-classic'
+            : 'com.pyxis.greenhopper.jira:gh-simplified-agility-scrum';
+        return ((_a = findTemplateByKey(preferred)) !== null && _a !== void 0 ? _a : exports.SUPPORTED_JIRA_PROJECT_TEMPLATES[0]);
+    }
+    return ((_b = findTemplateByKey(exports.DEFAULT_TEMPLATE_BY_TYPE.business)) !== null && _b !== void 0 ? _b : exports.SUPPORTED_JIRA_PROJECT_TEMPLATES[4]);
+}
+function isValidJiraProjectKey(key) {
+    return exports.JIRA_PROJECT_KEY_REGEX.test(key.trim());
+}
+function normalizeJiraProjectKey(raw) {
+    var upper = raw
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, '');
+    if (!upper) {
+        return 'PRD';
+    }
+    var startsWithLetter = /^[A-Z]/.test(upper) ? upper : "P".concat(upper);
+    var trimmed = startsWithLetter.slice(0, 10);
+    if (trimmed.length < 2) {
+        return "".concat(trimmed, "P");
+    }
+    return trimmed;
+}
+function deriveFallbackProjectKeyFromTitle(title) {
+    var words = title
+        .replace(/[^a-zA-Z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .map(function (w) { return w.trim(); })
+        .filter(function (w) { return w.length > 0 && !/^(the|and|for|with|from|prd)$/i.test(w); });
+    if (words.length >= 2) {
+        var acronym = words
+            .map(function (w) { return w[0]; })
+            .join('')
+            .slice(0, 6);
+        if (acronym.length >= 2) {
+            return normalizeJiraProjectKey(acronym);
+        }
+    }
+    if (words.length === 1) {
+        return normalizeJiraProjectKey(words[0].slice(0, 5));
+    }
+    return 'PRD';
+}
+function pickAvailableJiraProjectKey(candidateKey, takenKeys) {
+    var base = normalizeJiraProjectKey(candidateKey);
+    if (!takenKeys.has(base)) {
+        return { key: base, adjusted: base !== candidateKey.trim().toUpperCase() };
+    }
+    for (var i = 2; i <= 99; i += 1) {
+        var suffix = String(i);
+        var stem = base.slice(0, Math.max(1, 10 - suffix.length));
+        var next = normalizeJiraProjectKey("".concat(stem).concat(suffix));
+        if (!takenKeys.has(next)) {
+            return { key: next, adjusted: true };
+        }
+    }
+    var fallback = "".concat(base.slice(0, 7), "NEW");
+    return { key: normalizeJiraProjectKey(fallback), adjusted: true };
+}
+function normalizeJiraLabel(raw) {
+    return raw
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, '-')
+        .replace(/[^a-z0-9._-]/g, '')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 50);
+}
+
+
+/***/ },
+
+/***/ 7462
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -69170,7 +72634,7 @@ exports.rovoPrepareJiraDeliveryPlan = exports.rovoGetTraceabilityGaps = exports.
  * - `index.analysisConsumerHandler` (Async background AI extraction worker)
  * - `index.rovo*` (Native Forge Rovo Agent action handlers)
  */
-var index_1 = __webpack_require__(615);
+var index_1 = __webpack_require__(7570);
 Object.defineProperty(exports, "analysisConsumerHandler", ({ enumerable: true, get: function () { return index_1.analysisConsumerHandler; } }));
 Object.defineProperty(exports, "handler", ({ enumerable: true, get: function () { return index_1.handler; } }));
 Object.defineProperty(exports, "rovoAssessPrdChangeImpact", ({ enumerable: true, get: function () { return index_1.rovoAssessPrdChangeImpact; } }));

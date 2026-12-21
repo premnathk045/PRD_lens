@@ -9,8 +9,12 @@ import type {
   DeliveryPlanError,
   DeliveryPlanHistoryEntry,
   ExtractedRequirement,
+  InvalidatedJiraProjectAssociation,
   JiraConnectionReadiness,
   JiraError,
+  JiraProjectCreationOptions,
+  JiraProjectEditedConfig,
+  JiraProjectKeyCheckResult,
   JiraProjectMetadataBundle,
   JiraProjectPermissions,
   JiraProjectSummary,
@@ -18,11 +22,13 @@ import type {
   JiraSourceChangeDetail,
   JiraSyncRecord,
   JiraTraceabilitySnapshot,
+  JiraUserSummary,
   JiraWorkItemKind,
   StoredDesignSpecification,
   StoredEngineeringSpecification,
   StoredJiraChangeImpactSnapshot,
   StoredJiraProjectAssociation,
+  StoredJiraProjectCreationRecord,
   StoredQaSpecification,
   TeamLensId,
   UpdateDeliveryWorkItemRequest,
@@ -32,7 +38,6 @@ import {
   AdsButton,
   AdsConfirmDialog,
   AdsDisclosure,
-  AdsEmptyState,
   AdsHelpHint,
   AdsLozenge,
   AdsMetadataStrip,
@@ -45,6 +50,7 @@ import {
 } from './ads';
 import { DeliveryPlanReviewPanel } from './DeliveryPlanReviewPanel';
 import { JiraChangeImpactPanel } from './JiraChangeImpactPanel';
+import { JiraProjectCreationPanel } from './JiraProjectCreationPanel';
 import { JiraTraceabilityPanel } from './JiraTraceabilityPanel';
 
 export type JiraSubTabId =
@@ -65,6 +71,8 @@ export interface JiraDeliverySectionProps {
   permissions: JiraProjectPermissions | null;
   warnings: string[];
   checkedAt: string | null;
+  invalidatedAssociation?: InvalidatedJiraProjectAssociation | null;
+  onDismissInvalidatedAssociation?: () => void;
   projects: JiraProjectSummary[];
   selectedProjectMetadata: JiraProjectMetadataBundle | null;
   isLoadingStatus: boolean;
@@ -154,6 +162,35 @@ export interface JiraDeliverySectionProps {
     forceOverwriteOnConflict?: boolean;
   }) => Promise<boolean>;
   requestedTab?: { tab: JiraSubTabId; nonce: number } | null;
+  // Jira Project Creation from PRD (Deterministic Configuration)
+  projectCreationRecord?: StoredJiraProjectCreationRecord | null;
+  initialProjectConfig?: JiraProjectEditedConfig | null;
+  reusedLegacyBlueprint?: boolean;
+  creationOptions?: JiraProjectCreationOptions | null;
+  leadSearchResults?: JiraUserSummary[];
+  leadSearchRestrictedToSelf?: boolean;
+  leadSearchNote?: string | null;
+  keyCheckResult?: JiraProjectKeyCheckResult | null;
+  isLoadingCreationOptions?: boolean;
+  isSearchingLeads?: boolean;
+  isCheckingKey?: boolean;
+  isSavingProjectDraft?: boolean;
+  isValidatingProjectCreation?: boolean;
+  isCreatingJiraProject?: boolean;
+  isRetryingProjectSetup?: boolean;
+  creationError?: JiraError | null;
+  recoveredExistingProject?: boolean;
+  onLoadCreationOptions?: () => void;
+  onSearchProjectLeads?: (query: string) => void;
+  onCheckProjectKey?: (key: string) => void;
+  onSaveProjectDraft?: (config: JiraProjectEditedConfig) => Promise<boolean>;
+  onValidateProjectCreation?: (config: JiraProjectEditedConfig) => Promise<boolean>;
+  onCreateNewJiraProject?: (params: {
+    config: JiraProjectEditedConfig;
+    replaceExistingAssociation?: boolean;
+  }) => Promise<boolean>;
+  onRetryProjectSetup?: () => Promise<boolean>;
+  onDismissCreationError?: () => void;
 }
 
 const READINESS_META: Record<
@@ -188,6 +225,8 @@ export const JiraDeliverySection: React.FC<JiraDeliverySectionProps> = ({
   permissions,
   warnings,
   checkedAt,
+  invalidatedAssociation = null,
+  onDismissInvalidatedAssociation = () => {},
   projects,
   selectedProjectMetadata,
   isLoadingStatus,
@@ -244,6 +283,31 @@ export const JiraDeliverySection: React.FC<JiraDeliverySectionProps> = ({
   onDecideProposal = async () => false,
   onApplyApprovedUpdates = async () => false,
   requestedTab = null,
+  projectCreationRecord = null,
+  initialProjectConfig = null,
+  reusedLegacyBlueprint = false,
+  creationOptions = null,
+  leadSearchResults = [],
+  leadSearchRestrictedToSelf = false,
+  leadSearchNote = null,
+  keyCheckResult = null,
+  isLoadingCreationOptions = false,
+  isSearchingLeads = false,
+  isCheckingKey = false,
+  isSavingProjectDraft = false,
+  isValidatingProjectCreation = false,
+  isCreatingJiraProject = false,
+  isRetryingProjectSetup = false,
+  creationError = null,
+  recoveredExistingProject = false,
+  onLoadCreationOptions = () => {},
+  onSearchProjectLeads = () => {},
+  onCheckProjectKey = () => {},
+  onSaveProjectDraft = async () => false,
+  onValidateProjectCreation = async () => false,
+  onCreateNewJiraProject = async () => false,
+  onRetryProjectSetup = async () => false,
+  onDismissCreationError = () => {},
 }) => {
   const [activeTab, setActiveTab] = useState<JiraSubTabId>('overview');
 
@@ -253,6 +317,7 @@ export const JiraDeliverySection: React.FC<JiraDeliverySectionProps> = ({
     }
   }, [requestedTab?.nonce, requestedTab?.tab]);
   const [isSelectingProject, setIsSelectingProject] = useState(false);
+  const [isCreatingProjectFlow, setIsCreatingProjectFlow] = useState(false);
   const [projectSearch, setProjectSearch] = useState('');
   const [draftProjectKey, setDraftProjectKey] = useState<string>('');
   const [mappingOverrides, setMappingOverrides] = useState<
@@ -261,6 +326,17 @@ export const JiraDeliverySection: React.FC<JiraDeliverySectionProps> = ({
   const [acFieldOverride, setAcFieldOverride] = useState<string>('');
   const [labelsInput, setLabelsInput] = useState<string>('prd-lenses');
   const [confirmDisconnectOpen, setConfirmDisconnectOpen] = useState(false);
+
+  // When a previously connected project is confirmed deleted or trashed, reset
+  // the tab to its initial project selection state so the user can reconnect or create.
+  useEffect(() => {
+    if (invalidatedAssociation) {
+      setActiveTab('overview');
+      setIsSelectingProject(false);
+      setIsCreatingProjectFlow(false);
+      setDraftProjectKey('');
+    }
+  }, [invalidatedAssociation?.detectedAt, invalidatedAssociation?.projectId]);
 
   const searchInputId = useId();
   const labelsInputId = useId();
@@ -350,6 +426,7 @@ export const JiraDeliverySection: React.FC<JiraDeliverySectionProps> = ({
   ];
 
   const handleOpenProjectPicker = () => {
+    setIsCreatingProjectFlow(false);
     setIsSelectingProject(true);
     if (projects.length === 0) {
       onSearchProjects(projectSearch);
@@ -358,6 +435,11 @@ export const JiraDeliverySection: React.FC<JiraDeliverySectionProps> = ({
       setDraftProjectKey(association.projectKey);
       onInspectProject(association.projectKey);
     }
+  };
+
+  const handleOpenCreateProjectFlow = () => {
+    setIsSelectingProject(false);
+    setIsCreatingProjectFlow(true);
   };
 
   const handleSelectProjectCard = (proj: JiraProjectSummary) => {
@@ -572,15 +654,25 @@ export const JiraDeliverySection: React.FC<JiraDeliverySectionProps> = ({
             >
               {isLoadingStatus ? 'Checking...' : 'Check Jira connection'}
             </AdsButton>
-            {association && !isSelectingProject && (
-              <AdsButton
-                appearance="default"
-                spacing="compact"
-                iconBefore="edit"
-                onClick={handleOpenProjectPicker}
-              >
-                Change project
-              </AdsButton>
+            {association && !isSelectingProject && !isCreatingProjectFlow && (
+              <>
+                <AdsButton
+                  appearance="default"
+                  spacing="compact"
+                  iconBefore="plus"
+                  onClick={handleOpenCreateProjectFlow}
+                >
+                  Create New Project
+                </AdsButton>
+                <AdsButton
+                  appearance="default"
+                  spacing="compact"
+                  iconBefore="edit"
+                  onClick={handleOpenProjectPicker}
+                >
+                  Change project
+                </AdsButton>
+              </>
             )}
             {onOpenHelpCentre && (
               <AdsHelpHint
@@ -773,7 +865,7 @@ export const JiraDeliverySection: React.FC<JiraDeliverySectionProps> = ({
             </button>
           </div>
 
-          {!isSelectingProject && (
+          {!isSelectingProject && !isCreatingProjectFlow && !invalidatedAssociation && (
             <AdsSectionMessage
               appearance={
                 hasSourceChanges &&
@@ -836,7 +928,41 @@ export const JiraDeliverySection: React.FC<JiraDeliverySectionProps> = ({
             </AdsSectionMessage>
           )}
 
-          {warnings.length > 0 && (
+          {invalidatedAssociation && (
+            <AdsSectionMessage
+              appearance="warning"
+              title={`Previously connected Jira project (${invalidatedAssociation.projectKey}) is no longer available`}
+              actions={
+                <>
+                  <AdsButton
+                    appearance="default"
+                    spacing="compact"
+                    onClick={handleOpenProjectPicker}
+                  >
+                    Connect Existing Project
+                  </AdsButton>
+                  <AdsButton
+                    appearance="primary"
+                    spacing="compact"
+                    onClick={handleOpenCreateProjectFlow}
+                  >
+                    Create New Jira Project
+                  </AdsButton>
+                  <AdsButton
+                    appearance="subtle"
+                    spacing="compact"
+                    onClick={onDismissInvalidatedAssociation}
+                  >
+                    Dismiss
+                  </AdsButton>
+                </>
+              }
+            >
+              <p>{invalidatedAssociation.message}</p>
+            </AdsSectionMessage>
+          )}
+
+          {warnings.length > 0 && !invalidatedAssociation && (
             <AdsSectionMessage
               appearance={
                 readiness === 'unavailable' ? 'error' : 'warning'
@@ -855,8 +981,44 @@ export const JiraDeliverySection: React.FC<JiraDeliverySectionProps> = ({
             </AdsSectionMessage>
           )}
 
+          {/* Resume banner when a project creation workflow is in progress */}
+          {!isCreatingProjectFlow &&
+            !isSelectingProject &&
+            projectCreationRecord &&
+            projectCreationRecord.lifecycleStatus !== 'not_started' &&
+            projectCreationRecord.lifecycleStatus !== 'created' && (
+              <AdsSectionMessage
+                appearance={
+                  projectCreationRecord.lifecycleStatus === 'failed' ||
+                  projectCreationRecord.lifecycleStatus === 'partially_configured'
+                    ? 'warning'
+                    : 'information'
+                }
+                title={`New Jira project workflow: ${projectCreationRecord.lifecycleStatus.replace(/_/g, ' ')}`}
+                actions={
+                  <AdsButton
+                    appearance="default"
+                    spacing="compact"
+                    onClick={handleOpenCreateProjectFlow}
+                  >
+                    {projectCreationRecord.lifecycleStatus === 'partially_configured'
+                      ? 'Review Setup'
+                      : 'Resume Setup'}
+                  </AdsButton>
+                }
+              >
+                <p>
+                  {projectCreationRecord.createdProject
+                    ? `Project ${projectCreationRecord.createdProject.key} was created with some optional steps needing attention.`
+                    : projectCreationRecord.editedConfig
+                      ? `Draft configuration saved for "${projectCreationRecord.editedConfig.projectName}" (${projectCreationRecord.editedConfig.projectKey}). Review and confirm before creating in Jira.`
+                      : 'A Jira project creation workflow is active for this PRD.'}
+                </p>
+              </AdsSectionMessage>
+            )}
+
           {/* Connected Project Details */}
-          {association && !isSelectingProject && (
+          {association && !isSelectingProject && !isCreatingProjectFlow && (
             <div className="ads-surface ads-stack-md">
               <div className="ads-section-subhead">
                 <div>
@@ -984,31 +1146,120 @@ export const JiraDeliverySection: React.FC<JiraDeliverySectionProps> = ({
             </div>
           )}
 
-          {/* Empty state when no project connected */}
-          {!association && !isSelectingProject && !isLoadingStatus && (
-            <AdsEmptyState
-              icon="layers"
-              heading="Connect a Jira project to this PRD"
-              description={
-                site
-                  ? `Discover accessible Jira projects on ${site.siteName ?? site.siteUrl}, inspect issue types and permissions, and select one primary project for this PRD.`
-                  : 'Verify Jira availability and select one primary Jira project for this PRD workspace.'
-              }
-              primaryAction={
-                <AdsButton
-                  appearance="primary"
-                  onClick={handleOpenProjectPicker}
-                >
-                  Select Jira Project
-                </AdsButton>
-              }
-              secondaryAction={
-                onOpenTeamLenses && (
-                  <AdsButton appearance="default" onClick={onOpenTeamLenses}>
-                    Review Team Lenses
-                  </AdsButton>
-                )
-              }
+          {/* Two-path choice when no project is connected */}
+          {!association &&
+            !isSelectingProject &&
+            !isCreatingProjectFlow &&
+            !isLoadingStatus && (
+              <div className="ads-surface ads-stack-md">
+                <div>
+                  <h3 className="ads-section-title">
+                    Connect a Jira project to this PRD
+                  </h3>
+                  <p className="ads-section-subhead__desc">
+                    Choose an existing Jira project or create a new project
+                    configured from <strong>{page?.title ?? 'this PRD'}</strong>.
+                  </p>
+                </div>
+                <div className="ads-jira-paths-grid">
+                  <div className="ads-jira-path-card">
+                    <div className="ads-jira-path-card__head">
+                      <AdsLozenge appearance="default">Path A</AdsLozenge>
+                      <h4 className="ads-subsection-title">
+                        Connect an Existing Project
+                      </h4>
+                    </div>
+                    <p className="ads-text-subtle">
+                      Browse accessible Jira Cloud projects
+                      {site ? ` on ${site.siteName ?? site.siteUrl}` : ''}, map
+                      issue types, verify permissions, and link one primary project
+                      to this PRD.
+                    </p>
+                    <div className="ads-jira-path-card__action">
+                      <AdsButton
+                        appearance="default"
+                        onClick={handleOpenProjectPicker}
+                      >
+                        Select Existing Project
+                      </AdsButton>
+                    </div>
+                  </div>
+
+                  <div className="ads-jira-path-card ads-jira-path-card--accent">
+                    <div className="ads-jira-path-card__head">
+                      <AdsLozenge appearance="new">Path B</AdsLozenge>
+                      <h4 className="ads-subsection-title">
+                        Create a New Project from this PRD
+                      </h4>
+                    </div>
+                    <p className="ads-text-subtle">
+                      Configure a new Jira project prefilled from this PRD&apos;s
+                      title and source link. Choose project type, template, lead,
+                      and optional settings, then explicitly confirm creation.
+                    </p>
+                    <div className="ads-jira-path-card__action">
+                      <AdsButton
+                        appearance="primary"
+                        iconBefore="plus"
+                        onClick={handleOpenCreateProjectFlow}
+                      >
+                        Create New Project
+                      </AdsButton>
+                    </div>
+                  </div>
+                </div>
+                {onOpenTeamLenses && (
+                  <div>
+                    <AdsButton appearance="subtle" spacing="compact" onClick={onOpenTeamLenses}>
+                      Review Team Lenses first
+                    </AdsButton>
+                  </div>
+                )}
+              </div>
+            )}
+
+          {/* Path B: Deterministic Jira Project Creation Panel */}
+          {isCreatingProjectFlow && (
+            <JiraProjectCreationPanel
+              pageId={page?.id}
+              pageTitle={page?.title ?? 'Selected PRD'}
+              prdWebUrl={page?.webUrl}
+              spaceId={page?.space.id}
+              spaceKey={page?.space.key}
+              spaceName={page?.space.name}
+              existingAssociation={association}
+              record={projectCreationRecord}
+              initialConfig={initialProjectConfig}
+              reusedLegacyBlueprint={reusedLegacyBlueprint}
+              options={creationOptions}
+              leadResults={leadSearchResults}
+              leadSearchRestrictedToSelf={leadSearchRestrictedToSelf}
+              leadSearchNote={leadSearchNote}
+              keyCheckResult={keyCheckResult}
+              isLoadingOptions={isLoadingCreationOptions}
+              isSearchingLeads={isSearchingLeads}
+              isCheckingKey={isCheckingKey}
+              isSavingDraft={isSavingProjectDraft}
+              isValidating={isValidatingProjectCreation}
+              isCreatingProject={isCreatingJiraProject}
+              isRetryingSetup={isRetryingProjectSetup}
+              error={creationError}
+              recoveredExisting={recoveredExistingProject}
+              onLoadOptions={onLoadCreationOptions}
+              onSearchLeads={onSearchProjectLeads}
+              onCheckKey={onCheckProjectKey}
+              onSaveDraft={onSaveProjectDraft}
+              onValidate={onValidateProjectCreation}
+              onCreateProject={onCreateNewJiraProject}
+              onRetrySetup={onRetryProjectSetup}
+              onDismissError={onDismissCreationError}
+              onClosePanel={() => setIsCreatingProjectFlow(false)}
+              onOpenDeliveryPlan={() => {
+                setIsCreatingProjectFlow(false);
+                setActiveTab('delivery-plan');
+              }}
+              onOpenExternalUrl={onOpenExternalUrl}
+              onNotify={onNotify}
             />
           )}
 

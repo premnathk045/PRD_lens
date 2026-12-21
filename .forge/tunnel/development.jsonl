@@ -1,0 +1,20 @@
+{"timestamp":"2026-12-21T12:13:25.440Z","level":"info","source":"tunnel","message":"Tunnel redirects requests you make to your local machine. This occurs for any Atlassian site where your app is installed in the specific development environment. You will not see requests from other users."}
+{"timestamp":"2026-12-21T12:13:25.440Z","level":"info","source":"tunnel","message":"Press Ctrl+C to cancel."}
+{"timestamp":"2026-12-21T12:13:31.631Z","level":"info","source":"tunnel","message":"=== Running forge lint..."}
+{"timestamp":"2026-12-21T12:13:31.993Z","level":"info","source":"tunnel","message":"No issues found."}
+{"timestamp":"2026-12-21T12:13:31.994Z","level":"info","source":"tunnel","message":"=== Bundling code..."}
+{"timestamp":"2026-12-21T12:13:36.137Z","level":"info","source":"tunnel","message":"✔ Functions bundled."}
+{"timestamp":"2026-12-21T12:13:36.968Z","level":"info","source":"tunnel","message":"Listening for requests on local port 57512..."}
+{"timestamp":"2026-12-21T12:14:01.568Z","level":"info","source":"tunnel","message":"invocation: 51f21584325d491c8f482a47ca419282 index.handler"}
+{"timestamp":"2026-12-21T12:14:01.629Z","level":"info","source":"tunnel","message":"invocation: 17ce64f308be470a9ce8a8bf17ff6013 index.handler"}
+{"timestamp":"2026-12-21T12:14:03.623Z","level":"info","source":"tunnel","message":"invocation: 286851e5c644432b88ffea14bf1d4ed9 index.handler"}
+{"timestamp":"2026-12-21T12:14:08.455Z","level":"info","source":"tunnel","message":"invocation: 2cd585b677444897aa9a41c40e62abe2 index.handler"}
+{"timestamp":"2026-12-21T12:14:08.514Z","level":"info","source":"tunnel","message":"invocation: eeae18b40bc44eab96ccb17561b0e133 index.handler"}
+{"timestamp":"2026-12-21T12:14:08.515Z","level":"info","source":"tunnel","message":"invocation: 4ffad3f26c3045bf86ed7d53fb7cb799 index.handler"}
+{"timestamp":"2026-12-21T12:14:08.517Z","level":"info","source":"tunnel","message":"invocation: b5e810b0882d41d49bf4f0b76a9b478f index.handler"}
+{"timestamp":"2026-12-21T12:14:13.679Z","level":"info","source":"tunnel","message":"invocation: ed07b7f558c04880a573477f198bed6f index.handler"}
+{"timestamp":"2026-12-21T12:18:49.763Z","level":"info","source":"tunnel","message":"invocation: 9950a7b092104176825e600ff3f9de1d index.handler"}
+{"timestamp":"2026-12-21T12:19:09.601Z","level":"info","source":"tunnel","message":"invocation: 450a4e93e29c4c8d8e75b7ac5f9a269f index.handler"}
+{"timestamp":"2026-12-21T12:19:16.818Z","level":"info","source":"tunnel","message":"invocation: 72f09f833eab40bea82daaf035c19f50 index.handler"}
+{"timestamp":"2026-12-21T12:19:46.931Z","level":"info","source":"tunnel","message":"Stopping tunnel..."}
+{"timestamp":"2026-12-21T12:19:51.648Z","level":"info","source":"tunnel","message":"Tunnel stopped."}
