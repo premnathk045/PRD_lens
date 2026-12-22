@@ -1,4 +1,8 @@
 import { fetch as forgeFetch } from '@forge/api';
+import {
+  DEFAULT_GEMINI_MODEL,
+  GEMINI_FLASH_LITE_MODEL,
+} from '../../../shared/aiModels';
 import type { ExtractionUsageMetadata } from '../../types/index';
 import {
   AIProviderError,
@@ -7,8 +11,7 @@ import {
   type AIResponse,
 } from './AIProvider';
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
-export const GEMINI_FLASH_LITE_MODEL = 'gemini-3.5-flash-lite';
+export { DEFAULT_GEMINI_MODEL, GEMINI_FLASH_LITE_MODEL };
 export const GEMINI_API_BASE_URL =
   'https://generativelanguage.googleapis.com/v1beta/models';
 
@@ -178,7 +181,7 @@ function buildGenerationConfig(
   };
 
   // Gemini 3 Flash models default to MEDIUM thinking; LOW keeps structured
-  // extraction fast inside Forge's 25-second resolver invocation ceiling.
+  // extraction responsive inside the 300-second async Forge consumer worker.
   if (model.startsWith('gemini-3') && !model.includes('flash-lite')) {
     config.thinkingConfig = {
       thinkingLevel: 'LOW',
@@ -268,13 +271,19 @@ export class GeminiProvider implements AIProvider {
         const shouldRetry =
           providerError.retryable &&
           providerError.code !== 'AI_TIMEOUT' &&
+          providerError.code !== 'EMPTY_AI_RESPONSE' &&
+          providerError.code !== 'MALFORMED_AI_RESPONSE' &&
           attempt < this.maxRetries;
 
         if (!shouldRetry) {
           throw providerError;
         }
 
-        await sleep(this.retryDelayMs * (attempt + 1));
+        const baseDelayMs =
+          this.retryDelayMs > 0 && providerError.code === 'RATE_LIMIT_EXCEEDED'
+            ? Math.max(this.retryDelayMs, 1_500)
+            : this.retryDelayMs;
+        await sleep(baseDelayMs * (attempt + 1));
       }
     }
 
@@ -344,7 +353,7 @@ export class GeminiProvider implements AIProvider {
       throw new AIProviderError({
         code: 'MALFORMED_AI_RESPONSE',
         provider: 'gemini',
-        retryable: false,
+        retryable: true,
         httpStatus: response.status,
         message: 'Received an unreadable JSON envelope from the Gemini API.',
       });
@@ -358,7 +367,7 @@ export class GeminiProvider implements AIProvider {
       throw new AIProviderError({
         code: 'MALFORMED_AI_RESPONSE',
         provider: 'gemini',
-        retryable: false,
+        retryable: true,
         message: 'Unexpected Gemini API response structure.',
       });
     }
@@ -389,7 +398,7 @@ export class GeminiProvider implements AIProvider {
       throw new AIProviderError({
         code: 'EMPTY_AI_RESPONSE',
         provider: 'gemini',
-        retryable: false,
+        retryable: true,
         message:
           finishReason && finishReason !== 'STOP'
             ? `Gemini returned an empty response (finish reason: ${finishReason}).`
@@ -404,7 +413,7 @@ export class GeminiProvider implements AIProvider {
       throw new AIProviderError({
         code: 'MALFORMED_AI_RESPONSE',
         provider: 'gemini',
-        retryable: false,
+        retryable: true,
         message:
           'Gemini returned output that was not valid JSON. Please retry the analysis.',
       });

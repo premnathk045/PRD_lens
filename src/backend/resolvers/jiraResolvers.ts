@@ -24,6 +24,10 @@ import {
   type JiraSyncRepository,
 } from '../repositories/JiraSyncRepository';
 import {
+  userSettingsRepository,
+  type UserSettingsRepository,
+} from '../repositories/UserSettingsRepository';
+import {
   createChangeImpactService,
 } from '../services/ChangeImpactService';
 import {
@@ -108,6 +112,7 @@ export interface JiraResolverDependencies {
   syncRepository?: JiraSyncRepository;
   queueClient?: DeliveryPlanQueueClient;
   creationRepository?: JiraProjectCreationRepository;
+  userSettingsRepository?: UserSettingsRepository;
 }
 
 const discoverProjectsPayloadSchema = z
@@ -370,6 +375,7 @@ function getPlanService(deps: JiraResolverDependencies) {
     projectRepository: deps.projectRepository ?? jiraProjectRepository,
     planRepository: deps.planRepository ?? deliveryPlanRepository,
     queueClient: deps.queueClient,
+    userSettingsRepository: deps.userSettingsRepository,
   });
 }
 
@@ -422,7 +428,12 @@ export async function resolveGenerateDeliveryPlan(
     };
   }
 
-  return getPlanService(deps).generatePlan(auth.page, auth.context, parsed.data);
+  return getPlanService(deps).generatePlan(
+    auth.page,
+    auth.context,
+    parsed.data,
+    { accountId: resolverContext?.accountId },
+  );
 }
 
 export async function resolveGetDeliveryPlanStatus(
@@ -698,6 +709,10 @@ export async function resolveAnalyzeJiraChangeImpact(
       context: auth.context,
     };
   }
+  const settingsRepo = deps.userSettingsRepository ?? userSettingsRepository;
+  const selectedModel = await settingsRepo.getEffectiveGeminiModel(
+    resolverContext?.accountId,
+  );
   const impactService = createChangeImpactService({
     jira: deps.jira ?? jiraService,
     projectRepository: deps.projectRepository ?? jiraProjectRepository,
@@ -705,7 +720,12 @@ export async function resolveAnalyzeJiraChangeImpact(
     mappingRepository: deps.mappingRepository ?? jiraIssueMappingRepository,
     syncRepository: deps.syncRepository ?? jiraSyncRepository,
   });
-  return impactService.analyzeChangeImpact(auth.page, auth.context);
+  return impactService.analyzeChangeImpact(auth.page, auth.context, {
+    model: selectedModel,
+    ...(resolverContext?.accountId
+      ? { accountId: resolverContext.accountId }
+      : {}),
+  });
 }
 
 export async function resolveDecideJiraImpactProposal(

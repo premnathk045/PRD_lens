@@ -83,6 +83,8 @@ export interface RawDesignSpecPayload {
   notApplicableRequirements?: RawNotApplicableRequirementHint[];
 }
 
+import type { AIProviderRequestOptions } from '../services/AIProviderFactory';
+
 export interface DesignSpecServiceInput {
   savedExtraction: StoredPrdAnalysis;
   savedIntelligence: StoredRequirementsIntelligence;
@@ -90,6 +92,7 @@ export interface DesignSpecServiceInput {
   savedEngineeringSpec?: StoredEngineeringSpecification | null;
   clarifications?: EngineeringClarification[];
   previousSpecification?: StoredDesignSpecification | null;
+  aiOptions?: AIProviderRequestOptions;
 }
 
 export interface DesignSpecServiceOutput {

@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import type { CurrentPageStatus } from '../hooks/useCurrentPage';
+import type { GenerateSpecTriggerOptions } from '../hooks/useEngineeringSpecification';
 import { useLazyOriginalSpec } from '../hooks/useLazyOriginalSpec';
+import type { ExtractionUiJobStatus } from '../hooks/useRequirementsExtraction';
 import type {
   ClarificationApprovalStatus,
   ConfluencePageData,
@@ -33,6 +35,7 @@ import type {
   UpsertEngineeringClarificationRequest,
 } from '../types';
 import {
+  canRetrySpecGenerationError,
   formatTimestamp,
   formatTokenUsage,
   getClarificationStatusPresentation,
@@ -40,8 +43,10 @@ import {
   getCoverageStatusPresentation,
   getReviewStatusPresentation,
   getSeverityPresentation,
+  getSpecGenerationErrorGuidance,
 } from '../utils/statusPresentation';
 import {
+  AdsAiProcessingPanel,
   AdsButton,
   AdsConfirmDialog,
   AdsDisclosure,
@@ -51,8 +56,48 @@ import {
   AdsMetadataStrip,
   AdsSectionMessage,
   AdsSectionSkeleton,
+  type AdsAiProcessingStage,
   type AdsLozengeAppearance,
 } from './ads';
+
+export const DESIGN_PROCESSING_STAGES: ReadonlyArray<AdsAiProcessingStage> = [
+  {
+    id: 'design-context',
+    label: 'Reviewing requirements, intelligence, and Engineering context...',
+  },
+  {
+    id: 'design-personas',
+    label: 'Identifying user personas and UX objectives...',
+  },
+  {
+    id: 'design-journeys',
+    label: 'Mapping end-to-end user journeys and friction points...',
+  },
+  {
+    id: 'design-screens',
+    label: 'Defining screen and UI component requirements...',
+  },
+  {
+    id: 'design-states',
+    label: 'Evaluating UI states and interaction feedback...',
+  },
+  {
+    id: 'design-a11y',
+    label: 'Checking accessibility and responsive design guidance...',
+  },
+  {
+    id: 'design-deps',
+    label: 'Surfacing cross-team dependencies and design questions...',
+  },
+  {
+    id: 'design-traceability',
+    label: 'Cross-checking requirement and finding traceability...',
+  },
+  {
+    id: 'design-prepare',
+    label: 'Preparing your Design Specification...',
+  },
+];
 import { EngineeringPublishingPanel } from './EngineeringPublishingPanel';
 import { LensCrossReferencesPanel } from './LensCrossReferencesPanel';
 import { TeamLensItemCard } from './TeamLensItemCard';
@@ -76,12 +121,16 @@ export interface DesignLensSectionProps {
   currentIntelligenceAnalysisId: string | null;
   isLoadingSaved: boolean;
   isGenerating: boolean;
+  isRetrying?: boolean;
+  isPollDegraded?: boolean;
+  jobStatus?: ExtractionUiJobStatus;
+  jobStartedAt?: string | null;
   isSavingMutation: boolean;
   isRefreshingPage: boolean;
   viewingHistoricalVersion: boolean;
   reusedCached: boolean;
   error: EngineeringSpecError | null;
-  onGenerate: (options?: { forceRegenerate?: boolean }) => void;
+  onGenerate: (options?: GenerateSpecTriggerOptions) => void;
   onRefreshSource: () => void;
   onEditItem: (request: EditDesignSpecItemRequest) => Promise<boolean>;
   onDecideRecommendation: (
@@ -239,6 +288,10 @@ export const DesignLensSection: React.FC<DesignLensSectionProps> = ({
   currentIntelligenceAnalysisId,
   isLoadingSaved,
   isGenerating,
+  isRetrying = false,
+  isPollDegraded = false,
+  jobStatus = 'idle',
+  jobStartedAt = null,
   isSavingMutation,
   isRefreshingPage,
   viewingHistoricalVersion,
@@ -927,20 +980,48 @@ export const DesignLensSection: React.FC<DesignLensSectionProps> = ({
       )}
 
       {isGenerating && (
-        <>
-          <AdsSectionMessage
-            appearance="information"
-            title="Generating Design Specification..."
-          >
-            Deriving user journeys, screen requirements, relevant UI states,
-            accessibility guidance, and design questions grounded in verified
-            PRD evidence.
-          </AdsSectionMessage>
-          <AdsSectionSkeleton
-            label="Generating Design Specification"
-            rows={3}
-          />
-        </>
+        <AdsAiProcessingPanel
+          title={
+            isRetrying
+              ? 'Retrying Design Specification generation'
+              : specification
+                ? 'Refreshing Design Specification'
+                : 'Generating Design Specification'
+          }
+          subtitle="Deriving user journeys, screen requirements, UI states, accessibility guidance, and design questions grounded in verified PRD evidence."
+          backendStatus={jobStatus === 'idle' ? 'running' : jobStatus}
+          stages={DESIGN_PROCESSING_STAGES}
+          startedAt={jobStartedAt}
+          isRetrying={isRetrying}
+          isPollDegraded={isPollDegraded}
+          preservedNote={
+            specification
+              ? `Your previously saved Design Specification (v${specification.pageVersion}) and edits remain preserved below until this run completes.`
+              : undefined
+          }
+          contextMeta={
+            (page || extractionAnalysis) && (
+              <>
+                <span>
+                  <strong>Target PRD:</strong>{' '}
+                  {page?.title ?? extractionAnalysis?.pageTitle}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <strong>Requirements:</strong>{' '}
+                  {extractionAnalysis?.extraction.requirements.length ?? 0}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <strong>Version:</strong>{' '}
+                  <code>
+                    v{page?.version.number ?? extractionAnalysis?.pageVersion}
+                  </code>
+                </span>
+              </>
+            )
+          }
+        />
       )}
 
       {error && (
@@ -948,8 +1029,59 @@ export const DesignLensSection: React.FC<DesignLensSectionProps> = ({
           appearance="error"
           title={DESIGN_ERROR_TITLES[error.code] ?? 'Design Lens Error'}
           onDismiss={onDismissError}
+          actions={
+            <>
+              {canRetrySpecGenerationError(error) && (
+                <AdsButton
+                  appearance="primary"
+                  spacing="compact"
+                  iconBefore="refresh"
+                  isLoading={isGenerating}
+                  disabled={!canGenerate}
+                  onClick={() =>
+                    onGenerate({
+                      forceRegenerate: Boolean(specification),
+                      isRetry: true,
+                    })
+                  }
+                >
+                  {isGenerating ? 'Retrying...' : 'Retry Generation'}
+                </AdsButton>
+              )}
+              {(error.code === 'CONFLUENCE_FETCH_FAILED' ||
+                error.code === 'VERSION_CONFLICT' ||
+                error.code === 'EMPTY_PRD') && (
+                <AdsButton
+                  appearance="default"
+                  spacing="compact"
+                  iconBefore="refresh"
+                  isLoading={isRefreshingPage}
+                  disabled={isGenerating || isRefreshingPage}
+                  onClick={onRefreshSource}
+                >
+                  Refresh Source PRD
+                </AdsButton>
+              )}
+            </>
+          }
         >
           <p>{error.message}</p>
+          {getSpecGenerationErrorGuidance(error.code) && (
+            <p className="ads-text-subtle">
+              {getSpecGenerationErrorGuidance(error.code)}
+            </p>
+          )}
+          {specification && (
+            <p className="ads-text-subtle">
+              Your previously saved Design Specification (v
+              {specification.pageVersion}) remains preserved.
+            </p>
+          )}
+          {typeof error.httpStatus === 'number' && (
+            <p>
+              <AdsLozenge appearance="removed">HTTP {error.httpStatus}</AdsLozenge>
+            </p>
+          )}
         </AdsSectionMessage>
       )}
 
@@ -982,7 +1114,27 @@ export const DesignLensSection: React.FC<DesignLensSectionProps> = ({
         )}
 
       {specification && activeDoc && (
-        <div className="ads-stack-lg">
+        <div
+          className={`ads-stack-lg ${isGenerating ? 'ads-req-preserved-wrap' : ''}`.trim()}
+        >
+          {isGenerating && (
+            <div className="ads-req-preserved-header">
+              <span>
+                <strong>Previous Design Specification preserved</strong> · Showing
+                saved specification from Confluence{' '}
+                <code>v{specification.pageVersion}</code> while the new run
+                completes.
+              </span>
+              <AdsLozenge appearance="default">Saved snapshot</AdsLozenge>
+            </div>
+          )}
+          <div
+            className={
+              isGenerating
+                ? 'ads-stack-lg ads-req-preserved-body'
+                : 'ads-stack-lg'
+            }
+          >
           {viewingHistoricalVersion && (
             <AdsSectionMessage
               appearance="information"
@@ -1739,6 +1891,7 @@ export const DesignLensSection: React.FC<DesignLensSectionProps> = ({
                   : []),
               ]}
             />
+          </div>
           </div>
         </div>
       )}

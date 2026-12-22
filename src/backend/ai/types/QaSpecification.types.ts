@@ -82,6 +82,8 @@ export interface RawQaSpecPayload {
   insufficientInfoRequirements?: RawNotApplicableRequirementHint[];
 }
 
+import type { AIProviderRequestOptions } from '../services/AIProviderFactory';
+
 export interface QaSpecServiceInput {
   savedExtraction: StoredPrdAnalysis;
   savedIntelligence: StoredRequirementsIntelligence;
@@ -89,6 +91,7 @@ export interface QaSpecServiceInput {
   savedEngineeringSpec?: StoredEngineeringSpecification | null;
   clarifications?: EngineeringClarification[];
   previousSpecification?: StoredQaSpecification | null;
+  aiOptions?: AIProviderRequestOptions;
 }
 
 export interface QaSpecServiceOutput {

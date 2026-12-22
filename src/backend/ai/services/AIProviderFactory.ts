@@ -1,11 +1,21 @@
+import {
+  normalizeSupportedGeminiModel,
+  SUPPORTED_GEMINI_MODELS,
+  type AiFeatureId,
+} from '../../../shared/aiModels';
 import type { AIProviderId } from '../../types/index';
-import type { AIProvider } from '../providers/AIProvider';
+import { AIProviderError, type AIProvider } from '../providers/AIProvider';
 import {
   DEFAULT_GEMINI_MODEL,
   GeminiProvider,
   type HttpFetch,
 } from '../providers/GeminiProvider';
 import { MOCK_AI_MODEL_ID, MockAIProvider } from '../providers/MockAIProvider';
+import {
+  defaultAIUsageTracker,
+  TrackedAIProvider,
+  type AIUsageTracker,
+} from '../providers/TrackedAIProvider';
 
 export interface AIProviderConfiguration {
   providerId: AIProviderId;
@@ -14,16 +24,27 @@ export interface AIProviderConfiguration {
   isMock: boolean;
 }
 
+export interface AIProviderRequestOptions {
+  model?: string;
+  feature?: AiFeatureId | string;
+  accountId?: string;
+  jobRunId?: string;
+}
+
 export interface AIProviderFactoryOptions {
   env?: Record<string, string | undefined>;
   httpFetch?: HttpFetch;
   timeoutMs?: number;
   maxRetries?: number;
+  retryDelayMs?: number;
+  usageTracker?: AIUsageTracker | null;
 }
 
 export interface AIProviderFactory {
-  getConfiguration(): AIProviderConfiguration;
-  createProvider(): AIProvider;
+  getConfiguration(
+    requestOptions?: AIProviderRequestOptions,
+  ): AIProviderConfiguration;
+  createProvider(requestOptions?: AIProviderRequestOptions): AIProvider;
 }
 
 function parseProviderId(rawValue: string | undefined): AIProviderId {
@@ -36,12 +57,38 @@ function parseProviderId(rawValue: string | undefined): AIProviderId {
   );
 }
 
+function resolveGeminiModel(
+  env: Record<string, string | undefined>,
+  requestedModel?: string,
+): string {
+  if (requestedModel !== undefined) {
+    const validated = normalizeSupportedGeminiModel(requestedModel);
+    if (!validated) {
+      throw new AIProviderError({
+        code: 'INVALID_MODEL',
+        provider: 'gemini',
+        retryable: false,
+        message: `Selected Gemini model "${requestedModel}" is not in the supported allowlist (${SUPPORTED_GEMINI_MODELS.join(', ')}).`,
+      });
+    }
+    return validated;
+  }
+
+  const envModel = (env.GEMINI_MODEL ?? '').trim();
+  if (envModel.length > 0) {
+    return envModel;
+  }
+  return DEFAULT_GEMINI_MODEL;
+}
+
 export function createAIProviderFactory(
   options: AIProviderFactoryOptions = {},
 ): AIProviderFactory {
   const getEnv = () => options.env ?? process.env;
 
-  function getConfiguration(): AIProviderConfiguration {
+  function getConfiguration(
+    requestOptions?: AIProviderRequestOptions,
+  ): AIProviderConfiguration {
     const env = getEnv();
     const providerId = parseProviderId(env.AI_PROVIDER);
 
@@ -54,7 +101,7 @@ export function createAIProviderFactory(
       };
     }
 
-    const model = (env.GEMINI_MODEL ?? DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL;
+    const model = resolveGeminiModel(env, requestOptions?.model);
     const apiKey = (env.GEMINI_API_KEY ?? '').trim();
 
     return {
@@ -65,24 +112,37 @@ export function createAIProviderFactory(
     };
   }
 
-  function createProvider(): AIProvider {
+  function createProvider(
+    requestOptions?: AIProviderRequestOptions,
+  ): AIProvider {
     const env = getEnv();
     const providerId = parseProviderId(env.AI_PROVIDER);
 
+    let provider: AIProvider;
     if (providerId === 'mock') {
-      return new MockAIProvider();
+      provider = new MockAIProvider();
+    } else {
+      const model = resolveGeminiModel(env, requestOptions?.model);
+      const apiKey = (env.GEMINI_API_KEY ?? '').trim();
+
+      provider = new GeminiProvider({
+        apiKey,
+        model,
+        httpFetch: options.httpFetch,
+        timeoutMs: options.timeoutMs,
+        maxRetries: options.maxRetries,
+        retryDelayMs: options.retryDelayMs,
+      });
     }
 
-    const model = (env.GEMINI_MODEL ?? DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL;
-    const apiKey = (env.GEMINI_API_KEY ?? '').trim();
+    if (options.usageTracker && !provider.isMock) {
+      return new TrackedAIProvider(provider, options.usageTracker, {
+        feature: requestOptions?.feature,
+        jobRunId: requestOptions?.jobRunId,
+      });
+    }
 
-    return new GeminiProvider({
-      apiKey,
-      model,
-      httpFetch: options.httpFetch,
-      timeoutMs: options.timeoutMs,
-      maxRetries: options.maxRetries,
-    });
+    return provider;
   }
 
   return {
@@ -91,4 +151,6 @@ export function createAIProviderFactory(
   };
 }
 
-export const defaultAIProviderFactory = createAIProviderFactory();
+export const defaultAIProviderFactory = createAIProviderFactory({
+  usageTracker: defaultAIUsageTracker,
+});

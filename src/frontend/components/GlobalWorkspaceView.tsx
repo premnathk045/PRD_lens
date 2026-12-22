@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useAppSettings } from '../hooks/useAppSettings';
 import { useAppStatus } from '../hooks/useAppStatus';
 import { useCurrentPage } from '../hooks/useCurrentPage';
 import { useDesignSpecification } from '../hooks/useDesignSpecification';
@@ -13,6 +14,7 @@ import { useSelectablePrds } from '../hooks/useSelectablePrds';
 import { useToast } from '../hooks/useToast';
 import { useWorkspaceRoute } from '../hooks/useWorkspaceRoute';
 import { HelpCentrePage } from '../pages/HelpCentrePage';
+import { SettingsPage } from '../pages/SettingsPage';
 import { WelcomePage } from '../pages/WelcomePage';
 import {
   fetchWorkspaceBundle,
@@ -176,6 +178,10 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     analysis,
     isLoadingSaved,
     isAnalysing,
+    isRetrying: isRetryingExtraction,
+    isPollDegraded: isExtractionPollDegraded,
+    jobStatus: extractionJobStatus,
+    jobStartedAt: extractionJobStartedAt,
     error: extractionError,
     reusedCached,
     analyse,
@@ -196,6 +202,10 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     currentExtractionId,
     isLoadingSaved: isLoadingIntelligence,
     isAnalysing: isAnalysingIntelligence,
+    isRetrying: isRetryingIntelligence,
+    isPollDegraded: isIntelligencePollDegraded,
+    jobStatus: intelligenceJobStatus,
+    jobStartedAt: intelligenceJobStartedAt,
     updatingFindingId,
     viewingHistoricalVersion,
     error: intelligenceError,
@@ -222,6 +232,10 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     unresolvedHighSeverityCount,
     isLoadingSaved: isLoadingEngSpec,
     isGenerating: isGeneratingEngSpec,
+    isRetrying: isRetryingEngSpec,
+    isPollDegraded: isEngSpecPollDegraded,
+    jobStatus: engSpecJobStatus,
+    jobStartedAt: engSpecJobStartedAt,
     isSavingMutation: isSavingEngSpecMutation,
     viewingHistoricalVersion: viewingHistoricalEngSpec,
     error: engSpecError,
@@ -274,6 +288,10 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     currentIntelligenceAnalysisId: designSpecCurrentIntelligenceId,
     isLoadingSaved: isLoadingDesignSpec,
     isGenerating: isGeneratingDesignSpec,
+    isRetrying: isRetryingDesignSpec,
+    isPollDegraded: isDesignPollDegraded,
+    jobStatus: designJobStatus,
+    jobStartedAt: designJobStartedAt,
     isSavingMutation: isSavingDesignMutation,
     viewingHistoricalVersion: viewingHistoricalDesignSpec,
     error: designSpecError,
@@ -328,6 +346,10 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     currentIntelligenceAnalysisId: qaSpecCurrentIntelligenceId,
     isLoadingSaved: isLoadingQaSpec,
     isGenerating: isGeneratingQaSpec,
+    isRetrying: isRetryingQaSpec,
+    isPollDegraded: isQaPollDegraded,
+    jobStatus: qaJobStatus,
+    jobStartedAt: qaJobStartedAt,
     isSavingMutation: isSavingQaMutation,
     viewingHistoricalVersion: viewingHistoricalQaSpec,
     error: qaSpecError,
@@ -789,8 +811,18 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
             isLoadingEngSpec={isLoadingEngSpec}
             isLoadingPublication={isLoadingEngPublication}
             isAnalysingExtraction={isAnalysing}
+            extractionJobStatus={extractionJobStatus}
+            extractionJobStartedAt={extractionJobStartedAt}
+            onStartExtraction={(options) => void analyse(options)}
             isAnalysingIntelligence={isAnalysingIntelligence}
+            intelligenceJobStatus={intelligenceJobStatus}
+            intelligenceJobStartedAt={intelligenceJobStartedAt}
+            onStartIntelligence={(options) => void analyseIntelligence(options)}
             isGeneratingEngSpec={isGeneratingEngSpec}
+            engSpecJobStatus={engSpecJobStatus}
+            engSpecJobStartedAt={engSpecJobStartedAt}
+            unresolvedHighSeverityCount={unresolvedHighSeverityCount}
+            onStartEngSpec={(options) => void generateEngineeringSpec(options)}
             isPublishing={isPublishingEngSpec}
             designSpec={designSpec}
             qaSpec={qaSpec}
@@ -833,6 +865,10 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
             analysis={analysis}
             isLoadingSaved={isLoadingSaved}
             isAnalysing={isAnalysing}
+            isRetrying={isRetryingExtraction}
+            isPollDegraded={isExtractionPollDegraded}
+            jobStatus={extractionJobStatus}
+            jobStartedAt={extractionJobStartedAt}
             isRefreshingPage={isRefreshingPage}
             reusedCached={reusedCached}
             error={extractionError}
@@ -858,6 +894,10 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
             currentExtractionId={currentExtractionId}
             isLoadingSaved={isLoadingIntelligence}
             isAnalysing={isAnalysingIntelligence}
+            isRetrying={isRetryingIntelligence}
+            isPollDegraded={isIntelligencePollDegraded}
+            jobStatus={intelligenceJobStatus}
+            jobStartedAt={intelligenceJobStartedAt}
             isRefreshingPage={isRefreshingPage}
             updatingFindingId={updatingFindingId}
             viewingHistoricalVersion={viewingHistoricalVersion}
@@ -917,6 +957,10 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
             unresolvedHighSeverityCount={unresolvedHighSeverityCount}
             isLoadingSaved={isLoadingEngSpec}
             isGenerating={isGeneratingEngSpec}
+            isRetrying={isRetryingEngSpec}
+            isPollDegraded={isEngSpecPollDegraded}
+            jobStatus={engSpecJobStatus}
+            jobStartedAt={engSpecJobStartedAt}
             isSavingMutation={isSavingEngSpecMutation}
             isRefreshingPage={isRefreshingPage}
             viewingHistoricalVersion={viewingHistoricalEngSpec}
@@ -956,6 +1000,10 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
             }
             isLoadingDesignSpec={isLoadingDesignSpec}
             isGeneratingDesignSpec={isGeneratingDesignSpec}
+            isRetryingDesignSpec={isRetryingDesignSpec}
+            isDesignPollDegraded={isDesignPollDegraded}
+            designJobStatus={designJobStatus}
+            designJobStartedAt={designJobStartedAt}
             isSavingDesignMutation={isSavingDesignMutation}
             viewingHistoricalDesignSpec={viewingHistoricalDesignSpec}
             reusedCachedDesignSpec={reusedCachedDesignSpec}
@@ -993,6 +1041,10 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
             }
             isLoadingQaSpec={isLoadingQaSpec}
             isGeneratingQaSpec={isGeneratingQaSpec}
+            isRetryingQaSpec={isRetryingQaSpec}
+            isQaPollDegraded={isQaPollDegraded}
+            qaJobStatus={qaJobStatus}
+            qaJobStartedAt={qaJobStartedAt}
             isSavingQaMutation={isSavingQaMutation}
             viewingHistoricalQaSpec={viewingHistoricalQaSpec}
             reusedCachedQaSpec={reusedCachedQaSpec}
@@ -1230,6 +1282,10 @@ export const GlobalWorkspaceView: React.FC = () => {
     refreshHealthCheck,
   } = useAppStatus();
   const { toasts, showToast, dismissToast } = useToast();
+  const appSettings = useAppSettings({
+    enabled: isReady && view === 'settings',
+    onNotify: showToast,
+  });
 
   const [hasUnsavedDrafts, setHasUnsavedDrafts] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -1454,6 +1510,25 @@ export const GlobalWorkspaceView: React.FC = () => {
             }}
             onOpenRovoCoordinator={() => void handleOpenRovoCoordinator()}
             onOpenAiAgent={() => void handleOpenAiAgent()}
+          />
+        )}
+
+        {isReady && view === 'settings' && (
+          <SettingsPage
+            hasActivePrd={Boolean(pageId)}
+            settings={appSettings.settings}
+            usage={appSettings.usage}
+            isLoadingSettings={appSettings.isLoadingSettings}
+            isLoadingUsage={appSettings.isLoadingUsage}
+            isSaving={appSettings.isSaving}
+            settingsError={appSettings.settingsError}
+            usageError={appSettings.usageError}
+            saveError={appSettings.saveError}
+            onRefreshSettings={() => void appSettings.loadSettings()}
+            onRefreshUsage={() => void appSettings.loadUsage()}
+            onSaveModel={appSettings.updateModel}
+            onDismissSaveError={appSettings.clearSaveError}
+            onBackToWorkspace={openWorkspace}
           />
         )}
 

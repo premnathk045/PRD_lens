@@ -30,6 +30,7 @@ export type AdsIconName =
   | 'publish'
   | 'refresh'
   | 'search'
+  | 'settings'
   | 'shield'
   | 'sparkle'
   | 'warning';
@@ -523,6 +524,24 @@ export const AdsIcon: React.FC<AdsIconProps> = ({
             strokeLinecap="round"
             strokeLinejoin="round"
           />
+        );
+      case 'settings':
+        return (
+          <>
+            <circle
+              cx="8"
+              cy="8"
+              r="2.2"
+              stroke="currentColor"
+              strokeWidth="1.4"
+            />
+            <path
+              d="M8 1.9V3.1M8 12.9V14.1M1.9 8H3.1M12.9 8H14.1M3.68 3.68L4.53 4.53M11.47 11.47L12.32 12.32M12.32 3.68L11.47 4.53M4.53 11.47L3.68 12.32"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+            />
+          </>
         );
     }
   };

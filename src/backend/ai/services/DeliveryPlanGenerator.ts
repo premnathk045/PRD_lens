@@ -38,8 +38,9 @@ import {
   type RawDeliveryWorkItem,
 } from '../schemas/deliveryPlanSchema';
 import {
-  createAIProviderFactory,
+  defaultAIProviderFactory,
   type AIProviderFactory,
+  type AIProviderRequestOptions,
 } from './AIProviderFactory';
 import { cleanStringArray, normalizeForMatch } from './lensGroundingUtils';
 import { deriveExtractionId } from './RequirementsIntelligenceService';
@@ -187,6 +188,7 @@ export interface GenerateDeliveryPlanInput {
   selectedLenses?: TeamLensId[];
   allowPartialSpecs?: boolean;
   previousPlan?: DeliveryPlanDocument | null;
+  aiOptions?: AIProviderRequestOptions;
 }
 
 export interface DeliveryPlanGenerator {
@@ -332,7 +334,7 @@ function deduplicateRawWorkItems(
 export function createDeliveryPlanGenerator(
   options: DeliveryPlanGeneratorOptions = {},
 ): DeliveryPlanGenerator {
-  const factory = options.aiProviderFactory ?? createAIProviderFactory();
+  const factory = options.aiProviderFactory ?? defaultAIProviderFactory;
 
   return {
     async generateDeliveryPlan(
@@ -455,7 +457,32 @@ export function createDeliveryPlanGenerator(
         includedLenses,
       });
 
-      const provider = options.aiProvider ?? factory.createProvider();
+      let provider: AIProvider;
+      try {
+        provider =
+          options.aiProvider ??
+          factory.createProvider({
+            ...input.aiOptions,
+            feature: 'delivery_plan',
+          });
+      } catch (error) {
+        if (error instanceof AIProviderError) {
+          throw new DeliveryPlanGeneratorError({
+            code: error.code,
+            message: error.message,
+            retryable: error.retryable,
+            httpStatus: error.httpStatus,
+          });
+        }
+        throw new DeliveryPlanGeneratorError({
+          code: 'UNKNOWN_ERROR',
+          retryable: false,
+          message:
+            error instanceof Error
+              ? error.message
+              : 'Invalid AI provider configuration.',
+        });
+      }
       let aiResponse;
       try {
         aiResponse = await provider.generateStructuredOutput({

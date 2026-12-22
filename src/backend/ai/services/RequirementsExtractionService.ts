@@ -28,6 +28,7 @@ import type {
 import {
   defaultAIProviderFactory,
   type AIProviderFactory,
+  type AIProviderRequestOptions,
 } from './AIProviderFactory';
 
 export const DEFAULT_MAX_SINGLE_PASS_CHARS = 40_000;
@@ -523,7 +524,10 @@ function combinePayloads(payloads: RawExtractionPayload[]): RawExtractionPayload
 }
 
 export interface RequirementsExtractionService {
-  extractFromPage(page: ConfluencePageData): Promise<ExtractionServiceOutput>;
+  extractFromPage(
+    page: ConfluencePageData,
+    aiOptions?: AIProviderRequestOptions,
+  ): Promise<ExtractionServiceOutput>;
 }
 
 export function createRequirementsExtractionService(
@@ -536,13 +540,24 @@ export function createRequirementsExtractionService(
   const maxTotalChars = options.maxTotalChars ?? DEFAULT_MAX_TOTAL_CHARS;
   const maxChunks = options.maxChunks ?? DEFAULT_MAX_CHUNKS;
 
-  function resolveProvider(): AIProvider {
+  function resolveProvider(aiOptions?: AIProviderRequestOptions): AIProvider {
     if (options.provider) {
       return options.provider;
     }
     try {
-      return providerFactory.createProvider();
+      return providerFactory.createProvider({
+        ...aiOptions,
+        feature: 'requirements_extraction',
+      });
     } catch (error) {
+      if (error instanceof AIProviderError) {
+        throw new ExtractionServiceError({
+          code: error.code,
+          retryable: error.retryable,
+          message: error.message,
+          httpStatus: error.httpStatus,
+        });
+      }
       throw new ExtractionServiceError({
         code: 'UNKNOWN_ERROR',
         retryable: false,
@@ -620,6 +635,7 @@ export function createRequirementsExtractionService(
   return {
     async extractFromPage(
       page: ConfluencePageData,
+      aiOptions?: AIProviderRequestOptions,
     ): Promise<ExtractionServiceOutput> {
       const formattedText = formatPageForExtraction(page);
 
@@ -640,7 +656,7 @@ export function createRequirementsExtractionService(
         });
       }
 
-      const provider = resolveProvider();
+      const provider = resolveProvider(aiOptions);
 
       let chunks: PrdSectionChunk[];
       if (formattedText.length <= maxSinglePassChars) {

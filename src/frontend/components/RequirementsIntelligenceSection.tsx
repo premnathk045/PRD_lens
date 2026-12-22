@@ -1,6 +1,10 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import type { CurrentPageStatus } from '../hooks/useCurrentPage';
 import type {
+  AnalyseTriggerOptions,
+  ExtractionUiJobStatus,
+} from '../hooks/useRequirementsExtraction';
+import type {
   ConfluencePageData,
   FindingCategory,
   FindingConfidence,
@@ -21,6 +25,7 @@ import {
   getSeverityPresentation,
 } from '../utils/statusPresentation';
 import {
+  AdsAiProcessingPanel,
   AdsButton,
   AdsDisclosure,
   AdsEmptyState,
@@ -31,8 +36,49 @@ import {
   AdsPageHeader,
   AdsSectionMessage,
   AdsSectionSkeleton,
+  type AdsAiProcessingStage,
   type AdsLozengeAppearance,
 } from './ads';
+
+export const INTELLIGENCE_PROCESSING_STAGES: ReadonlyArray<AdsAiProcessingStage> =
+  [
+    {
+      id: 'review-context',
+      label: 'Reviewing extracted requirements and PRD context...',
+    },
+    {
+      id: 'missing-reqs',
+      label: 'Detecting missing requirements and critical omissions...',
+    },
+    {
+      id: 'ambiguities',
+      label: 'Identifying ambiguous terms and unclear behaviours...',
+    },
+    {
+      id: 'conflicts',
+      label: 'Checking for conflicting requirements or constraints...',
+    },
+    {
+      id: 'incomplete-ac',
+      label: 'Evaluating acceptance criteria completeness...',
+    },
+    {
+      id: 'risks',
+      label: 'Assessing product, operational, and dependency risks...',
+    },
+    {
+      id: 'questions',
+      label: 'Formulating actionable questions for the product owner...',
+    },
+    {
+      id: 'verify-quotes',
+      label: 'Verifying supporting Confluence source quotes...',
+    },
+    {
+      id: 'prepare-findings',
+      label: 'Preparing your intelligence findings overview...',
+    },
+  ];
 
 interface RequirementsIntelligenceSectionProps {
   pageStatus: CurrentPageStatus;
@@ -43,6 +89,10 @@ interface RequirementsIntelligenceSectionProps {
   currentExtractionId: string | null;
   isLoadingSaved: boolean;
   isAnalysing: boolean;
+  isRetrying?: boolean;
+  isPollDegraded?: boolean;
+  jobStatus?: ExtractionUiJobStatus;
+  jobStartedAt?: string | null;
   isRefreshingPage: boolean;
   updatingFindingId: string | null;
   viewingHistoricalVersion: boolean;
@@ -50,7 +100,7 @@ interface RequirementsIntelligenceSectionProps {
   error: IntelligenceError | null;
   focusedFindingId?: string | null;
   onClearFocusedFinding?: () => void;
-  onAnalyse: (options?: { forceReanalyse?: boolean }) => void;
+  onAnalyse: (options?: AnalyseTriggerOptions) => void;
   onRefreshSource: () => void;
   onUpdateFindingStatus: (params: {
     analysisId: string;
@@ -93,6 +143,50 @@ const ERROR_TITLES: Record<IntelligenceErrorCode, string> = {
   INVALID_INPUT: 'Invalid Finding Update',
   UNKNOWN_ERROR: 'Intelligence Analysis Failed',
 };
+
+const ERROR_GUIDANCE: Partial<Record<IntelligenceErrorCode, string>> = {
+  MISSING_API_KEY:
+    'Ask an app administrator to configure GEMINI_API_KEY in Forge encrypted environment variables.',
+  INVALID_API_KEY:
+    'Verify GEMINI_API_KEY in Forge encrypted environment variables before re-running Requirements Intelligence.',
+  INVALID_MODEL:
+    'Verify GEMINI_MODEL in Forge backend configuration before re-running Requirements Intelligence.',
+  RATE_LIMIT_EXCEEDED:
+    'The Gemini API rate limit was reached temporarily. Wait a few seconds and retry the analysis.',
+  AI_TIMEOUT:
+    'Requirements Intelligence took longer than expected. Retry the run — very large PRDs may need to be split into smaller pages.',
+  AI_UNAVAILABLE:
+    'The AI service or Forge background queue was temporarily unavailable. Wait a moment and retry.',
+  MALFORMED_AI_RESPONSE:
+    'The AI output could not be parsed cleanly as structured JSON. Retrying usually resolves this.',
+  SCHEMA_VALIDATION_FAILED:
+    'The AI output did not match the expected findings schema. Retry analysis to generate a fresh validated response.',
+  EMPTY_AI_RESPONSE:
+    'The AI service returned an empty intelligence response. Retry analysis to run a fresh pass.',
+  EMPTY_PRD:
+    'Add requirements content to the Confluence page, refresh the source PRD, and re-extract requirements first.',
+  OVERSIZED_PRD:
+    'The combined PRD and extracted requirements exceed the processing limit. Split the PRD into smaller pages.',
+};
+
+function canRetryIntelligenceError(error: IntelligenceError): boolean {
+  if (!error.retryable) {
+    return false;
+  }
+  return (
+    error.code !== 'EMPTY_PRD' &&
+    error.code !== 'OVERSIZED_PRD' &&
+    error.code !== 'MISSING_API_KEY' &&
+    error.code !== 'INVALID_API_KEY' &&
+    error.code !== 'INVALID_MODEL' &&
+    error.code !== 'MISSING_PAGE_CONTEXT' &&
+    error.code !== 'UNSUPPORTED_CONTENT_TYPE' &&
+    error.code !== 'EXTRACTION_REQUIRED' &&
+    error.code !== 'INVALID_INPUT' &&
+    error.code !== 'ANALYSIS_NOT_FOUND' &&
+    error.code !== 'FINDING_NOT_FOUND'
+  );
+}
 
 const CATEGORY_LABELS: Record<FindingCategory, string> = {
   missing_requirement: 'Missing Requirement',
@@ -557,6 +651,10 @@ export const RequirementsIntelligenceSection: React.FC<
   currentExtractionId,
   isLoadingSaved,
   isAnalysing,
+  isRetrying = false,
+  isPollDegraded = false,
+  jobStatus = 'idle',
+  jobStartedAt = null,
   isRefreshingPage,
   updatingFindingId,
   viewingHistoricalVersion,
@@ -875,17 +973,48 @@ export const RequirementsIntelligenceSection: React.FC<
       />
 
       {isAnalysing && (
-        <>
-          <AdsSectionMessage
-            appearance="information"
-            title="Analysing extracted requirements and source PRD context..."
-          >
-            Evaluating missing requirements, ambiguities, conflicts, incomplete
-            acceptance criteria, unanswered product questions, and risks with
-            evidence validation.
-          </AdsSectionMessage>
-          <AdsSectionSkeleton label="Running intelligence analysis" rows={3} />
-        </>
+        <AdsAiProcessingPanel
+          title={
+            isRetrying
+              ? 'Retrying requirements intelligence'
+              : intelligence
+                ? 'Refreshing requirements intelligence'
+                : 'Analysing requirements intelligence'
+          }
+          subtitle="Cross-checking extracted requirements against the PRD in Forge background processing with source evidence verification."
+          backendStatus={jobStatus === 'idle' ? 'running' : jobStatus}
+          stages={INTELLIGENCE_PROCESSING_STAGES}
+          startedAt={jobStartedAt}
+          isRetrying={isRetrying}
+          isPollDegraded={isPollDegraded}
+          preservedNote={
+            intelligence
+              ? `Your previously saved findings (v${intelligence.source.pageVersion}) and triage decisions remain preserved below until this run completes.`
+              : undefined
+          }
+          contextMeta={
+            (page || extractionAnalysis) && (
+              <>
+                <span>
+                  <strong>Target PRD:</strong>{' '}
+                  {page?.title ?? extractionAnalysis?.pageTitle}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <strong>Requirements:</strong>{' '}
+                  {extractionAnalysis?.extraction.requirements.length ?? 0}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <strong>Version:</strong>{' '}
+                  <code>
+                    v{page?.version.number ?? extractionAnalysis?.pageVersion}
+                  </code>
+                </span>
+              </>
+            )
+          }
+        />
       )}
 
       {error && (
@@ -893,8 +1022,53 @@ export const RequirementsIntelligenceSection: React.FC<
           appearance="error"
           title={ERROR_TITLES[error.code]}
           onDismiss={onDismissError}
+          actions={
+            <>
+              {canRetryIntelligenceError(error) && (
+                <AdsButton
+                  appearance="primary"
+                  spacing="compact"
+                  iconBefore="refresh"
+                  isLoading={isAnalysing}
+                  disabled={!canAnalyse}
+                  onClick={() =>
+                    onAnalyse({
+                      forceReanalyse: Boolean(intelligence),
+                      isRetry: true,
+                    })
+                  }
+                >
+                  {isAnalysing ? 'Retrying...' : 'Retry Analysis'}
+                </AdsButton>
+              )}
+              {(error.code === 'CONFLUENCE_FETCH_FAILED' ||
+                error.code === 'VERSION_CONFLICT' ||
+                error.code === 'STALE_EXTRACTION' ||
+                error.code === 'EMPTY_PRD') && (
+                <AdsButton
+                  appearance="default"
+                  spacing="compact"
+                  iconBefore="refresh"
+                  isLoading={isRefreshingPage}
+                  disabled={isAnalysing || isRefreshingPage}
+                  onClick={onRefreshSource}
+                >
+                  Refresh Source PRD
+                </AdsButton>
+              )}
+            </>
+          }
         >
           <p>{error.message}</p>
+          {ERROR_GUIDANCE[error.code] && (
+            <p className="ads-text-subtle">{ERROR_GUIDANCE[error.code]}</p>
+          )}
+          {intelligence && (
+            <p className="ads-text-subtle">
+              Your previously saved intelligence findings (v
+              {intelligence.source.pageVersion}) remain preserved.
+            </p>
+          )}
           {typeof error.httpStatus === 'number' && (
             <p>
               <AdsLozenge appearance="removed">HTTP {error.httpStatus}</AdsLozenge>
@@ -981,7 +1155,27 @@ export const RequirementsIntelligenceSection: React.FC<
         )}
 
       {intelligence && (
-        <div className="ads-intel-body">
+        <div
+          className={`ads-intel-body ${isAnalysing ? 'ads-req-preserved-wrap' : ''}`.trim()}
+        >
+          {isAnalysing && (
+            <div className="ads-req-preserved-header">
+              <span>
+                <strong>Previous intelligence preserved</strong> · Showing saved
+                findings from Confluence{' '}
+                <code>v{intelligence.source.pageVersion}</code> while the new
+                run completes.
+              </span>
+              <AdsLozenge appearance="default">Saved snapshot</AdsLozenge>
+            </div>
+          )}
+          <div
+            className={
+              isAnalysing
+                ? 'ads-intel-body ads-req-preserved-body'
+                : 'ads-intel-body'
+            }
+          >
           {viewingHistoricalVersion && (
             <AdsSectionMessage
               appearance="information"
@@ -1413,6 +1607,7 @@ export const RequirementsIntelligenceSection: React.FC<
                 </div>
               </AdsDisclosure>
             )}
+          </div>
           </div>
         </div>
       )}

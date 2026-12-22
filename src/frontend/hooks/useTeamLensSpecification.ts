@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
+  AnalysisJobStatus,
   ConfluencePageData,
   EngineeringSpecError,
   EngineeringSpecJobRecord,
@@ -9,8 +10,24 @@ import type {
   UpdateEngineeringSpecReviewRequest,
   UpsertEngineeringClarificationRequest,
 } from '../types';
+import type { GenerateSpecTriggerOptions } from './useEngineeringSpecification';
+import type { ExtractionUiJobStatus } from './useRequirementsExtraction';
 
 const POLL_INTERVAL_MS = 2_000;
+const MAX_TRANSIENT_POLL_ERRORS = 4;
+const MAX_POLL_BACKOFF_MS = 8_000;
+
+function mapActiveJobStatus(
+  status: AnalysisJobStatus | undefined,
+): ExtractionUiJobStatus {
+  if (status === 'pending') {
+    return 'pending';
+  }
+  if (status === 'running') {
+    return 'running';
+  }
+  return 'idle';
+}
 
 export interface LensHookTransport<
   TStored extends {
@@ -193,12 +210,17 @@ export function useTeamLensSpecification<
     !isGlobalMode || Boolean(targetPageId),
   );
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isRetrying, setIsRetrying] = useState(false);
+  const [isPollDegraded, setIsPollDegraded] = useState(false);
+  const [jobStatus, setJobStatus] = useState<ExtractionUiJobStatus>('idle');
+  const [jobStartedAt, setJobStartedAt] = useState<string | null>(null);
   const [activeJobRunId, setActiveJobRunId] = useState<string | null>(null);
   const [isSavingMutation, setIsSavingMutation] = useState(false);
   const [error, setError] = useState<EngineeringSpecError | null>(null);
   const [reusedCached, setReusedCached] = useState(false);
 
   const inFlightRef = useRef(false);
+  const consecutivePollErrorsRef = useRef(0);
   const activeTargetRef = useRef<string | null>(
     isGlobalMode ? targetPageId : page?.id ?? null,
   );
@@ -207,6 +229,7 @@ export function useTeamLensSpecification<
   useEffect(() => {
     if (!isGlobalMode) return;
     inFlightRef.current = false;
+    consecutivePollErrorsRef.current = 0;
     setLatestSpecification(null);
     setInspectedSpecification(null);
     setHistory([]);
@@ -219,6 +242,10 @@ export function useTeamLensSpecification<
     setError(null);
     setActiveJobRunId(null);
     setIsGenerating(false);
+    setIsRetrying(false);
+    setIsPollDegraded(false);
+    setJobStatus('idle');
+    setJobStartedAt(null);
     setReusedCached(false);
   }, [isGlobalMode, targetPageId]);
 
@@ -259,7 +286,10 @@ export function useTeamLensSpecification<
       setReusedCached(Boolean(result.specification));
       if (result.activeJob) {
         setActiveJobRunId(result.activeJob.jobRunId);
+        setJobStatus(mapActiveJobStatus(result.activeJob.status));
+        setJobStartedAt(result.activeJob.startedAt);
         setIsGenerating(true);
+        setIsPollDegraded(false);
       }
     } else if (result.error.code !== 'MISSING_PAGE_CONTEXT') {
       setError(result.error);
@@ -285,7 +315,17 @@ export function useTeamLensSpecification<
       setReusedCached(Boolean(result.specification));
       if (result.activeJob) {
         setActiveJobRunId(result.activeJob.jobRunId);
+        setJobStatus(mapActiveJobStatus(result.activeJob.status));
+        setJobStartedAt(result.activeJob.startedAt);
         setIsGenerating(true);
+        setIsPollDegraded(false);
+      } else {
+        setActiveJobRunId(null);
+        setJobStatus('idle');
+        setJobStartedAt(null);
+        setIsGenerating(false);
+        setIsRetrying(false);
+        setIsPollDegraded(false);
       }
     } else if (result.error.code !== 'MISSING_PAGE_CONTEXT') {
       setError(result.error);
@@ -314,6 +354,23 @@ export function useTeamLensSpecification<
     let cancelled = false;
     let timerId: ReturnType<typeof setTimeout> | null = null;
     const requestedPageId = isGlobalMode ? targetPageId : null;
+    consecutivePollErrorsRef.current = 0;
+
+    function finishPolling() {
+      setIsGenerating(false);
+      setIsRetrying(false);
+      setIsPollDegraded(false);
+      setJobStatus('idle');
+      setJobStartedAt(null);
+      setActiveJobRunId(null);
+      consecutivePollErrorsRef.current = 0;
+    }
+
+    function scheduleNext(delayMs: number) {
+      timerId = setTimeout(() => {
+        void pollStatus();
+      }, delayMs);
+    }
 
     async function pollStatus() {
       const statusResult = await transport.fetchStatus(
@@ -330,10 +387,30 @@ export function useTeamLensSpecification<
         if (statusResult.history.length > 0) {
           setHistory(statusResult.history);
         }
+
+        consecutivePollErrorsRef.current += 1;
+        const canRetryPoll =
+          statusResult.error.retryable &&
+          consecutivePollErrorsRef.current <= MAX_TRANSIENT_POLL_ERRORS;
+
+        if (canRetryPoll) {
+          setIsPollDegraded(true);
+          const backoffMs = Math.min(
+            MAX_POLL_BACKOFF_MS,
+            POLL_INTERVAL_MS * consecutivePollErrorsRef.current,
+          );
+          scheduleNext(backoffMs);
+          return;
+        }
+
         setError(statusResult.error);
-        setIsGenerating(false);
-        setActiveJobRunId(null);
+        finishPolling();
         return;
+      }
+
+      if (consecutivePollErrorsRef.current > 0) {
+        consecutivePollErrorsRef.current = 0;
+        setIsPollDegraded(false);
       }
 
       const job = statusResult.job;
@@ -344,8 +421,14 @@ export function useTeamLensSpecification<
         if (statusResult.history.length > 0) {
           setHistory(statusResult.history);
         }
-        setIsGenerating(false);
-        setActiveJobRunId(null);
+        finishPolling();
+        return;
+      }
+
+      if (job.status === 'pending' || job.status === 'running') {
+        setJobStatus(job.status);
+        setJobStartedAt(job.startedAt);
+        scheduleNext(POLL_INTERVAL_MS);
         return;
       }
 
@@ -357,8 +440,7 @@ export function useTeamLensSpecification<
         setHistory(statusResult.history);
         setReusedCached(false);
         setError(null);
-        setIsGenerating(false);
-        setActiveJobRunId(null);
+        finishPolling();
         return;
       }
 
@@ -376,19 +458,14 @@ export function useTeamLensSpecification<
             retryable: true,
           },
         );
-        setIsGenerating(false);
-        setActiveJobRunId(null);
+        finishPolling();
         return;
       }
 
-      timerId = setTimeout(() => {
-        void pollStatus();
-      }, POLL_INTERVAL_MS);
+      scheduleNext(POLL_INTERVAL_MS);
     }
 
-    timerId = setTimeout(() => {
-      void pollStatus();
-    }, POLL_INTERVAL_MS);
+    scheduleNext(POLL_INTERVAL_MS);
 
     return () => {
       cancelled = true;
@@ -397,12 +474,19 @@ export function useTeamLensSpecification<
   }, [activeJobRunId, isGlobalMode, targetPageId, transport]);
 
   const generate = useCallback(
-    async (options?: { forceRegenerate?: boolean }) => {
+    async (options?: GenerateSpecTriggerOptions) => {
       if (inFlightRef.current || isGenerating) return;
 
       const requestedPageId = isGlobalMode ? targetPageId : page?.id ?? null;
+      const isRetryRun = Boolean(options?.isRetry || error);
+
       inFlightRef.current = true;
+      consecutivePollErrorsRef.current = 0;
       setIsGenerating(true);
+      setIsRetrying(isRetryRun);
+      setIsPollDegraded(false);
+      setJobStatus('submitting');
+      setJobStartedAt(new Date().toISOString());
       setError(null);
 
       try {
@@ -434,13 +518,18 @@ export function useTeamLensSpecification<
             setReusedCached(result.reusedCached);
             setError(null);
             setActiveJobRunId(null);
+            setJobStatus('idle');
+            setJobStartedAt(null);
             setIsGenerating(false);
+            setIsRetrying(false);
             return;
           }
 
           if (result.savedSpecification) {
             setLatestSpecification(result.savedSpecification);
           }
+          setJobStatus(mapActiveJobStatus(result.job.status));
+          setJobStartedAt(result.job.startedAt);
           setActiveJobRunId(result.job.jobRunId);
           return;
         }
@@ -456,7 +545,10 @@ export function useTeamLensSpecification<
         }
         setError(result.error);
         setActiveJobRunId(null);
+        setJobStatus('idle');
+        setJobStartedAt(null);
         setIsGenerating(false);
+        setIsRetrying(false);
       } finally {
         inFlightRef.current = false;
       }
@@ -464,6 +556,7 @@ export function useTeamLensSpecification<
     [
       currentExtractionId,
       currentIntelligenceAnalysisId,
+      error,
       isGenerating,
       isGlobalMode,
       onPageSynced,
@@ -614,6 +707,10 @@ export function useTeamLensSpecification<
     currentEngineeringSpecId,
     isLoadingSaved,
     isGenerating,
+    isRetrying,
+    isPollDegraded,
+    jobStatus,
+    jobStartedAt,
     isSavingMutation,
     viewingHistoricalVersion,
     error,

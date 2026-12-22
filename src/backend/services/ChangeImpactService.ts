@@ -7,8 +7,9 @@ import {
   rawJiraChangeImpactPayloadSchema,
 } from '../ai/prompts/jiraChangeImpactPrompt';
 import {
-  createAIProviderFactory,
+  defaultAIProviderFactory,
   type AIProviderFactory,
+  type AIProviderRequestOptions,
 } from '../ai/services/AIProviderFactory';
 import type { AIProvider } from '../ai/providers/AIProvider';
 import { cleanStringArray } from '../ai/services/lensGroundingUtils';
@@ -257,7 +258,7 @@ export function createChangeImpactService(
   deps: ChangeImpactServiceDependencies = {},
 ) {
   const jira = deps.jira ?? jiraService;
-  const factory = deps.aiProviderFactory ?? createAIProviderFactory();
+  const factory = deps.aiProviderFactory ?? defaultAIProviderFactory;
   const extractionRepo = deps.extractionRepository ?? analysisRepository;
   const intelligenceRepo =
     deps.intelligenceRepository ?? requirementsIntelligenceRepository;
@@ -362,6 +363,7 @@ export function createChangeImpactService(
     async analyzeChangeImpact(
       page: ConfluencePageData,
       context: ConfluencePageContext | null,
+      aiOptions?: AIProviderRequestOptions,
     ): Promise<AnalyzeJiraChangeImpactResult> {
       const [
         association,
@@ -493,7 +495,28 @@ export function createChangeImpactService(
         await mappingRepo.upsertMany(page.id, updatedMappingBatch);
       }
 
-      const provider = deps.aiProvider ?? factory.createProvider();
+      let provider: AIProvider;
+      try {
+        provider =
+          deps.aiProvider ??
+          factory.createProvider({
+            ...aiOptions,
+            feature: 'jira_change_impact',
+          });
+      } catch (error) {
+        return {
+          ok: false,
+          context,
+          error: {
+            code: 'INVALID_RESPONSE',
+            retryable: false,
+            message:
+              error instanceof Error
+                ? error.message
+                : 'Invalid AI provider configuration.',
+          },
+        };
+      }
       const prompt = buildJiraChangeImpactUserPrompt({
         pageTitle: page.title,
         baselinePageVersion: plan.pageVersion,

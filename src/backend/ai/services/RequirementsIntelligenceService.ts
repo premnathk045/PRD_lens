@@ -41,6 +41,7 @@ import type {
 import {
   defaultAIProviderFactory,
   type AIProviderFactory,
+  type AIProviderRequestOptions,
 } from './AIProviderFactory';
 import { formatPageForExtraction } from './RequirementsExtractionService';
 
@@ -992,13 +993,24 @@ export function createRequirementsIntelligenceService(
     options.maxTotalChars ?? DEFAULT_INTELLIGENCE_MAX_TOTAL_CHARS;
   const maxBatches = options.maxBatches ?? DEFAULT_INTELLIGENCE_MAX_BATCHES;
 
-  function resolveProvider(): AIProvider {
+  function resolveProvider(aiOptions?: AIProviderRequestOptions): AIProvider {
     if (options.provider) {
       return options.provider;
     }
     try {
-      return providerFactory.createProvider();
+      return providerFactory.createProvider({
+        ...aiOptions,
+        feature: 'requirements_intelligence',
+      });
     } catch (error) {
+      if (error instanceof AIProviderError) {
+        throw new IntelligenceServiceError({
+          code: error.code,
+          retryable: error.retryable,
+          message: error.message,
+          httpStatus: error.httpStatus,
+        });
+      }
       throw new IntelligenceServiceError({
         code: 'UNKNOWN_ERROR',
         retryable: false,
@@ -1144,7 +1156,7 @@ export function createRequirementsIntelligenceService(
         });
       }
 
-      const provider = resolveProvider();
+      const provider = resolveProvider(input.aiOptions);
       const passResults: Array<{
         payload: RawIntelligencePayload;
         usage?: ExtractionUsageMetadata;

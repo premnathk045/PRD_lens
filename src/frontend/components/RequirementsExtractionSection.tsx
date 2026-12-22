@@ -1,6 +1,10 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import type { CurrentPageStatus } from '../hooks/useCurrentPage';
 import type {
+  AnalyseTriggerOptions,
+  ExtractionUiJobStatus,
+} from '../hooks/useRequirementsExtraction';
+import type {
   ConfluencePageData,
   EvidenceClassification,
   ExtractedRequirement,
@@ -16,6 +20,7 @@ import type {
 import { COVERAGE_BADGE } from './JiraTraceabilityPanel';
 import { formatTimestamp, formatTokenUsage } from '../utils/statusPresentation';
 import {
+  AdsAiProcessingPanel,
   AdsButton,
   AdsEmptyState,
   AdsHelpHint,
@@ -26,8 +31,42 @@ import {
   AdsSectionMessage,
   AdsSectionSkeleton,
   AdsTabs,
+  type AdsAiProcessingStage,
   type AdsLozengeAppearance,
 } from './ads';
+
+export const EXTRACTION_PROCESSING_STAGES: ReadonlyArray<AdsAiProcessingStage> = [
+  { id: 'scan-prd', label: 'Scanning the Confluence PRD...' },
+  { id: 'read-context', label: 'Reading product context and objectives...' },
+  {
+    id: 'identify-reqs',
+    label: 'Identifying functional and non-functional requirements...',
+  },
+  {
+    id: 'business-rules',
+    label: 'Capturing business rules and technical constraints...',
+  },
+  {
+    id: 'integrations-data',
+    label: 'Extracting integrations and data requirements...',
+  },
+  {
+    id: 'acceptance-metrics',
+    label: 'Checking acceptance criteria and success metrics...',
+  },
+  {
+    id: 'assumptions-scope',
+    label: 'Noting explicit assumptions and out-of-scope items...',
+  },
+  {
+    id: 'match-quotes',
+    label: 'Matching verbatim Confluence source quotes...',
+  },
+  {
+    id: 'prepare-overview',
+    label: 'Preparing your requirements overview...',
+  },
+];
 
 interface RequirementsExtractionSectionProps {
   pageStatus: CurrentPageStatus;
@@ -35,12 +74,16 @@ interface RequirementsExtractionSectionProps {
   analysis: StoredPrdAnalysis | null;
   isLoadingSaved: boolean;
   isAnalysing: boolean;
+  isRetrying?: boolean;
+  isPollDegraded?: boolean;
+  jobStatus?: ExtractionUiJobStatus;
+  jobStartedAt?: string | null;
   isRefreshingPage: boolean;
   reusedCached: boolean;
   error: ExtractionError | null;
   focusedRequirementId?: string | null;
   onClearFocusedRequirement?: () => void;
-  onAnalyse: (options?: { forceReanalyse?: boolean }) => void;
+  onAnalyse: (options?: AnalyseTriggerOptions) => void;
   onRefreshSource: () => void;
   onDismissError: () => void;
   onOpenHelpCentre?: () => void;
@@ -68,8 +111,48 @@ const ERROR_TITLES: Record<ExtractionErrorCode, string> = {
   OVERSIZED_PRD: 'PRD Exceeds Processing Limit',
   STORAGE_ERROR: 'Forge Storage Error',
   VERSION_CONFLICT: 'Source PRD Version Changed',
-  UNKNOWN_ERROR: 'Analysis Failed',
+  UNKNOWN_ERROR: 'Extraction Failed',
 };
+
+const ERROR_GUIDANCE: Partial<Record<ExtractionErrorCode, string>> = {
+  MISSING_API_KEY:
+    'Ask an app administrator to configure GEMINI_API_KEY in Forge encrypted environment variables.',
+  INVALID_API_KEY:
+    'Verify GEMINI_API_KEY in Forge encrypted environment variables and try again once updated.',
+  INVALID_MODEL:
+    'Verify GEMINI_MODEL in Forge backend configuration before re-running extraction.',
+  RATE_LIMIT_EXCEEDED:
+    'The Gemini API quota or rate limit was hit temporarily. Wait a few seconds and retry extraction.',
+  AI_TIMEOUT:
+    'The extraction run took longer than expected. You can retry now — very large PRDs may need to be split into smaller pages.',
+  AI_UNAVAILABLE:
+    'The AI service or Forge background queue was temporarily unavailable. Wait a moment and retry extraction.',
+  MALFORMED_AI_RESPONSE:
+    'The AI response could not be parsed cleanly as structured JSON. Retrying usually resolves this.',
+  SCHEMA_VALIDATION_FAILED:
+    'The AI output did not match the required structure. Retry extraction to generate a fresh validated response.',
+  EMPTY_AI_RESPONSE:
+    'The AI service returned an empty extraction response. Retry extraction to run a fresh pass.',
+  EMPTY_PRD:
+    'Add requirements content to the Confluence page, then click Refresh source PRD.',
+  OVERSIZED_PRD:
+    'Split this PRD into smaller linked Confluence pages before extracting requirements.',
+};
+
+function canRetryExtractionError(error: ExtractionError): boolean {
+  if (!error.retryable) {
+    return false;
+  }
+  return (
+    error.code !== 'EMPTY_PRD' &&
+    error.code !== 'OVERSIZED_PRD' &&
+    error.code !== 'MISSING_API_KEY' &&
+    error.code !== 'INVALID_API_KEY' &&
+    error.code !== 'INVALID_MODEL' &&
+    error.code !== 'MISSING_PAGE_CONTEXT' &&
+    error.code !== 'UNSUPPORTED_CONTENT_TYPE'
+  );
+}
 
 const CATEGORY_ORDER: ReadonlyArray<RequirementCategory> = [
   'functional',
@@ -296,6 +379,10 @@ export const RequirementsExtractionSection: React.FC<
   analysis,
   isLoadingSaved,
   isAnalysing,
+  isRetrying = false,
+  isPollDegraded = false,
+  jobStatus = 'idle',
+  jobStartedAt = null,
   isRefreshingPage,
   reusedCached,
   error,
@@ -591,19 +678,41 @@ export const RequirementsExtractionSection: React.FC<
       />
 
       {isAnalysing && (
-        <>
-          <AdsSectionMessage
-            appearance="information"
-            title="Extracting structured requirements from your PRD..."
-          >
-            Analysing the Confluence PRD in the background, validating the
-            output schema, and capturing verbatim source quotes.
-          </AdsSectionMessage>
-          <AdsSectionSkeleton
-            label="Extracting structured requirements"
-            rows={3}
-          />
-        </>
+        <AdsAiProcessingPanel
+          title={
+            isRetrying
+              ? 'Retrying requirements extraction'
+              : analysis
+                ? 'Refreshing requirements extraction'
+                : 'Extracting requirements from your PRD'
+          }
+          subtitle="Structured extraction runs asynchronously in Forge and captures verbatim Confluence evidence."
+          backendStatus={
+            jobStatus === 'idle' ? 'running' : jobStatus
+          }
+          stages={EXTRACTION_PROCESSING_STAGES}
+          startedAt={jobStartedAt}
+          isRetrying={isRetrying}
+          isPollDegraded={isPollDegraded}
+          preservedNote={
+            analysis
+              ? `Your previously extracted requirements (v${analysis.pageVersion}) remain saved and visible below until this run completes.`
+              : undefined
+          }
+          contextMeta={
+            page && (
+              <>
+                <span>
+                  <strong>Target PRD:</strong> {page.title}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <strong>Version:</strong> <code>v{page.version.number}</code>
+                </span>
+              </>
+            )
+          }
+        />
       )}
 
       {error && (
@@ -611,8 +720,51 @@ export const RequirementsExtractionSection: React.FC<
           appearance="error"
           title={ERROR_TITLES[error.code]}
           onDismiss={onDismissError}
+          actions={
+            <>
+              {canRetryExtractionError(error) && (
+                <AdsButton
+                  appearance="primary"
+                  spacing="compact"
+                  iconBefore="refresh"
+                  isLoading={isAnalysing}
+                  disabled={!canAnalyse}
+                  onClick={() =>
+                    onAnalyse({
+                      forceReanalyse: Boolean(analysis),
+                      isRetry: true,
+                    })
+                  }
+                >
+                  {isAnalysing ? 'Retrying...' : 'Retry Extraction'}
+                </AdsButton>
+              )}
+              {(error.code === 'CONFLUENCE_FETCH_FAILED' ||
+                error.code === 'VERSION_CONFLICT' ||
+                error.code === 'EMPTY_PRD') && (
+                <AdsButton
+                  appearance="default"
+                  spacing="compact"
+                  iconBefore="refresh"
+                  isLoading={isRefreshingPage}
+                  disabled={isAnalysing || isRefreshingPage}
+                  onClick={onRefreshSource}
+                >
+                  Refresh source PRD
+                </AdsButton>
+              )}
+            </>
+          }
         >
           <p>{error.message}</p>
+          {ERROR_GUIDANCE[error.code] && (
+            <p className="ads-text-subtle">{ERROR_GUIDANCE[error.code]}</p>
+          )}
+          {analysis && (
+            <p className="ads-text-subtle">
+              Your previously saved requirements (v{analysis.pageVersion}) remain preserved.
+            </p>
+          )}
           {typeof error.httpStatus === 'number' && (
             <p>
               <AdsLozenge appearance="removed">HTTP {error.httpStatus}</AdsLozenge>
@@ -681,7 +833,21 @@ export const RequirementsExtractionSection: React.FC<
       )}
 
       {analysis && (
-        <div className="ads-req-body">
+        <div
+          className={`ads-req-body ${isAnalysing ? 'ads-req-preserved-wrap' : ''}`.trim()}
+        >
+          {isAnalysing && (
+            <div className="ads-req-preserved-header">
+              <span>
+                <strong>Previous extraction preserved</strong> · Showing saved results from Confluence{' '}
+                <code>v{analysis.pageVersion}</code> while the new run completes.
+              </span>
+              <AdsLozenge appearance="default">Saved snapshot</AdsLozenge>
+            </div>
+          )}
+          <div
+            className={`ads-req-body ${isAnalysing ? 'ads-req-preserved-body' : ''}`.trim()}
+          >
           {isStale && page && (
             <AdsSectionMessage
               appearance="warning"
@@ -839,6 +1005,7 @@ export const RequirementsExtractionSection: React.FC<
           {/* Clean Sub-tab Navigation */}
           <AdsTabs<RequirementsSubTab>
             ariaLabel="Requirements view tabs"
+            className="ads-req-tabs"
             selectedId={activeTab}
             onSelect={setActiveTab}
             tabs={[
@@ -1223,6 +1390,7 @@ export const RequirementsExtractionSection: React.FC<
               ...(tokenSummary ? [{ label: 'Tokens', value: tokenSummary }] : []),
             ]}
           />
+          </div>
         </div>
       )}
     </section>

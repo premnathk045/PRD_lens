@@ -1,5 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react';
 import type { CurrentPageStatus } from '../hooks/useCurrentPage';
+import type { GenerateSpecTriggerOptions } from '../hooks/useEngineeringSpecification';
+import type { ExtractionUiJobStatus } from '../hooks/useRequirementsExtraction';
 import type {
   ConfluencePageData,
   ConfluencePublicationError,
@@ -73,15 +75,16 @@ interface TeamLensesSectionProps {
   unresolvedHighSeverityCount: number;
   isLoadingSaved: boolean;
   isGenerating: boolean;
+  isRetrying?: boolean;
+  isPollDegraded?: boolean;
+  jobStatus?: ExtractionUiJobStatus;
+  jobStartedAt?: string | null;
   isSavingMutation: boolean;
   isRefreshingPage: boolean;
   viewingHistoricalVersion: boolean;
   reusedCached: boolean;
   error: EngineeringSpecError | null;
-  onGenerate: (options?: {
-    forceRegenerate?: boolean;
-    acknowledgeUnresolvedRisks?: boolean;
-  }) => void;
+  onGenerate: (options?: GenerateSpecTriggerOptions) => void;
   onRefreshSource: () => void;
   onEditItem: (request: EditEngineeringSpecItemRequest) => Promise<boolean>;
   onDecideRecommendation: (
@@ -119,11 +122,15 @@ interface TeamLensesSectionProps {
   designCurrentIntelligenceAnalysisId?: string | null;
   isLoadingDesignSpec?: boolean;
   isGeneratingDesignSpec?: boolean;
+  isRetryingDesignSpec?: boolean;
+  isDesignPollDegraded?: boolean;
+  designJobStatus?: ExtractionUiJobStatus;
+  designJobStartedAt?: string | null;
   isSavingDesignMutation?: boolean;
   viewingHistoricalDesignSpec?: boolean;
   reusedCachedDesignSpec?: boolean;
   designError?: EngineeringSpecError | null;
-  onGenerateDesignSpec?: (options?: { forceRegenerate?: boolean }) => void;
+  onGenerateDesignSpec?: (options?: GenerateSpecTriggerOptions) => void;
   onEditDesignItem?: (request: EditDesignSpecItemRequest) => Promise<boolean>;
   onDecideDesignRecommendation?: (
     request: DecideDesignRecommendationRequest,
@@ -148,11 +155,15 @@ interface TeamLensesSectionProps {
   qaCurrentIntelligenceAnalysisId?: string | null;
   isLoadingQaSpec?: boolean;
   isGeneratingQaSpec?: boolean;
+  isRetryingQaSpec?: boolean;
+  isQaPollDegraded?: boolean;
+  qaJobStatus?: ExtractionUiJobStatus;
+  qaJobStartedAt?: string | null;
   isSavingQaMutation?: boolean;
   viewingHistoricalQaSpec?: boolean;
   reusedCachedQaSpec?: boolean;
   qaError?: EngineeringSpecError | null;
-  onGenerateQaSpec?: (options?: { forceRegenerate?: boolean }) => void;
+  onGenerateQaSpec?: (options?: GenerateSpecTriggerOptions) => void;
   onEditQaItem?: (request: EditQaSpecItemRequest) => Promise<boolean>;
   onDecideQaRecommendation?: (
     request: DecideQaRecommendationRequest,
@@ -279,6 +290,10 @@ export const TeamLensesSection: React.FC<TeamLensesSectionProps> = ({
   designCurrentIntelligenceAnalysisId = null,
   isLoadingDesignSpec = false,
   isGeneratingDesignSpec = false,
+  isRetryingDesignSpec = false,
+  isDesignPollDegraded = false,
+  designJobStatus = 'idle',
+  designJobStartedAt = null,
   isSavingDesignMutation = false,
   viewingHistoricalDesignSpec = false,
   reusedCachedDesignSpec = false,
@@ -298,6 +313,10 @@ export const TeamLensesSection: React.FC<TeamLensesSectionProps> = ({
   qaCurrentIntelligenceAnalysisId = null,
   isLoadingQaSpec = false,
   isGeneratingQaSpec = false,
+  isRetryingQaSpec = false,
+  isQaPollDegraded = false,
+  qaJobStatus = 'idle',
+  qaJobStartedAt = null,
   isSavingQaMutation = false,
   viewingHistoricalQaSpec = false,
   reusedCachedQaSpec = false,
@@ -390,6 +409,7 @@ export const TeamLensesSection: React.FC<TeamLensesSectionProps> = ({
       | StoredQaSpecification
       | null;
     isGenerating: boolean;
+    jobStatus: ExtractionUiJobStatus;
     itemCount: number;
     openQuestions: number;
     pubStatus: ConfluencePublicationStatus;
@@ -401,6 +421,7 @@ export const TeamLensesSection: React.FC<TeamLensesSectionProps> = ({
       icon: 'code',
       spec: props.specification,
       isGenerating: props.isGenerating,
+      jobStatus: props.jobStatus ?? 'idle',
       itemCount: engCount,
       openQuestions: engOpenQ,
       pubStatus: props.publicationStatus,
@@ -412,6 +433,7 @@ export const TeamLensesSection: React.FC<TeamLensesSectionProps> = ({
       icon: 'sparkle',
       spec: designSpec,
       isGenerating: isGeneratingDesignSpec,
+      jobStatus: designJobStatus,
       itemCount: designCount,
       openQuestions: designOpenQ,
       pubStatus: designPublication.publicationStatus,
@@ -423,6 +445,7 @@ export const TeamLensesSection: React.FC<TeamLensesSectionProps> = ({
       icon: 'shield',
       spec: qaSpec,
       isGenerating: isGeneratingQaSpec,
+      jobStatus: qaJobStatus,
       itemCount: qaCount,
       openQuestions: qaOpenQ,
       pubStatus: qaPublication.publicationStatus,
@@ -462,7 +485,9 @@ export const TeamLensesSection: React.FC<TeamLensesSectionProps> = ({
             card.pubStatus === 'published' ||
             card.pubStatus === 'update_available';
           const metaLabel = card.isGenerating
-            ? 'Generating in background...'
+            ? card.jobStatus === 'pending' || card.jobStatus === 'submitting'
+              ? 'Queued in background...'
+              : 'Generating in background...'
             : card.spec
               ? `${card.itemCount} items${
                   card.openQuestions > 0
@@ -544,6 +569,10 @@ export const TeamLensesSection: React.FC<TeamLensesSectionProps> = ({
           }
           isLoadingSaved={isLoadingDesignSpec}
           isGenerating={isGeneratingDesignSpec}
+          isRetrying={isRetryingDesignSpec}
+          isPollDegraded={isDesignPollDegraded}
+          jobStatus={designJobStatus}
+          jobStartedAt={designJobStartedAt}
           isSavingMutation={isSavingDesignMutation}
           isRefreshingPage={props.isRefreshingPage}
           viewingHistoricalVersion={viewingHistoricalDesignSpec}
@@ -606,6 +635,10 @@ export const TeamLensesSection: React.FC<TeamLensesSectionProps> = ({
           }
           isLoadingSaved={isLoadingQaSpec}
           isGenerating={isGeneratingQaSpec}
+          isRetrying={isRetryingQaSpec}
+          isPollDegraded={isQaPollDegraded}
+          jobStatus={qaJobStatus}
+          jobStartedAt={qaJobStartedAt}
           isSavingMutation={isSavingQaMutation}
           isRefreshingPage={props.isRefreshingPage}
           viewingHistoricalVersion={viewingHistoricalQaSpec}

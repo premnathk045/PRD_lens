@@ -3,6 +3,7 @@ import test from 'node:test';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
+  AdsAiProcessingPanel,
   AdsButton,
   AdsConfirmDialog,
   AdsEmptyState,
@@ -15,11 +16,25 @@ import {
   AdsTabs,
   AdsToastRegion,
   AdsWorkspaceSkeleton,
+  formatElapsedDuration,
+  getActiveStageIndex,
 } from '../src/frontend/components/ads';
-import { CurrentPrdSection } from '../src/frontend/components/CurrentPrdSection';
+import {
+  CurrentPrdSection,
+  computeStickyRailMetrics,
+} from '../src/frontend/components/CurrentPrdSection';
+import { DESIGN_PROCESSING_STAGES } from '../src/frontend/components/DesignLensSection';
+import { ENGINEERING_PROCESSING_STAGES } from '../src/frontend/components/EngineeringLensSection';
 import { PrdSelectorPanel } from '../src/frontend/components/PrdSelectorPanel';
-import { RequirementsExtractionSection } from '../src/frontend/components/RequirementsExtractionSection';
-import { RequirementsIntelligenceSection } from '../src/frontend/components/RequirementsIntelligenceSection';
+import { QA_PROCESSING_STAGES } from '../src/frontend/components/QaLensSection';
+import {
+  EXTRACTION_PROCESSING_STAGES,
+  RequirementsExtractionSection,
+} from '../src/frontend/components/RequirementsExtractionSection';
+import {
+  INTELLIGENCE_PROCESSING_STAGES,
+  RequirementsIntelligenceSection,
+} from '../src/frontend/components/RequirementsIntelligenceSection';
 import { TeamLensesSection } from '../src/frontend/components/TeamLensesSection';
 import { WorkspaceOverviewSection } from '../src/frontend/components/WorkspaceOverviewSection';
 import { WorkspacePrdHeader } from '../src/frontend/components/WorkspacePrdHeader';
@@ -420,6 +435,11 @@ test('Redesigned Workspace UI deduplicates recent PRDs, renders WorkspacePrdHead
       onRefresh: () => {},
     }),
   );
+  assert.ok(currentPrdHtml.includes('ads-prd-rail-column'));
+  assert.ok(currentPrdHtml.includes('ads-prd-rail__card--outline'));
+  assert.ok(currentPrdHtml.includes('ads-prd-rail__meta'));
+  assert.ok(currentPrdHtml.includes('ads-prd-rail__card--info'));
+  assert.ok(currentPrdHtml.includes('data-outline-id='));
   assert.ok(currentPrdHtml.includes('On this page'));
   assert.ok(currentPrdHtml.includes('Problem Statement'));
   assert.ok(currentPrdHtml.includes('Document info'));
@@ -586,4 +606,537 @@ test('WorkspaceSidebar renders expanded default, collapsed icon rail, accessible
   assert.ok(collapsedHtml.includes('ads-nav-item__dot--warning'));
   assert.equal(getScrollParent(null), null);
   assert.equal(isEmbeddedInIframe(), false);
+});
+
+test('computeStickyRailMetrics keeps rail below Confluence header and inside viewport', () => {
+  // 1. Before scrolling past column top: no translate, cap height to visible slice
+  const initial = computeStickyRailMetrics({
+    columnTop: 220,
+    columnHeight: 2400,
+    railHeight: 800,
+    intersectionTop: 220,
+    visibleSliceHeight: 540,
+    clippedAtTop: false,
+    clippedAtBottom: true,
+    knownViewportHeight: null,
+  });
+  assert.equal(initial.stickyOffset, 0);
+  assert.equal(initial.maxHeight, 524);
+  assert.equal(initial.knownViewportHeight, null);
+
+  // 2. Early top clip eases gap in smoothly (naturalOffset = 20 < 72)
+  const earlyClip = computeStickyRailMetrics({
+    columnTop: 100,
+    columnHeight: 2400,
+    railHeight: 800,
+    intersectionTop: 120,
+    visibleSliceHeight: 760,
+    clippedAtTop: true,
+    clippedAtBottom: true,
+    knownViewportHeight: null,
+  });
+  assert.equal(earlyClip.stickyOffset, 40);
+  assert.equal(earlyClip.maxHeight, 724);
+  assert.equal(earlyClip.knownViewportHeight, 760);
+
+  // 3. Mid-document scroll reserves 56px Confluence header + 16px gap (72px) and 16px bottom gap
+  const midScroll = computeStickyRailMetrics({
+    columnTop: 0,
+    columnHeight: 2400,
+    railHeight: 800,
+    intersectionTop: 300,
+    visibleSliceHeight: 760,
+    clippedAtTop: true,
+    clippedAtBottom: true,
+    knownViewportHeight: 760,
+  });
+  assert.equal(midScroll.stickyOffset, 372);
+  assert.equal(midScroll.maxHeight, 672);
+  assert.equal(midScroll.knownViewportHeight, 760);
+
+  // 4. Scrolled near bottom reuses knownViewportHeight and clamps offset to column end
+  const nearBottom = computeStickyRailMetrics({
+    columnTop: 0,
+    columnHeight: 2400,
+    railHeight: 800,
+    intersectionTop: 2000,
+    visibleSliceHeight: 400,
+    clippedAtTop: true,
+    clippedAtBottom: false,
+    knownViewportHeight: 760,
+  });
+  assert.equal(nearBottom.maxHeight, 672);
+  assert.equal(nearBottom.stickyOffset, 1728); // 2400 - 672
+  assert.equal(nearBottom.knownViewportHeight, 760);
+
+  // 5. Very short viewport enforces minimum usable rail height floor
+  const tinyViewport = computeStickyRailMetrics({
+    columnTop: 0,
+    columnHeight: 2400,
+    railHeight: 600,
+    intersectionTop: 200,
+    visibleSliceHeight: 280,
+    clippedAtTop: true,
+    clippedAtBottom: true,
+    knownViewportHeight: null,
+  });
+  assert.equal(tinyViewport.maxHeight, 240);
+  assert.equal(tinyViewport.stickyOffset, 272);
+
+  // 6. Short document fitting completely in viewport applies no offset or max-height
+  const shortDoc = computeStickyRailMetrics({
+    columnTop: 120,
+    columnHeight: 420,
+    railHeight: 380,
+    intersectionTop: 120,
+    visibleSliceHeight: 420,
+    clippedAtTop: false,
+    clippedAtBottom: false,
+    knownViewportHeight: null,
+  });
+  assert.equal(shortDoc.stickyOffset, 0);
+  assert.equal(shortDoc.maxHeight, null);
+  assert.equal(shortDoc.knownViewportHeight, null);
+});
+
+test('AdsAiProcessingPanel helpers and SSR rendering stay honest and accessible', () => {
+  assert.equal(formatElapsedDuration(0), '0:00');
+  assert.equal(formatElapsedDuration(14_900), '0:14');
+  assert.equal(formatElapsedDuration(75_000), '1:15');
+
+  assert.equal(getActiveStageIndex(20_000, 9, 5_500, true), 0);
+  assert.equal(getActiveStageIndex(0, 9, 5_500, false), 0);
+  assert.equal(getActiveStageIndex(11_000, 9, 5_500, false), 2);
+  assert.equal(getActiveStageIndex(600_000, 9, 5_500, false), 8);
+
+  const pendingHtml = renderToStaticMarkup(
+    React.createElement(AdsAiProcessingPanel, {
+      title: 'Extracting requirements from your PRD',
+      backendStatus: 'pending',
+      stages: EXTRACTION_PROCESSING_STAGES,
+      startedAt: new Date().toISOString(),
+    }),
+  );
+  assert.ok(pendingHtml.includes('Queued'));
+  assert.ok(pendingHtml.includes('Preparing extraction pipeline...'));
+  assert.ok(pendingHtml.includes('<progress'));
+  assert.ok(!pendingHtml.includes('value='));
+
+  const runningHtml = renderToStaticMarkup(
+    React.createElement(AdsAiProcessingPanel, {
+      title: 'Retrying requirements extraction',
+      backendStatus: 'running',
+      stages: EXTRACTION_PROCESSING_STAGES,
+      startedAt: new Date(Date.now() - 12_000).toISOString(),
+      isRetrying: true,
+      isPollDegraded: true,
+      preservedNote: 'Previously extracted requirements remain saved.',
+    }),
+  );
+  assert.ok(runningHtml.includes('Retrying'));
+  assert.ok(runningHtml.includes('role="status"'));
+  assert.ok(runningHtml.includes('aria-live="polite"'));
+  assert.ok(runningHtml.includes('Temporary connection issue'));
+  assert.ok(runningHtml.includes('Previously extracted requirements remain saved.'));
+  assert.ok(runningHtml.includes('Current focus'));
+  assert.ok(runningHtml.includes('Scanning the Confluence PRD...'));
+  assert.ok(!runningHtml.includes('value='));
+});
+
+test('RequirementsExtractionSection renders processing panel, preserved results, and smart retry errors', () => {
+  const page = createSamplePage();
+  const analysis = createSampleAnalysis();
+
+  const runningWithSavedHtml = renderToStaticMarkup(
+    React.createElement(RequirementsExtractionSection, {
+      pageStatus: 'success',
+      page,
+      analysis,
+      isLoadingSaved: false,
+      isAnalysing: true,
+      jobStatus: 'running',
+      jobStartedAt: new Date().toISOString(),
+      isRefreshingPage: false,
+      reusedCached: false,
+      error: null,
+      onAnalyse: () => {},
+      onRefreshSource: () => {},
+      onDismissError: () => {},
+    }),
+  );
+  assert.ok(runningWithSavedHtml.includes('ads-ai-processing'));
+  assert.ok(runningWithSavedHtml.includes('Previous extraction preserved'));
+  assert.ok(runningWithSavedHtml.includes('REQ-F-001'));
+
+  const retryableErrorHtml = renderToStaticMarkup(
+    React.createElement(RequirementsExtractionSection, {
+      pageStatus: 'success',
+      page,
+      analysis,
+      isLoadingSaved: false,
+      isAnalysing: false,
+      isRefreshingPage: false,
+      reusedCached: false,
+      error: {
+        code: 'RATE_LIMIT_EXCEEDED',
+        message: 'Gemini API rate limit exceeded.',
+        retryable: true,
+        httpStatus: 429,
+      },
+      onAnalyse: () => {},
+      onRefreshSource: () => {},
+      onDismissError: () => {},
+    }),
+  );
+  assert.ok(retryableErrorHtml.includes('Retry Extraction'));
+  assert.ok(retryableErrorHtml.includes('HTTP 429'));
+  assert.ok(retryableErrorHtml.includes('remain preserved'));
+
+  const configErrorHtml = renderToStaticMarkup(
+    React.createElement(RequirementsExtractionSection, {
+      pageStatus: 'success',
+      page,
+      analysis: null,
+      isLoadingSaved: false,
+      isAnalysing: false,
+      isRefreshingPage: false,
+      reusedCached: false,
+      error: {
+        code: 'INVALID_API_KEY',
+        message: 'API key rejected.',
+        retryable: false,
+        httpStatus: 401,
+      },
+      onAnalyse: () => {},
+      onRefreshSource: () => {},
+      onDismissError: () => {},
+    }),
+  );
+  assert.ok(!configErrorHtml.includes('Retry Extraction'));
+  assert.ok(configErrorHtml.includes('GEMINI_API_KEY'));
+});
+
+test('RequirementsIntelligenceSection renders AI processing panel, preserved findings, and smart retry errors', () => {
+  const page = createSamplePage();
+  const extraction = createSampleAnalysis();
+  const intelligence: StoredRequirementsIntelligence = {
+    schemaVersion: '1.0',
+    analysisId: 'intel-v2-1',
+    pageTitle: page.title,
+    spaceId: page.space.id,
+    provider: 'mock',
+    model: 'mock',
+    isMock: true,
+    generatedAt: '2026-12-13T00:10:00.000Z',
+    source: {
+      pageId: page.id,
+      pageVersion: page.version.number,
+      extractionId: 'ext-1',
+    },
+    analysisSummary: {
+      overview: 'Sample intelligence overview.',
+      totalFindings: 1,
+      criticalFindings: 0,
+      highFindings: 1,
+      mediumFindings: 0,
+      lowFindings: 0,
+    },
+    categorySummary: {
+      missing_requirements: 1,
+      ambiguities: 0,
+      conflicts: 0,
+      incomplete_acceptance_criteria: 0,
+      unanswered_questions: 0,
+      risks: 0,
+    },
+    findings: [
+      {
+        id: 'FIND-001',
+        category: 'missing_requirement',
+        severity: 'high',
+        confidence: 'high',
+        status: 'open',
+        title: 'Missing retry policy for email alerts',
+        description: 'Retry semantics are unspecified.',
+        whyItMatters: 'Transient SMTP errors could drop alerts.',
+        impact: 'Users miss notifications.',
+        recommendation: 'Define retry backoff.',
+        clarificationQuestion: 'Should failed emails retry?',
+        relatedRequirementIds: ['REQ-F-001'],
+        sourceEvidence: [
+          {
+            requirementId: 'REQ-F-001',
+            quote: 'Users receive email alerts.',
+            section: 'Overview',
+          },
+        ],
+      },
+    ],
+  };
+
+  assert.equal(INTELLIGENCE_PROCESSING_STAGES.length, 9);
+
+  const runningWithSavedHtml = renderToStaticMarkup(
+    React.createElement(RequirementsIntelligenceSection, {
+      pageStatus: 'success',
+      page,
+      extractionAnalysis: extraction,
+      intelligence,
+      history: [],
+      currentExtractionId: 'ext-1',
+      isLoadingSaved: false,
+      isAnalysing: true,
+      jobStatus: 'running',
+      jobStartedAt: new Date().toISOString(),
+      isRefreshingPage: false,
+      updatingFindingId: null,
+      viewingHistoricalVersion: false,
+      reusedCached: false,
+      error: null,
+      onAnalyse: () => {},
+      onRefreshSource: () => {},
+      onUpdateFindingStatus: async () => true,
+      onNavigateToRequirement: () => {},
+      onViewVersion: () => {},
+      onDismissError: () => {},
+    }),
+  );
+  assert.ok(runningWithSavedHtml.includes('ads-ai-processing'));
+  assert.ok(
+    runningWithSavedHtml.includes(
+      'Detecting missing requirements and critical omissions...',
+    ),
+  );
+  assert.ok(runningWithSavedHtml.includes('Previous intelligence preserved'));
+  assert.ok(runningWithSavedHtml.includes('FIND-001'));
+  assert.ok(
+    /<progress class="ads-ai-progress"(?![^>]*\bvalue=)/.test(
+      runningWithSavedHtml,
+    ),
+  );
+
+  const retryableErrorHtml = renderToStaticMarkup(
+    React.createElement(RequirementsIntelligenceSection, {
+      pageStatus: 'success',
+      page,
+      extractionAnalysis: extraction,
+      intelligence,
+      history: [],
+      currentExtractionId: 'ext-1',
+      isLoadingSaved: false,
+      isAnalysing: false,
+      isRefreshingPage: false,
+      updatingFindingId: null,
+      viewingHistoricalVersion: false,
+      reusedCached: false,
+      error: {
+        code: 'AI_TIMEOUT',
+        message: 'Intelligence analysis timed out.',
+        retryable: true,
+      },
+      onAnalyse: () => {},
+      onRefreshSource: () => {},
+      onUpdateFindingStatus: async () => true,
+      onNavigateToRequirement: () => {},
+      onViewVersion: () => {},
+      onDismissError: () => {},
+    }),
+  );
+  assert.ok(retryableErrorHtml.includes('Retry Analysis'));
+  assert.ok(retryableErrorHtml.includes('remain preserved'));
+
+  const configErrorHtml = renderToStaticMarkup(
+    React.createElement(RequirementsIntelligenceSection, {
+      pageStatus: 'success',
+      page,
+      extractionAnalysis: extraction,
+      intelligence: null,
+      history: [],
+      currentExtractionId: 'ext-1',
+      isLoadingSaved: false,
+      isAnalysing: false,
+      isRefreshingPage: false,
+      updatingFindingId: null,
+      viewingHistoricalVersion: false,
+      reusedCached: false,
+      error: {
+        code: 'INVALID_API_KEY',
+        message: 'API key rejected.',
+        retryable: false,
+        httpStatus: 401,
+      },
+      onAnalyse: () => {},
+      onRefreshSource: () => {},
+      onUpdateFindingStatus: async () => true,
+      onNavigateToRequirement: () => {},
+      onViewVersion: () => {},
+      onDismissError: () => {},
+    }),
+  );
+  assert.ok(!configErrorHtml.includes('Retry Analysis'));
+  assert.ok(configErrorHtml.includes('GEMINI_API_KEY'));
+});
+
+test('TeamLensesSection renders AI processing panels and smart retry errors across Engineering, Design, and QA lenses', () => {
+  const page = createSamplePage();
+  const extraction = createSampleAnalysis();
+  const intelligence: StoredRequirementsIntelligence = {
+    schemaVersion: '1.0',
+    analysisId: 'intel-v2-1',
+    pageTitle: page.title,
+    spaceId: page.space.id,
+    provider: 'mock',
+    model: 'mock',
+    isMock: true,
+    generatedAt: '2026-12-13T00:10:00.000Z',
+    source: {
+      pageId: page.id,
+      pageVersion: page.version.number,
+      extractionId: 'ext-1',
+    },
+    analysisSummary: {
+      overview: 'Sample intelligence overview.',
+      totalFindings: 0,
+      criticalFindings: 0,
+      highFindings: 0,
+      mediumFindings: 0,
+      lowFindings: 0,
+    },
+    categorySummary: {
+      missing_requirements: 0,
+      ambiguities: 0,
+      conflicts: 0,
+      incomplete_acceptance_criteria: 0,
+      unanswered_questions: 0,
+      risks: 0,
+    },
+    findings: [],
+  };
+
+  assert.equal(ENGINEERING_PROCESSING_STAGES.length, 9);
+  assert.equal(DESIGN_PROCESSING_STAGES.length, 9);
+  assert.equal(QA_PROCESSING_STAGES.length, 9);
+
+  const baseProps = {
+    pageStatus: 'success' as const,
+    page,
+    extractionAnalysis: extraction,
+    intelligenceAnalysis: intelligence,
+    specification: null,
+    history: [],
+    currentExtractionId: 'ext-1',
+    currentIntelligenceAnalysisId: 'intel-v2-1',
+    unresolvedHighSeverityCount: 0,
+    isLoadingSaved: false,
+    isGenerating: false,
+    isSavingMutation: false,
+    isRefreshingPage: false,
+    viewingHistoricalVersion: false,
+    reusedCached: false,
+    error: null,
+    onGenerate: () => {},
+    onRefreshSource: () => {},
+    onEditItem: async () => true,
+    onDecideRecommendation: async () => true,
+    onUpsertClarification: async () => true,
+    onUpdateReviewStatus: async () => true,
+    onViewVersion: () => {},
+    onNavigateToRequirement: () => {},
+    onNavigateToFinding: () => {},
+    onDismissError: () => {},
+    publication: null,
+    publicationStatus: 'not_published' as const,
+    publicationEligibility: null,
+    isLoadingPublication: false,
+    isPublishing: false,
+    publicationSuccessAction: null,
+    publicationRecoveredFromConfluence: false,
+    publicationError: null,
+    onPublishNew: async () => true,
+    onUpdatePublished: async () => true,
+    onRefreshPublicationStatus: () => {},
+    onDismissPublicationError: () => {},
+  };
+
+  const engRunningHtml = renderToStaticMarkup(
+    React.createElement(TeamLensesSection, {
+      ...baseProps,
+      activeLens: 'engineering',
+      isGenerating: true,
+      jobStatus: 'running',
+      jobStartedAt: new Date().toISOString(),
+    }),
+  );
+  assert.ok(engRunningHtml.includes('ads-ai-processing'));
+  assert.ok(engRunningHtml.includes('Generating Engineering Specification'));
+  assert.ok(
+    engRunningHtml.includes(
+      'Defining API, data, and integration requirements...',
+    ),
+  );
+
+  const designRunningHtml = renderToStaticMarkup(
+    React.createElement(TeamLensesSection, {
+      ...baseProps,
+      activeLens: 'design',
+      isGeneratingDesignSpec: true,
+      designJobStatus: 'pending',
+      designJobStartedAt: new Date().toISOString(),
+    }),
+  );
+  assert.ok(designRunningHtml.includes('ads-ai-processing'));
+  assert.ok(designRunningHtml.includes('Queued'));
+  assert.ok(designRunningHtml.includes('Generating Design Specification'));
+  assert.ok(
+    designRunningHtml.includes(
+      'Mapping end-to-end user journeys and friction points...',
+    ),
+  );
+
+  const qaRunningHtml = renderToStaticMarkup(
+    React.createElement(TeamLensesSection, {
+      ...baseProps,
+      activeLens: 'qa',
+      isGeneratingQaSpec: true,
+      qaJobStatus: 'running',
+      qaJobStartedAt: new Date().toISOString(),
+      isRetryingQaSpec: true,
+    }),
+  );
+  assert.ok(qaRunningHtml.includes('ads-ai-processing'));
+  assert.ok(qaRunningHtml.includes('Retrying QA Specification generation'));
+  assert.ok(
+    qaRunningHtml.includes(
+      'Designing functional positive and negative test scenarios...',
+    ),
+  );
+
+  const retryableErrorHtml = renderToStaticMarkup(
+    React.createElement(TeamLensesSection, {
+      ...baseProps,
+      activeLens: 'design',
+      designError: {
+        code: 'RATE_LIMIT_EXCEEDED',
+        message: 'Rate limit hit.',
+        retryable: true,
+        httpStatus: 429,
+      },
+    }),
+  );
+  assert.ok(retryableErrorHtml.includes('Retry Generation'));
+  assert.ok(retryableErrorHtml.includes('HTTP 429'));
+
+  const configErrorHtml = renderToStaticMarkup(
+    React.createElement(TeamLensesSection, {
+      ...baseProps,
+      activeLens: 'qa',
+      qaError: {
+        code: 'MISSING_API_KEY',
+        message: 'API key missing.',
+        retryable: false,
+      },
+    }),
+  );
+  assert.ok(!configErrorHtml.includes('Retry Generation'));
+  assert.ok(configErrorHtml.includes('GEMINI_API_KEY'));
 });

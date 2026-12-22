@@ -1,4 +1,5 @@
 import type { AsyncEvent } from '@forge/events';
+import type { SupportedGeminiModelId } from '../../shared/aiModels';
 import {
   designSpecificationService,
   type DesignSpecificationService,
@@ -93,6 +94,8 @@ export interface AnalysisQueuePayload extends Record<string, unknown> {
   pageVersion: number;
   extractionId?: string;
   intelligenceAnalysisId?: string;
+  selectedModel?: SupportedGeminiModelId;
+  accountId?: string;
 }
 
 export interface AnalysisConsumerDependencies {
@@ -245,6 +248,11 @@ export async function processIntelligenceJob(
       savedExtraction,
       page: jobInput.page,
       previousAnalysis,
+      aiOptions: {
+        ...(payload.selectedModel ? { model: payload.selectedModel } : {}),
+        ...(payload.accountId ? { accountId: payload.accountId } : {}),
+        jobRunId,
+      },
     });
 
     const recordToSave: StoredRequirementsIntelligence = {
@@ -488,6 +496,11 @@ export async function processEngineeringSpecJob(
       clarifications: carriedClarifications,
       previousSpecification: previousSpec,
       acknowledgeUnresolvedRisks: jobInput.acknowledgeUnresolvedRisks,
+      aiOptions: {
+        ...(payload.selectedModel ? { model: payload.selectedModel } : {}),
+        ...(payload.accountId ? { accountId: payload.accountId } : {}),
+        jobRunId,
+      },
     });
 
     const generatedAt = output.document.metadata.generatedAt;
@@ -749,6 +762,11 @@ async function processTeamLensSpecJob(
         savedEngineeringSpec,
         clarifications,
         previousSpecification: prevSpec,
+        aiOptions: {
+          ...(payload.selectedModel ? { model: payload.selectedModel } : {}),
+          ...(payload.accountId ? { accountId: payload.accountId } : {}),
+          jobRunId,
+        },
       });
 
       const generatedAt = output.document.metadata.generatedAt;
@@ -807,6 +825,11 @@ async function processTeamLensSpecJob(
         savedEngineeringSpec,
         clarifications,
         previousSpecification: prevSpec,
+        aiOptions: {
+          ...(payload.selectedModel ? { model: payload.selectedModel } : {}),
+          ...(payload.accountId ? { accountId: payload.accountId } : {}),
+          jobRunId,
+        },
       });
 
       const generatedAt = output.document.metadata.generatedAt;
@@ -992,6 +1015,11 @@ export async function processDeliveryPlanJob(
       selectedLenses: jobInput.selectedLenses,
       allowPartialSpecs: jobInput.allowPartialSpecs,
       previousPlan,
+      aiOptions: {
+        ...(payload.selectedModel ? { model: payload.selectedModel } : {}),
+        ...(payload.accountId ? { accountId: payload.accountId } : {}),
+        jobRunId,
+      },
     });
 
     await planRepo.save(plan);
@@ -1080,13 +1108,34 @@ export async function processAnalysisJob(
       await saveJobIfCurrent('failed', {
         code: 'STORAGE_ERROR',
         message:
-          'Queued PRD snapshot could not be found in Forge storage. Please click Analyse PRD to try again.',
+          'Queued PRD snapshot could not be found in Forge storage. Please click Extract requirements to try again.',
         retryable: true,
       });
       return;
     }
 
-    const output = await extractionService.extractFromPage(page);
+    const output = await extractionService.extractFromPage(page, {
+      ...(payload.selectedModel ? { model: payload.selectedModel } : {}),
+      ...(payload.accountId ? { accountId: payload.accountId } : {}),
+      jobRunId,
+    });
+
+    const isEmptyExtraction =
+      output.extraction.requirements.length === 0 &&
+      !output.extraction.executiveSummary &&
+      !output.extraction.problemStatement &&
+      output.extraction.objectives.length === 0 &&
+      output.extraction.acceptanceCriteria.length === 0;
+
+    if (isEmptyExtraction) {
+      await saveJobIfCurrent('failed', {
+        code: 'EMPTY_AI_RESPONSE',
+        message:
+          'The AI extraction returned no requirements or summary content. Any previously saved extraction remains preserved—please retry.',
+        retryable: true,
+      });
+      return;
+    }
 
     const recordToSave: StoredPrdAnalysis = {
       pageId: page.id,

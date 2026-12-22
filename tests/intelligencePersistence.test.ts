@@ -538,3 +538,53 @@ test('enforces Confluence page authorization and handles Forge KVS storage error
     },
   );
 });
+
+test('prevents duplicate overlapping intelligence jobs even when forceReanalyse is true', async () => {
+  const kvs = createInMemoryKvs();
+  const extractionRepo = createAnalysisRepository(kvs);
+  const intelligenceRepo = createRequirementsIntelligenceRepository(kvs);
+  const confluence = createMockConfluenceService(() => 1);
+  const queued: AnalysisQueuePayload[] = [];
+  const queueClient: AnalysisQueueClient = {
+    async enqueue(payload) {
+      queued.push(payload);
+      return `intel-q-${queued.length}`;
+    },
+  };
+
+  await seedPhase3Extraction(extractionRepo, createSamplePage(1));
+
+  const first = await resolveAnalyseIntelligence(
+    SAMPLE_CONTEXT,
+    { forceReanalyse: false },
+    {
+      confluence,
+      extractionRepository: extractionRepo,
+      intelligenceRepository: intelligenceRepo,
+      queueClient,
+    },
+  );
+  assert.equal(first.ok, true);
+  assert.equal(queued.length, 1);
+
+  const duplicateForce = await resolveAnalyseIntelligence(
+    SAMPLE_CONTEXT,
+    { forceReanalyse: true },
+    {
+      confluence,
+      extractionRepository: extractionRepo,
+      intelligenceRepository: intelligenceRepo,
+      queueClient,
+    },
+  );
+  assert.equal(duplicateForce.ok, true);
+  if (
+    first.ok &&
+    first.status === 'pending' &&
+    duplicateForce.ok &&
+    duplicateForce.status === 'pending'
+  ) {
+    assert.equal(duplicateForce.job.jobRunId, first.job.jobRunId);
+  }
+  assert.equal(queued.length, 1);
+});

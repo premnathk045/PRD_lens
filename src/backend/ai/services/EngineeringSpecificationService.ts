@@ -75,6 +75,7 @@ import type {
 import {
   defaultAIProviderFactory,
   type AIProviderFactory,
+  type AIProviderRequestOptions,
 } from './AIProviderFactory';
 import { formatPageForExtraction } from './RequirementsExtractionService';
 import { deriveExtractionId } from './RequirementsIntelligenceService';
@@ -957,13 +958,24 @@ export function createEngineeringSpecificationService(
     options.maxTotalChars ?? DEFAULT_ENG_SPEC_MAX_TOTAL_CHARS;
   const maxBatches = options.maxBatches ?? DEFAULT_ENG_SPEC_MAX_BATCHES;
 
-  function resolveProvider(): AIProvider {
+  function resolveProvider(aiOptions?: AIProviderRequestOptions): AIProvider {
     if (options.provider) {
       return options.provider;
     }
     try {
-      return providerFactory.createProvider();
+      return providerFactory.createProvider({
+        ...aiOptions,
+        feature: 'engineering_spec',
+      });
     } catch (error) {
+      if (error instanceof AIProviderError) {
+        throw new EngineeringSpecServiceError({
+          code: error.code,
+          retryable: error.retryable,
+          message: error.message,
+          httpStatus: error.httpStatus,
+        });
+      }
       throw new EngineeringSpecServiceError({
         code: 'UNKNOWN_ERROR',
         retryable: false,
@@ -1164,7 +1176,7 @@ export function createEngineeringSpecificationService(
         });
       }
 
-      const provider = resolveProvider();
+      const provider = resolveProvider(input.aiOptions);
       const passResults: Array<{
         payload: RawEngineeringSpecPayload;
         usage?: ExtractionUsageMetadata;

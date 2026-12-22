@@ -1702,11 +1702,16 @@ export async function handlePrepareJiraDeliveryPlan(
       ...(resolverContext.moduleKey ? { moduleKey: resolverContext.moduleKey } : {}),
     };
 
-  const genResult = await planService.generatePlan(page, pageContext, {
-    selectedLenses: ['engineering', 'design', 'qa'],
-    allowPartialSpecs: false,
-    expectedPageVersion: page.version.number,
-  });
+  const genResult = await planService.generatePlan(
+    page,
+    pageContext,
+    {
+      selectedLenses: ['engineering', 'design', 'qa'],
+      allowPartialSpecs: false,
+      expectedPageVersion: page.version.number,
+    },
+    { accountId: resolverContext.accountId },
+  );
 
   if ('error' in genResult) {
     const blockers: RovoPrepareDeliveryPlanSuccess['blockers'] =

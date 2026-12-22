@@ -1,9 +1,11 @@
 import type { makeInvoke as MakeInvokeFn } from '@forge/bridge';
 import { buildGlobalPageModulePath } from '../routing/workspaceRouting';
 import {
+  DEFAULT_GEMINI_MODEL,
   GLOBAL_PAGE_MODULE_KEY,
   ROVO_AGENT_KEY,
   ROVO_AGENT_NAME,
+  SUPPORTED_GEMINI_MODEL_OPTIONS,
   type AnalyseIntelligenceRequest,
   type AnalyseIntelligenceResult,
   type AnalysePrdRequest,
@@ -51,6 +53,8 @@ import {
   type GenerateEngineeringSpecResult,
   type GenerateQaSpecRequest,
   type GenerateQaSpecResult,
+  type GetAiSettingsResult,
+  type GetAiUsageDashboardResult,
   type GetDeliveryPlanVersionRequest,
   type GetDeliveryPlanVersionResult,
   type GetDesignSpecVersionResult,
@@ -86,6 +90,8 @@ import {
   type ResolveDesignOpenQuestionResult,
   type ResolveQaOpenQuestionRequest,
   type ResolveQaOpenQuestionResult,
+  type SaveAiSettingsRequest,
+  type SaveAiSettingsResult,
   type SaveJiraProjectAssociationRequest,
   type SaveJiraProjectAssociationResult,
   type SaveJiraProjectDraftRequest,
@@ -2373,6 +2379,119 @@ export async function openRovoCoordinator(
       message: isOutsideForgeHostError(error)
         ? 'Rovo Coordinator is available only when running inside Confluence.'
         : 'Unable to open the Rovo Coordinator sidebar right now.',
+    };
+  }
+}
+
+export async function fetchAiSettings(): Promise<GetAiSettingsResult> {
+  try {
+    return await invoke('getAiSettings');
+  } catch (error) {
+    if (isOutsideForgeHostError(error)) {
+      return {
+        ok: true,
+        settings: {
+          providerId: 'gemini',
+          providerLabel: 'Google Gemini',
+          isMock: false,
+          isApiKeyConfigured: false,
+          selectedModel: DEFAULT_GEMINI_MODEL,
+          defaultModel: DEFAULT_GEMINI_MODEL,
+          isUsingDefault: true,
+          canPersist: false,
+          supportedModels: SUPPORTED_GEMINI_MODEL_OPTIONS,
+        },
+      };
+    }
+
+    return {
+      ok: false,
+      error: {
+        code: 'STORAGE_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to load AI settings from Forge backend.',
+        retryable: true,
+      },
+    };
+  }
+}
+
+export async function saveAiSettings(
+  request: SaveAiSettingsRequest,
+): Promise<SaveAiSettingsResult> {
+  try {
+    return await invoke('saveAiSettings', request);
+  } catch (error) {
+    return {
+      ok: false,
+      error: {
+        code: 'STORAGE_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to save AI settings to Forge backend.',
+        retryable: true,
+      },
+    };
+  }
+}
+
+export async function fetchAiUsageDashboard(): Promise<GetAiUsageDashboardResult> {
+  try {
+    return await invoke('getAiUsageDashboard');
+  } catch (error) {
+    if (isOutsideForgeHostError(error)) {
+      const now = new Date();
+      const monthId = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+      const emptyTotals = {
+        totalRequests: 0,
+        successfulRequests: 0,
+        failedRequests: 0,
+        requestsWithTokenMetadata: 0,
+        requestsWithoutTokenMetadata: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
+        thoughtsTokens: 0,
+      };
+      return {
+        ok: true,
+        usage: {
+          schemaVersion: '1.0',
+          currentMonthId: monthId,
+          allTime: {
+            periodId: 'all-time',
+            label: 'All time',
+            totals: emptyTotals,
+            byModel: [],
+            byFeature: [],
+          },
+          months: [
+            {
+              periodId: monthId,
+              label: `${monthId} (UTC)`,
+              totals: emptyTotals,
+              byModel: [],
+              byFeature: [],
+            },
+          ],
+          recentEvents: [],
+        },
+      };
+    }
+
+    return {
+      ok: false,
+      error: {
+        code: 'STORAGE_ERROR',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to load AI usage metrics from Forge backend.',
+        retryable: true,
+      },
     };
   }
 }

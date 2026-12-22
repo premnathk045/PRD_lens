@@ -5,6 +5,8 @@ import type {
   EngineeringCoverageStatus,
   EngineeringEvidenceClassification,
   EngineeringReviewStatus,
+  EngineeringSpecError,
+  EngineeringSpecErrorCode,
   FindingSeverity,
   FindingStatus,
   PrdWorkflowStatusSummary,
@@ -272,4 +274,60 @@ export function getClarificationStatusPresentation(
     case 'rejected':
       return { label: 'Rejected', appearance: 'removed', icon: 'close' };
   }
+}
+
+const SPEC_ERROR_GUIDANCE: Partial<Record<EngineeringSpecErrorCode, string>> = {
+  MISSING_API_KEY:
+    'Ask an app administrator to configure GEMINI_API_KEY in Forge encrypted environment variables.',
+  INVALID_API_KEY:
+    'Verify GEMINI_API_KEY in Forge encrypted environment variables before regenerating.',
+  INVALID_MODEL:
+    'Verify GEMINI_MODEL in Forge backend configuration before regenerating.',
+  RATE_LIMIT_EXCEEDED:
+    'The Gemini API rate limit was reached temporarily. Wait a few seconds and retry generation.',
+  AI_TIMEOUT:
+    'Specification generation took longer than expected. Retry generation — very large PRDs may need to be split into smaller pages.',
+  AI_UNAVAILABLE:
+    'The AI service or Forge background queue was temporarily unavailable. Wait a moment and retry.',
+  MALFORMED_AI_RESPONSE:
+    'The AI output could not be parsed cleanly as structured JSON. Retrying usually resolves this.',
+  SCHEMA_VALIDATION_FAILED:
+    'The AI output did not match the required specification schema. Retry generation to run a fresh validated pass.',
+  EMPTY_AI_RESPONSE:
+    'The AI service returned an empty specification response. Retry generation to run a fresh pass.',
+  EMPTY_PRD:
+    'Add requirements content to the Confluence page, refresh the source PRD, and re-run upstream stages first.',
+  OVERSIZED_PRD:
+    'The combined PRD and upstream context exceed the processing limit. Split the PRD into smaller pages.',
+  HIGH_SEVERITY_ACKNOWLEDGEMENT_REQUIRED:
+    'Review the high/critical unresolved intelligence findings or tick the acknowledgement checkbox before generating.',
+};
+
+export function getSpecGenerationErrorGuidance(
+  code: EngineeringSpecErrorCode,
+): string | undefined {
+  return SPEC_ERROR_GUIDANCE[code];
+}
+
+export function canRetrySpecGenerationError(
+  error: EngineeringSpecError,
+): boolean {
+  if (!error.retryable) {
+    return false;
+  }
+  return (
+    error.code !== 'EMPTY_PRD' &&
+    error.code !== 'OVERSIZED_PRD' &&
+    error.code !== 'MISSING_API_KEY' &&
+    error.code !== 'INVALID_API_KEY' &&
+    error.code !== 'INVALID_MODEL' &&
+    error.code !== 'MISSING_PAGE_CONTEXT' &&
+    error.code !== 'UNSUPPORTED_CONTENT_TYPE' &&
+    error.code !== 'EXTRACTION_REQUIRED' &&
+    error.code !== 'INTELLIGENCE_REQUIRED' &&
+    error.code !== 'HIGH_SEVERITY_ACKNOWLEDGEMENT_REQUIRED' &&
+    error.code !== 'INVALID_INPUT' &&
+    error.code !== 'SPECIFICATION_NOT_FOUND' &&
+    error.code !== 'ITEM_NOT_FOUND'
+  );
 }

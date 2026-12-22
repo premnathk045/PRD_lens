@@ -37,10 +37,13 @@ export interface RawIntelligencePayload {
   findings: RawIntelligenceFinding[];
 }
 
+import type { AIProviderRequestOptions } from '../services/AIProviderFactory';
+
 export interface IntelligenceServiceInput {
   savedExtraction: StoredPrdAnalysis;
   page?: ConfluencePageData;
   previousAnalysis?: StoredRequirementsIntelligence | null;
+  aiOptions?: AIProviderRequestOptions;
 }
 
 export interface IntelligenceServiceOutput {

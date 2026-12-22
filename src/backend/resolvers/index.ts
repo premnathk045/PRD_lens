@@ -45,6 +45,10 @@ import {
   requirementsIntelligenceRepository,
   type RequirementsIntelligenceRepository,
 } from '../repositories/RequirementsIntelligenceRepository';
+import {
+  userSettingsRepository,
+  type UserSettingsRepository,
+} from '../repositories/UserSettingsRepository';
 import { aiService } from '../services/aiService';
 import {
   isGlobalPageContext,
@@ -172,6 +176,11 @@ import {
   resolveUpdateDeliveryWorkItem,
   resolveValidateJiraProjectCreation,
 } from './jiraResolvers';
+import {
+  resolveGetAiSettings,
+  resolveGetAiUsageDashboard,
+  resolveSaveAiSettings,
+} from './settingsResolvers';
 
 export {
   resolveAnalyzeJiraChangeImpact,
@@ -219,6 +228,9 @@ export {
   resolveUpdateQaSpecReview,
   resolveUpsertDesignClarification,
   resolveUpsertQaClarification,
+  resolveGetAiSettings,
+  resolveSaveAiSettings,
+  resolveGetAiUsageDashboard,
 };
 
 const APP_VERSION = '0.1.0';
@@ -442,6 +454,7 @@ export interface AnalysePrdDependencies {
   confluence?: ConfluenceService;
   repository?: AnalysisRepository;
   queueClient?: AnalysisQueueClient;
+  userSettingsRepository?: UserSettingsRepository;
 }
 
 export async function resolveAnalysePrd(
@@ -452,6 +465,7 @@ export async function resolveAnalysePrd(
   const confluence = deps.confluence ?? confluenceService;
   const repository = deps.repository ?? analysisRepository;
   const queueClient = deps.queueClient ?? defaultAnalysisQueueClient;
+  const settingsRepo = deps.userSettingsRepository ?? userSettingsRepository;
 
   const auth = resolveAuthorizedContext(resolverContext, payload, confluence);
   if ('error' in auth) {
@@ -589,9 +603,9 @@ export async function resolveAnalysePrd(
     };
   }
 
-  // Reuse active in-flight job for the same version unless explicitly forced.
+  // Reuse an active in-flight job for the same PRD version to prevent
+  // duplicate overlapping Gemini runs across retries or multiple tabs.
   if (
-    !payload?.forceReanalyse &&
     isJobActive(existingJob) &&
     existingJob.pageVersion === page.version.number &&
     !isJobTimedOut(existingJob)
@@ -618,12 +632,19 @@ export async function resolveAnalysePrd(
   };
 
   try {
+    const selectedModel = await settingsRepo.getEffectiveGeminiModel(
+      resolverContext?.accountId,
+    );
     await repository.saveJobInput(jobRunId, page);
     await repository.saveJob(jobRecord);
     await queueClient.enqueue({
       jobRunId,
       pageId: page.id,
       pageVersion: page.version.number,
+      selectedModel,
+      ...(resolverContext?.accountId
+        ? { accountId: resolverContext.accountId }
+        : {}),
     });
   } catch (error) {
     await repository.deleteJobInput(jobRunId);
@@ -747,6 +768,7 @@ export interface IntelligenceResolverDependencies {
   extractionRepository?: AnalysisRepository;
   intelligenceRepository?: RequirementsIntelligenceRepository;
   queueClient?: AnalysisQueueClient;
+  userSettingsRepository?: UserSettingsRepository;
 }
 
 function mapPageErrorToIntelligenceError(
@@ -860,6 +882,7 @@ export async function resolveAnalyseIntelligence(
   const intelligenceRepo =
     deps.intelligenceRepository ?? requirementsIntelligenceRepository;
   const queueClient = deps.queueClient ?? defaultAnalysisQueueClient;
+  const settingsRepo = deps.userSettingsRepository ?? userSettingsRepository;
 
   const auth = resolveAuthorizedContext(resolverContext, payload, confluence);
   if ('error' in auth) {
@@ -1034,8 +1057,9 @@ export async function resolveAnalyseIntelligence(
     };
   }
 
+  // Reuse an active in-flight job for the same extraction & PRD version
+  // to prevent duplicate overlapping Gemini runs across retries or tabs.
   if (
-    !payload?.forceReanalyse &&
     isJobActive(existingJob) &&
     existingJob.extractionId === currentExtractionId &&
     existingJob.pageVersion === page.version.number &&
@@ -1065,6 +1089,9 @@ export async function resolveAnalyseIntelligence(
   };
 
   try {
+    const selectedModel = await settingsRepo.getEffectiveGeminiModel(
+      resolverContext?.accountId,
+    );
     await intelligenceRepo.saveJobInput(jobRunId, {
       page,
       expectedExtractionId: currentExtractionId,
@@ -1077,6 +1104,10 @@ export async function resolveAnalyseIntelligence(
       pageId: page.id,
       pageVersion: page.version.number,
       extractionId: currentExtractionId,
+      selectedModel,
+      ...(resolverContext?.accountId
+        ? { accountId: resolverContext.accountId }
+        : {}),
     });
   } catch (error) {
     await intelligenceRepo.deleteJobInput(jobRunId);
@@ -1359,6 +1390,7 @@ export interface EngineeringSpecResolverDependencies {
   intelligenceRepository?: RequirementsIntelligenceRepository;
   engineeringSpecRepository?: EngineeringSpecificationRepository;
   queueClient?: AnalysisQueueClient;
+  userSettingsRepository?: UserSettingsRepository;
 }
 
 function mapPageErrorToEngineeringSpecError(
@@ -1741,8 +1773,9 @@ export async function resolveGenerateEngineeringSpec(
     };
   }
 
+  // Reuse an active in-flight job for the same PRD version, extraction, and
+  // intelligence analysis to prevent duplicate overlapping Gemini runs.
   if (
-    !payload?.forceRegenerate &&
     isJobActive(existingJob) &&
     existingJob.pageVersion === page.version.number &&
     existingJob.extractionId === currentExtractionId &&
@@ -1774,6 +1807,10 @@ export async function resolveGenerateEngineeringSpec(
   };
 
   try {
+    const settingsRepo = deps.userSettingsRepository ?? userSettingsRepository;
+    const selectedModel = await settingsRepo.getEffectiveGeminiModel(
+      resolverContext?.accountId,
+    );
     await engSpecRepo.saveJobInput(jobRunId, {
       page,
       expectedExtractionId: currentExtractionId,
@@ -1789,6 +1826,10 @@ export async function resolveGenerateEngineeringSpec(
       pageVersion: page.version.number,
       extractionId: currentExtractionId,
       intelligenceAnalysisId: savedIntelligence.analysisId,
+      selectedModel,
+      ...(resolverContext?.accountId
+        ? { accountId: resolverContext.accountId }
+        : {}),
     });
   } catch (error) {
     await engSpecRepo.deleteJobInput(jobRunId);
@@ -2907,5 +2948,17 @@ export const handler = makeResolver<PrdLensesResolverDefs>({
   getPrdExecutionGraph: async (req) => {
     const context = req.context as ForgeResolverContext | undefined;
     return resolveGetPrdExecutionGraph(context, req.payload);
+  },
+  getAiSettings: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveGetAiSettings(context);
+  },
+  saveAiSettings: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveSaveAiSettings(context, req.payload);
+  },
+  getAiUsageDashboard: async (req) => {
+    const context = req.context as ForgeResolverContext | undefined;
+    return resolveGetAiUsageDashboard(context);
   },
 });

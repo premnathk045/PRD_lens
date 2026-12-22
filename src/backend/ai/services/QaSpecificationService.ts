@@ -43,6 +43,7 @@ import type {
 import {
   defaultAIProviderFactory,
   type AIProviderFactory,
+  type AIProviderRequestOptions,
 } from './AIProviderFactory';
 import {
   buildLensGroundingCorpus,
@@ -116,12 +117,15 @@ export function createQaSpecificationService(
   const maxTotalChars = options.maxTotalChars ?? DEFAULT_LENS_MAX_TOTAL_CHARS;
   const maxBatches = options.maxBatches ?? DEFAULT_LENS_MAX_BATCHES;
 
-  function resolveProvider(): AIProvider {
+  function resolveProvider(aiOptions?: AIProviderRequestOptions): AIProvider {
     if (options.provider) {
       return options.provider;
     }
     try {
-      return factory.createProvider();
+      return factory.createProvider({
+        ...aiOptions,
+        feature: 'qa_spec',
+      });
     } catch (error) {
       throw mapAIProviderError(error, 'QA Specification');
     }
@@ -196,7 +200,7 @@ export function createQaSpecificationService(
           maxTotalChars,
         });
 
-      const provider = resolveProvider();
+      const provider = resolveProvider(input.aiOptions);
       const requirements = savedExtraction.extraction.requirements;
       const findings = savedIntelligence.findings;
 

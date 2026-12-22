@@ -1,3 +1,12 @@
+export {
+  AdsAiProcessingPanel,
+  DEFAULT_STAGE_INTERVAL_MS,
+  formatElapsedDuration,
+  getActiveStageIndex,
+  type AdsAiProcessingPanelProps,
+  type AdsAiProcessingStage,
+  type AiProcessingBackendStatus,
+} from './AdsAiProcessingPanel';
 export { AdsButton, type AdsButtonAppearance, type AdsButtonProps } from './AdsButton';
 export { AdsConfirmDialog, type AdsConfirmDialogProps } from './AdsConfirmDialog';
 export { AdsEmptyState, type AdsEmptyStateProps } from './AdsEmptyState';

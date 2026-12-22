@@ -47,6 +47,10 @@ import {
   type RequirementsIntelligenceRepository,
 } from '../repositories/RequirementsIntelligenceRepository';
 import {
+  userSettingsRepository,
+  type UserSettingsRepository,
+} from '../repositories/UserSettingsRepository';
+import {
   confluenceService,
   type ConfluenceService,
 } from '../services/confluenceService';
@@ -113,6 +117,7 @@ export interface TeamLensResolverDependencies {
   designSpecRepository?: DesignSpecificationRepository;
   qaSpecRepository?: QaSpecificationRepository;
   queueClient?: TeamLensQueueClient;
+  userSettingsRepository?: UserSettingsRepository;
 }
 
 function isJobActive<
@@ -614,8 +619,9 @@ async function resolveGenerateLensSpec<TStored, THistory>(
     };
   }
 
+  // Reuse an active in-flight job for the same PRD version, extraction, and
+  // intelligence analysis to prevent duplicate overlapping Gemini runs.
   if (
-    !payload?.forceRegenerate &&
     isJobActive(existingJob) &&
     existingJob.pageVersion === page.version.number &&
     existingJob.extractionId === currentExtractionId &&
@@ -647,6 +653,10 @@ async function resolveGenerateLensSpec<TStored, THistory>(
   };
 
   try {
+    const settingsRepo = deps.userSettingsRepository ?? userSettingsRepository;
+    const selectedModel = await settingsRepo.getEffectiveGeminiModel(
+      resolverContext?.accountId,
+    );
     await repo.saveJobInput(jobRunId, {
       page,
       expectedExtractionId: currentExtractionId,
@@ -661,6 +671,10 @@ async function resolveGenerateLensSpec<TStored, THistory>(
       pageVersion: page.version.number,
       extractionId: currentExtractionId,
       intelligenceAnalysisId: savedIntelligence.analysisId,
+      selectedModel,
+      ...(resolverContext?.accountId
+        ? { accountId: resolverContext.accountId }
+        : {}),
     });
   } catch (error) {
     await repo.deleteJobInput(jobRunId);

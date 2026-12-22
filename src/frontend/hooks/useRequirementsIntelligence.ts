@@ -7,6 +7,7 @@ import {
   updateIntelligenceFindingStatus,
 } from '../services/forgeBridgeService';
 import type {
+  AnalysisJobStatus,
   ConfluencePageData,
   FindingStatus,
   IntelligenceError,
@@ -15,8 +16,14 @@ import type {
   StoredPrdAnalysis,
   StoredRequirementsIntelligence,
 } from '../types';
+import type {
+  AnalyseTriggerOptions,
+  ExtractionUiJobStatus,
+} from './useRequirementsExtraction';
 
 const POLL_INTERVAL_MS = 2_000;
+const MAX_TRANSIENT_POLL_ERRORS = 4;
+const MAX_POLL_BACKOFF_MS = 8_000;
 
 export interface UseRequirementsIntelligenceOptions {
   page: ConfluencePageData | null;
@@ -36,11 +43,15 @@ export interface UseRequirementsIntelligenceResult {
   extractionPageVersion: number | null;
   isLoadingSaved: boolean;
   isAnalysing: boolean;
+  isRetrying: boolean;
+  isPollDegraded: boolean;
+  jobStatus: ExtractionUiJobStatus;
+  jobStartedAt: string | null;
   updatingFindingId: string | null;
   viewingHistoricalVersion: boolean;
   error: IntelligenceError | null;
   reusedCached: boolean;
-  analyse: (options?: { forceReanalyse?: boolean }) => Promise<void>;
+  analyse: (options?: AnalyseTriggerOptions) => Promise<void>;
   updateFindingStatus: (params: {
     analysisId: string;
     findingId: string;
@@ -50,6 +61,18 @@ export interface UseRequirementsIntelligenceResult {
   viewVersion: (analysisId: string | null) => Promise<void>;
   reloadSaved: () => Promise<void>;
   dismissError: () => void;
+}
+
+function mapActiveJobStatus(
+  status: AnalysisJobStatus | undefined,
+): ExtractionUiJobStatus {
+  if (status === 'pending') {
+    return 'pending';
+  }
+  if (status === 'running') {
+    return 'running';
+  }
+  return 'idle';
 }
 
 export function useRequirementsIntelligence({
@@ -76,6 +99,10 @@ export function useRequirementsIntelligence({
     !isGlobalMode || Boolean(targetPageId),
   );
   const [isAnalysing, setIsAnalysing] = useState(false);
+  const [isRetrying, setIsRetrying] = useState(false);
+  const [isPollDegraded, setIsPollDegraded] = useState(false);
+  const [jobStatus, setJobStatus] = useState<ExtractionUiJobStatus>('idle');
+  const [jobStartedAt, setJobStartedAt] = useState<string | null>(null);
   const [activeJobRunId, setActiveJobRunId] = useState<string | null>(null);
   const [updatingFindingId, setUpdatingFindingId] = useState<string | null>(
     null,
@@ -84,6 +111,7 @@ export function useRequirementsIntelligence({
   const [reusedCached, setReusedCached] = useState(false);
 
   const inFlightRef = useRef(false);
+  const consecutivePollErrorsRef = useRef(0);
   const activeTargetRef = useRef<string | null>(
     isGlobalMode ? targetPageId : page?.id ?? null,
   );
@@ -94,6 +122,7 @@ export function useRequirementsIntelligence({
       return;
     }
     inFlightRef.current = false;
+    consecutivePollErrorsRef.current = 0;
     setLatestIntelligence(null);
     setInspectedIntelligence(null);
     setHistory([]);
@@ -102,6 +131,10 @@ export function useRequirementsIntelligence({
     setError(null);
     setActiveJobRunId(null);
     setIsAnalysing(false);
+    setIsRetrying(false);
+    setIsPollDegraded(false);
+    setJobStatus('idle');
+    setJobStartedAt(null);
     setReusedCached(false);
   }, [isGlobalMode, targetPageId]);
 
@@ -130,7 +163,10 @@ export function useRequirementsIntelligence({
       setReusedCached(Boolean(result.intelligence));
       if (result.activeJob) {
         setActiveJobRunId(result.activeJob.jobRunId);
+        setJobStatus(mapActiveJobStatus(result.activeJob.status));
+        setJobStartedAt(result.activeJob.startedAt);
         setIsAnalysing(true);
+        setIsPollDegraded(false);
       }
     } else if (result.error.code !== 'MISSING_PAGE_CONTEXT') {
       setError(result.error);
@@ -151,7 +187,17 @@ export function useRequirementsIntelligence({
       setReusedCached(Boolean(preloaded.intelligence));
       if (preloaded.activeJob) {
         setActiveJobRunId(preloaded.activeJob.jobRunId);
+        setJobStatus(mapActiveJobStatus(preloaded.activeJob.status));
+        setJobStartedAt(preloaded.activeJob.startedAt);
         setIsAnalysing(true);
+        setIsPollDegraded(false);
+      } else {
+        setActiveJobRunId(null);
+        setJobStatus('idle');
+        setJobStartedAt(null);
+        setIsAnalysing(false);
+        setIsRetrying(false);
+        setIsPollDegraded(false);
       }
     } else if (preloaded.error.code !== 'MISSING_PAGE_CONTEXT') {
       setError(preloaded.error);
@@ -179,6 +225,23 @@ export function useRequirementsIntelligence({
     let cancelled = false;
     let timerId: ReturnType<typeof setTimeout> | null = null;
     const requestedPageId = isGlobalMode ? targetPageId : null;
+    consecutivePollErrorsRef.current = 0;
+
+    function finishPolling() {
+      setIsAnalysing(false);
+      setIsRetrying(false);
+      setIsPollDegraded(false);
+      setJobStatus('idle');
+      setJobStartedAt(null);
+      setActiveJobRunId(null);
+      consecutivePollErrorsRef.current = 0;
+    }
+
+    function scheduleNext(delayMs: number) {
+      timerId = setTimeout(() => {
+        void pollStatus();
+      }, delayMs);
+    }
 
     async function pollStatus() {
       const statusResult = await fetchIntelligenceStatus(
@@ -197,10 +260,30 @@ export function useRequirementsIntelligence({
         if (statusResult.history.length > 0) {
           setHistory(statusResult.history);
         }
+
+        consecutivePollErrorsRef.current += 1;
+        const canRetryPoll =
+          statusResult.error.retryable &&
+          consecutivePollErrorsRef.current <= MAX_TRANSIENT_POLL_ERRORS;
+
+        if (canRetryPoll) {
+          setIsPollDegraded(true);
+          const backoffMs = Math.min(
+            MAX_POLL_BACKOFF_MS,
+            POLL_INTERVAL_MS * consecutivePollErrorsRef.current,
+          );
+          scheduleNext(backoffMs);
+          return;
+        }
+
         setError(statusResult.error);
-        setIsAnalysing(false);
-        setActiveJobRunId(null);
+        finishPolling();
         return;
+      }
+
+      if (consecutivePollErrorsRef.current > 0) {
+        consecutivePollErrorsRef.current = 0;
+        setIsPollDegraded(false);
       }
 
       const job = statusResult.job;
@@ -211,8 +294,14 @@ export function useRequirementsIntelligence({
         if (statusResult.history.length > 0) {
           setHistory(statusResult.history);
         }
-        setIsAnalysing(false);
-        setActiveJobRunId(null);
+        finishPolling();
+        return;
+      }
+
+      if (job.status === 'pending' || job.status === 'running') {
+        setJobStatus(job.status);
+        setJobStartedAt(job.startedAt);
+        scheduleNext(POLL_INTERVAL_MS);
         return;
       }
 
@@ -224,8 +313,7 @@ export function useRequirementsIntelligence({
         setHistory(statusResult.history);
         setReusedCached(false);
         setError(null);
-        setIsAnalysing(false);
-        setActiveJobRunId(null);
+        finishPolling();
         return;
       }
 
@@ -244,19 +332,14 @@ export function useRequirementsIntelligence({
             retryable: true,
           },
         );
-        setIsAnalysing(false);
-        setActiveJobRunId(null);
+        finishPolling();
         return;
       }
 
-      timerId = setTimeout(() => {
-        void pollStatus();
-      }, POLL_INTERVAL_MS);
+      scheduleNext(POLL_INTERVAL_MS);
     }
 
-    timerId = setTimeout(() => {
-      void pollStatus();
-    }, POLL_INTERVAL_MS);
+    scheduleNext(POLL_INTERVAL_MS);
 
     return () => {
       cancelled = true;
@@ -267,14 +350,21 @@ export function useRequirementsIntelligence({
   }, [activeJobRunId, isGlobalMode, targetPageId]);
 
   const analyse = useCallback(
-    async (options?: { forceReanalyse?: boolean }) => {
+    async (options?: AnalyseTriggerOptions) => {
       if (inFlightRef.current || isAnalysing) {
         return;
       }
 
       const requestedPageId = isGlobalMode ? targetPageId : page?.id ?? null;
+      const isRetryRun = Boolean(options?.isRetry || error);
+
       inFlightRef.current = true;
+      consecutivePollErrorsRef.current = 0;
       setIsAnalysing(true);
+      setIsRetrying(isRetryRun);
+      setIsPollDegraded(false);
+      setJobStatus('submitting');
+      setJobStartedAt(new Date().toISOString());
       setError(null);
 
       try {
@@ -305,13 +395,18 @@ export function useRequirementsIntelligence({
             setReusedCached(result.reusedCached);
             setError(null);
             setActiveJobRunId(null);
+            setJobStatus('idle');
+            setJobStartedAt(null);
             setIsAnalysing(false);
+            setIsRetrying(false);
             return;
           }
 
           if (result.savedIntelligence) {
             setLatestIntelligence(result.savedIntelligence);
           }
+          setJobStatus(mapActiveJobStatus(result.job.status));
+          setJobStartedAt(result.job.startedAt);
           setActiveJobRunId(result.job.jobRunId);
           return;
         }
@@ -327,13 +422,17 @@ export function useRequirementsIntelligence({
         }
         setError(result.error);
         setActiveJobRunId(null);
+        setJobStatus('idle');
+        setJobStartedAt(null);
         setIsAnalysing(false);
+        setIsRetrying(false);
       } finally {
         inFlightRef.current = false;
       }
     },
     [
       currentExtractionId,
+      error,
       isAnalysing,
       isGlobalMode,
       onPageSynced,
@@ -434,6 +533,10 @@ export function useRequirementsIntelligence({
     extractionPageVersion,
     isLoadingSaved,
     isAnalysing,
+    isRetrying,
+    isPollDegraded,
+    jobStatus,
+    jobStartedAt,
     updatingFindingId,
     viewingHistoricalVersion,
     error,

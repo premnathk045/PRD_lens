@@ -350,3 +350,106 @@ test('handles Forge KVS storage errors cleanly without crashing', async () => {
     },
   );
 });
+
+test('prevents duplicate overlapping extraction jobs even when forceReanalyse is true', async () => {
+  const repository = createAnalysisRepository(createInMemoryKvs());
+  const queuedPayloads: AnalysisQueuePayload[] = [];
+  const queueClient: AnalysisQueueClient = {
+    async enqueue(payload) {
+      queuedPayloads.push(payload);
+      return `q-${queuedPayloads.length}`;
+    },
+  };
+  const confluence = createMockConfluenceService(() => 1);
+
+  const first = await resolveAnalysePrd(
+    SAMPLE_CONTEXT,
+    { forceReanalyse: false },
+    { confluence, repository, queueClient },
+  );
+  assert.equal(first.ok, true);
+  assert.equal(queuedPayloads.length, 1);
+
+  const duplicateForce = await resolveAnalysePrd(
+    SAMPLE_CONTEXT,
+    { forceReanalyse: true },
+    { confluence, repository, queueClient },
+  );
+  assert.equal(duplicateForce.ok, true);
+  if (first.ok && first.status === 'pending' && duplicateForce.ok && duplicateForce.status === 'pending') {
+    assert.equal(duplicateForce.job.jobRunId, first.job.jobRunId);
+  }
+  assert.equal(queuedPayloads.length, 1);
+});
+
+test('fails with retryable EMPTY_AI_RESPONSE and preserves saved analysis when AI returns empty payload', async () => {
+  const repository = createAnalysisRepository(createInMemoryKvs());
+  const queuedPayloads: AnalysisQueuePayload[] = [];
+  const queueClient: AnalysisQueueClient = {
+    async enqueue(payload) {
+      queuedPayloads.push(payload);
+      return `q-${queuedPayloads.length}`;
+    },
+  };
+  let currentVersion = 1;
+  const confluence = createMockConfluenceService(() => currentVersion);
+
+  const validService = createRequirementsExtractionService({
+    provider: new MockAIProvider(),
+  });
+  const emptyService = createRequirementsExtractionService({
+    provider: new MockAIProvider(async () => ({
+      rawText: '{}',
+      parsedJson: {
+        executiveSummary: '',
+        problemStatement: '',
+        objectives: [],
+        personas: [],
+        requirements: [],
+        constraints: [],
+        assumptions: [],
+        successMetrics: [],
+        acceptanceCriteria: [],
+        integrations: [],
+        outOfScope: [],
+      },
+      metadata: {
+        provider: 'mock',
+        model: 'mock',
+        isMock: true,
+      },
+    })),
+  });
+
+  const v1 = await resolveAnalysePrd(
+    SAMPLE_CONTEXT,
+    { forceReanalyse: false },
+    { confluence, repository, queueClient },
+  );
+  assert.equal(v1.ok, true);
+  await processAnalysisJob(queuedPayloads[0], {
+    extractionService: validService,
+    repository,
+  });
+
+  currentVersion = 2;
+  const v2 = await resolveAnalysePrd(
+    SAMPLE_CONTEXT,
+    { expectedPageVersion: 2, forceReanalyse: true },
+    { confluence, repository, queueClient },
+  );
+  assert.equal(v2.ok, true);
+  await processAnalysisJob(queuedPayloads[1], {
+    extractionService: emptyService,
+    repository,
+  });
+
+  const status = await resolveAnalysisStatus(SAMPLE_CONTEXT, confluence, repository);
+  assert.equal(status.ok, true);
+  if (status.ok) {
+    assert.equal(status.job?.status, 'failed');
+    assert.equal(status.job?.error?.code, 'EMPTY_AI_RESPONSE');
+    assert.equal(status.job?.error?.retryable, true);
+    assert.equal(status.savedAnalysis?.pageVersion, 1);
+  }
+});

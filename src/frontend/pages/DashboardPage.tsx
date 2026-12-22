@@ -51,6 +51,10 @@ export const DashboardPage: React.FC = () => {
     analysis,
     isLoadingSaved,
     isAnalysing,
+    isRetrying: isRetryingExtraction,
+    isPollDegraded: isExtractionPollDegraded,
+    jobStatus: extractionJobStatus,
+    jobStartedAt: extractionJobStartedAt,
     error: extractionError,
     reusedCached,
     analyse,
@@ -67,6 +71,10 @@ export const DashboardPage: React.FC = () => {
     currentExtractionId,
     isLoadingSaved: isLoadingIntelligence,
     isAnalysing: isAnalysingIntelligence,
+    isRetrying: isRetryingIntelligence,
+    isPollDegraded: isIntelligencePollDegraded,
+    jobStatus: intelligenceJobStatus,
+    jobStartedAt: intelligenceJobStartedAt,
     updatingFindingId,
     viewingHistoricalVersion,
     error: intelligenceError,
@@ -89,6 +97,10 @@ export const DashboardPage: React.FC = () => {
     unresolvedHighSeverityCount,
     isLoadingSaved: isLoadingEngSpec,
     isGenerating: isGeneratingEngSpec,
+    isRetrying: isRetryingEngSpec,
+    isPollDegraded: isEngSpecPollDegraded,
+    jobStatus: engSpecJobStatus,
+    jobStartedAt: engSpecJobStartedAt,
     isSavingMutation: isSavingEngSpecMutation,
     viewingHistoricalVersion: viewingHistoricalEngSpec,
     error: engSpecError,
@@ -213,6 +225,10 @@ export const DashboardPage: React.FC = () => {
             analysis={analysis}
             isLoadingSaved={isLoadingSaved}
             isAnalysing={isAnalysing}
+            isRetrying={isRetryingExtraction}
+            isPollDegraded={isExtractionPollDegraded}
+            jobStatus={extractionJobStatus}
+            jobStartedAt={extractionJobStartedAt}
             isRefreshingPage={isRefreshingPage}
             reusedCached={reusedCached}
             error={extractionError}
@@ -234,6 +250,10 @@ export const DashboardPage: React.FC = () => {
             currentExtractionId={currentExtractionId}
             isLoadingSaved={isLoadingIntelligence}
             isAnalysing={isAnalysingIntelligence}
+            isRetrying={isRetryingIntelligence}
+            isPollDegraded={isIntelligencePollDegraded}
+            jobStatus={intelligenceJobStatus}
+            jobStartedAt={intelligenceJobStartedAt}
             isRefreshingPage={isRefreshingPage}
             updatingFindingId={updatingFindingId}
             viewingHistoricalVersion={viewingHistoricalVersion}
@@ -265,6 +285,10 @@ export const DashboardPage: React.FC = () => {
             unresolvedHighSeverityCount={unresolvedHighSeverityCount}
             isLoadingSaved={isLoadingEngSpec}
             isGenerating={isGeneratingEngSpec}
+            isRetrying={isRetryingEngSpec}
+            isPollDegraded={isEngSpecPollDegraded}
+            jobStatus={engSpecJobStatus}
+            jobStartedAt={engSpecJobStartedAt}
             isSavingMutation={isSavingEngSpecMutation}
             isRefreshingPage={isRefreshingPage}
             viewingHistoricalVersion={viewingHistoricalEngSpec}

@@ -1033,9 +1033,10 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.GeminiProvider = exports.GEMINI_API_BASE_URL = exports.GEMINI_FLASH_LITE_MODEL = exports.DEFAULT_GEMINI_MODEL = void 0;
 var api_1 = __webpack_require__(7274);
+var aiModels_1 = __webpack_require__(4174);
+Object.defineProperty(exports, "DEFAULT_GEMINI_MODEL", ({ enumerable: true, get: function () { return aiModels_1.DEFAULT_GEMINI_MODEL; } }));
+Object.defineProperty(exports, "GEMINI_FLASH_LITE_MODEL", ({ enumerable: true, get: function () { return aiModels_1.GEMINI_FLASH_LITE_MODEL; } }));
 var AIProvider_1 = __webpack_require__(3400);
-exports.DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
-exports.GEMINI_FLASH_LITE_MODEL = 'gemini-3.5-flash-lite';
 exports.GEMINI_API_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 var DEFAULT_TIMEOUT_MS = 120000;
 var DEFAULT_MAX_RETRIES = 1;
@@ -1143,7 +1144,7 @@ function buildGenerationConfig(model, responseJsonSchema) {
         responseJsonSchema: responseJsonSchema,
     };
     // Gemini 3 Flash models default to MEDIUM thinking; LOW keeps structured
-    // extraction fast inside Forge's 25-second resolver invocation ceiling.
+    // extraction responsive inside the 300-second async Forge consumer worker.
     if (model.startsWith('gemini-3') && !model.includes('flash-lite')) {
         config.thinkingConfig = {
             thinkingLevel: 'LOW',
@@ -1158,7 +1159,7 @@ var GeminiProvider = /** @class */ (function () {
         this.id = 'gemini';
         this.isMock = false;
         this.apiKey = ((_a = options.apiKey) !== null && _a !== void 0 ? _a : '').trim();
-        this.model = ((_b = options.model) !== null && _b !== void 0 ? _b : exports.DEFAULT_GEMINI_MODEL).trim();
+        this.model = ((_b = options.model) !== null && _b !== void 0 ? _b : aiModels_1.DEFAULT_GEMINI_MODEL).trim();
         this.httpFetch = (_c = options.httpFetch) !== null && _c !== void 0 ? _c : api_1.fetch;
         this.defaultTimeoutMs = (_d = options.timeoutMs) !== null && _d !== void 0 ? _d : DEFAULT_TIMEOUT_MS;
         this.maxRetries = (_e = options.maxRetries) !== null && _e !== void 0 ? _e : DEFAULT_MAX_RETRIES;
@@ -1166,7 +1167,7 @@ var GeminiProvider = /** @class */ (function () {
     }
     GeminiProvider.prototype.generateStructuredOutput = function (request) {
         return __awaiter(this, void 0, void 0, function () {
-            var endpoint, timeoutMs, payloadBody, lastError, attempt, error_1, providerError, shouldRetry;
+            var endpoint, timeoutMs, payloadBody, lastError, attempt, error_1, providerError, shouldRetry, baseDelayMs;
             var _a;
             return __generator(this, function (_b) {
                 switch (_b.label) {
@@ -1224,11 +1225,16 @@ var GeminiProvider = /** @class */ (function () {
                         lastError = providerError;
                         shouldRetry = providerError.retryable &&
                             providerError.code !== 'AI_TIMEOUT' &&
+                            providerError.code !== 'EMPTY_AI_RESPONSE' &&
+                            providerError.code !== 'MALFORMED_AI_RESPONSE' &&
                             attempt < this.maxRetries;
                         if (!shouldRetry) {
                             throw providerError;
                         }
-                        return [4 /*yield*/, sleep(this.retryDelayMs * (attempt + 1))];
+                        baseDelayMs = this.retryDelayMs > 0 && providerError.code === 'RATE_LIMIT_EXCEEDED'
+                            ? Math.max(this.retryDelayMs, 1500)
+                            : this.retryDelayMs;
+                        return [4 /*yield*/, sleep(baseDelayMs * (attempt + 1))];
                     case 5:
                         _b.sent();
                         return [3 /*break*/, 6];
@@ -1309,7 +1315,7 @@ var GeminiProvider = /** @class */ (function () {
                         throw new AIProvider_1.AIProviderError({
                             code: 'MALFORMED_AI_RESPONSE',
                             provider: 'gemini',
-                            retryable: false,
+                            retryable: true,
                             httpStatus: response.status,
                             message: 'Received an unreadable JSON envelope from the Gemini API.',
                         });
@@ -1321,7 +1327,7 @@ var GeminiProvider = /** @class */ (function () {
                             throw new AIProvider_1.AIProviderError({
                                 code: 'MALFORMED_AI_RESPONSE',
                                 provider: 'gemini',
-                                retryable: false,
+                                retryable: true,
                                 message: 'Unexpected Gemini API response structure.',
                             });
                         }
@@ -1345,7 +1351,7 @@ var GeminiProvider = /** @class */ (function () {
                             throw new AIProvider_1.AIProviderError({
                                 code: 'EMPTY_AI_RESPONSE',
                                 provider: 'gemini',
-                                retryable: false,
+                                retryable: true,
                                 message: finishReason && finishReason !== 'STOP'
                                     ? "Gemini returned an empty response (finish reason: ".concat(finishReason, ").")
                                     : 'Gemini returned an empty response.',
@@ -1358,7 +1364,7 @@ var GeminiProvider = /** @class */ (function () {
                             throw new AIProvider_1.AIProviderError({
                                 code: 'MALFORMED_AI_RESPONSE',
                                 provider: 'gemini',
-                                retryable: false,
+                                retryable: true,
                                 message: 'Gemini returned output that was not valid JSON. Please retry the analysis.',
                             });
                         }
@@ -2690,6 +2696,150 @@ var MockAIProvider = /** @class */ (function () {
     return MockAIProvider;
 }());
 exports.MockAIProvider = MockAIProvider;
+
+
+/***/ },
+
+/***/ 1086
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.TrackedAIProvider = exports.defaultAIUsageTracker = void 0;
+var AIUsageRepository_1 = __webpack_require__(865);
+var AIProvider_1 = __webpack_require__(3400);
+exports.defaultAIUsageTracker = {
+    record: function (event) {
+        return __awaiter(this, void 0, void 0, function () {
+            var error_1;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        _a.trys.push([0, 2, , 3]);
+                        return [4 /*yield*/, AIUsageRepository_1.aiUsageRepository.recordUsageEvent(event)];
+                    case 1:
+                        _a.sent();
+                        return [3 /*break*/, 3];
+                    case 2:
+                        error_1 = _a.sent();
+                        console.error('[TrackedAIProvider] Failed to record AI usage telemetry', {
+                            feature: event.feature,
+                            model: event.model,
+                            errorName: error_1 instanceof Error ? error_1.name : 'UnknownError',
+                        });
+                        return [3 /*break*/, 3];
+                    case 3: return [2 /*return*/];
+                }
+            });
+        });
+    },
+};
+/**
+ * Wraps an AIProvider to capture logical request outcomes and actual token
+ * usage at the provider boundary (avoiding double-counting internal HTTP retries
+ * and skipping mock providers).
+ */
+var TrackedAIProvider = /** @class */ (function () {
+    function TrackedAIProvider(inner, tracker, context) {
+        if (context === void 0) { context = {}; }
+        this.inner = inner;
+        this.tracker = tracker;
+        this.context = context;
+        this.callCounter = 0;
+        this.id = inner.id;
+        this.model = inner.model;
+        this.isMock = inner.isMock;
+    }
+    TrackedAIProvider.prototype.generateStructuredOutput = function (request) {
+        return __awaiter(this, void 0, void 0, function () {
+            var feature, requestKey, response, error_2, errorCode;
+            var _a, _b, _c;
+            return __generator(this, function (_d) {
+                switch (_d.label) {
+                    case 0:
+                        this.callCounter += 1;
+                        feature = (_b = (_a = request.feature) !== null && _a !== void 0 ? _a : this.context.feature) !== null && _b !== void 0 ? _b : 'unknown';
+                        requestKey = (_c = request.requestKey) !== null && _c !== void 0 ? _c : (this.context.jobRunId
+                            ? "".concat(this.context.jobRunId, ":").concat(feature, ":").concat(this.callCounter)
+                            : undefined);
+                        _d.label = 1;
+                    case 1:
+                        _d.trys.push([1, 5, , 8]);
+                        return [4 /*yield*/, this.inner.generateStructuredOutput(request)];
+                    case 2:
+                        response = _d.sent();
+                        if (!(!this.inner.isMock && !response.metadata.isMock)) return [3 /*break*/, 4];
+                        return [4 /*yield*/, this.tracker.record({
+                                requestKey: requestKey,
+                                feature: feature,
+                                model: response.metadata.model,
+                                success: true,
+                                usage: response.metadata.usage,
+                            })];
+                    case 3:
+                        _d.sent();
+                        _d.label = 4;
+                    case 4: return [2 /*return*/, response];
+                    case 5:
+                        error_2 = _d.sent();
+                        if (!!this.inner.isMock) return [3 /*break*/, 7];
+                        errorCode = error_2 instanceof AIProvider_1.AIProviderError ? error_2.code : 'AI_UNAVAILABLE';
+                        return [4 /*yield*/, this.tracker.record({
+                                requestKey: requestKey,
+                                feature: feature,
+                                model: this.inner.model,
+                                success: false,
+                                errorCode: errorCode,
+                            })];
+                    case 6:
+                        _d.sent();
+                        _d.label = 7;
+                    case 7: throw error_2;
+                    case 8: return [2 /*return*/];
+                }
+            });
+        });
+    };
+    return TrackedAIProvider;
+}());
+exports.TrackedAIProvider = TrackedAIProvider;
 
 
 /***/ },
@@ -5319,8 +5469,11 @@ function validateExtractedPrdDocument(input) {
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.defaultAIProviderFactory = void 0;
 exports.createAIProviderFactory = createAIProviderFactory;
+var aiModels_1 = __webpack_require__(4174);
+var AIProvider_1 = __webpack_require__(3400);
 var GeminiProvider_1 = __webpack_require__(9365);
 var MockAIProvider_1 = __webpack_require__(9458);
+var TrackedAIProvider_1 = __webpack_require__(1086);
 function parseProviderId(rawValue) {
     var normalized = (rawValue !== null && rawValue !== void 0 ? rawValue : 'gemini').trim().toLowerCase();
     if (normalized === 'gemini' || normalized === 'mock') {
@@ -5328,11 +5481,31 @@ function parseProviderId(rawValue) {
     }
     throw new Error("Unsupported AI_PROVIDER \"".concat(rawValue, "\". Expected \"gemini\" or \"mock\"."));
 }
+function resolveGeminiModel(env, requestedModel) {
+    var _a;
+    if (requestedModel !== undefined) {
+        var validated = (0, aiModels_1.normalizeSupportedGeminiModel)(requestedModel);
+        if (!validated) {
+            throw new AIProvider_1.AIProviderError({
+                code: 'INVALID_MODEL',
+                provider: 'gemini',
+                retryable: false,
+                message: "Selected Gemini model \"".concat(requestedModel, "\" is not in the supported allowlist (").concat(aiModels_1.SUPPORTED_GEMINI_MODELS.join(', '), ")."),
+            });
+        }
+        return validated;
+    }
+    var envModel = ((_a = env.GEMINI_MODEL) !== null && _a !== void 0 ? _a : '').trim();
+    if (envModel.length > 0) {
+        return envModel;
+    }
+    return GeminiProvider_1.DEFAULT_GEMINI_MODEL;
+}
 function createAIProviderFactory(options) {
     if (options === void 0) { options = {}; }
     var getEnv = function () { var _a; return (_a = options.env) !== null && _a !== void 0 ? _a : process.env; };
-    function getConfiguration() {
-        var _a, _b;
+    function getConfiguration(requestOptions) {
+        var _a;
         var env = getEnv();
         var providerId = parseProviderId(env.AI_PROVIDER);
         if (providerId === 'mock') {
@@ -5343,8 +5516,8 @@ function createAIProviderFactory(options) {
                 isMock: true,
             };
         }
-        var model = ((_a = env.GEMINI_MODEL) !== null && _a !== void 0 ? _a : GeminiProvider_1.DEFAULT_GEMINI_MODEL).trim() || GeminiProvider_1.DEFAULT_GEMINI_MODEL;
-        var apiKey = ((_b = env.GEMINI_API_KEY) !== null && _b !== void 0 ? _b : '').trim();
+        var model = resolveGeminiModel(env, requestOptions === null || requestOptions === void 0 ? void 0 : requestOptions.model);
+        var apiKey = ((_a = env.GEMINI_API_KEY) !== null && _a !== void 0 ? _a : '').trim();
         return {
             providerId: 'gemini',
             model: model,
@@ -5352,29 +5525,42 @@ function createAIProviderFactory(options) {
             isMock: false,
         };
     }
-    function createProvider() {
-        var _a, _b;
+    function createProvider(requestOptions) {
+        var _a;
         var env = getEnv();
         var providerId = parseProviderId(env.AI_PROVIDER);
+        var provider;
         if (providerId === 'mock') {
-            return new MockAIProvider_1.MockAIProvider();
+            provider = new MockAIProvider_1.MockAIProvider();
         }
-        var model = ((_a = env.GEMINI_MODEL) !== null && _a !== void 0 ? _a : GeminiProvider_1.DEFAULT_GEMINI_MODEL).trim() || GeminiProvider_1.DEFAULT_GEMINI_MODEL;
-        var apiKey = ((_b = env.GEMINI_API_KEY) !== null && _b !== void 0 ? _b : '').trim();
-        return new GeminiProvider_1.GeminiProvider({
-            apiKey: apiKey,
-            model: model,
-            httpFetch: options.httpFetch,
-            timeoutMs: options.timeoutMs,
-            maxRetries: options.maxRetries,
-        });
+        else {
+            var model = resolveGeminiModel(env, requestOptions === null || requestOptions === void 0 ? void 0 : requestOptions.model);
+            var apiKey = ((_a = env.GEMINI_API_KEY) !== null && _a !== void 0 ? _a : '').trim();
+            provider = new GeminiProvider_1.GeminiProvider({
+                apiKey: apiKey,
+                model: model,
+                httpFetch: options.httpFetch,
+                timeoutMs: options.timeoutMs,
+                maxRetries: options.maxRetries,
+                retryDelayMs: options.retryDelayMs,
+            });
+        }
+        if (options.usageTracker && !provider.isMock) {
+            return new TrackedAIProvider_1.TrackedAIProvider(provider, options.usageTracker, {
+                feature: requestOptions === null || requestOptions === void 0 ? void 0 : requestOptions.feature,
+                jobRunId: requestOptions === null || requestOptions === void 0 ? void 0 : requestOptions.jobRunId,
+            });
+        }
+        return provider;
     }
     return {
         getConfiguration: getConfiguration,
         createProvider: createProvider,
     };
 }
-exports.defaultAIProviderFactory = createAIProviderFactory();
+exports.defaultAIProviderFactory = createAIProviderFactory({
+    usageTracker: TrackedAIProvider_1.defaultAIUsageTracker,
+});
 
 
 /***/ },
@@ -5621,7 +5807,7 @@ function deduplicateRawWorkItems(rawItems) {
 function createDeliveryPlanGenerator(options) {
     var _a;
     if (options === void 0) { options = {}; }
-    var factory = (_a = options.aiProviderFactory) !== null && _a !== void 0 ? _a : (0, AIProviderFactory_1.createAIProviderFactory)();
+    var factory = (_a = options.aiProviderFactory) !== null && _a !== void 0 ? _a : AIProviderFactory_1.defaultAIProviderFactory;
     return {
         generateDeliveryPlan: function (input) {
             return __awaiter(this, void 0, void 0, function () {
@@ -5727,7 +5913,27 @@ function createDeliveryPlanGenerator(options) {
                                 qaSpec: input.qaSpec,
                                 includedLenses: includedLenses,
                             });
-                            provider = (_e = options.aiProvider) !== null && _e !== void 0 ? _e : factory.createProvider();
+                            try {
+                                provider =
+                                    (_e = options.aiProvider) !== null && _e !== void 0 ? _e : factory.createProvider(__assign(__assign({}, input.aiOptions), { feature: 'delivery_plan' }));
+                            }
+                            catch (error) {
+                                if (error instanceof AIProvider_1.AIProviderError) {
+                                    throw new DeliveryPlanGeneratorError({
+                                        code: error.code,
+                                        message: error.message,
+                                        retryable: error.retryable,
+                                        httpStatus: error.httpStatus,
+                                    });
+                                }
+                                throw new DeliveryPlanGeneratorError({
+                                    code: 'UNKNOWN_ERROR',
+                                    retryable: false,
+                                    message: error instanceof Error
+                                        ? error.message
+                                        : 'Invalid AI provider configuration.',
+                                });
+                            }
                             _o.label = 1;
                         case 1:
                             _o.trys.push([1, 3, , 4]);
@@ -6084,12 +6290,12 @@ function createDesignSpecificationService(options) {
     var maxBatchChars = (_c = options.maxBatchChars) !== null && _c !== void 0 ? _c : lensGroundingUtils_1.DEFAULT_LENS_MAX_BATCH_CHARS;
     var maxTotalChars = (_d = options.maxTotalChars) !== null && _d !== void 0 ? _d : lensGroundingUtils_1.DEFAULT_LENS_MAX_TOTAL_CHARS;
     var maxBatches = (_e = options.maxBatches) !== null && _e !== void 0 ? _e : lensGroundingUtils_1.DEFAULT_LENS_MAX_BATCHES;
-    function resolveProvider() {
+    function resolveProvider(aiOptions) {
         if (options.provider) {
             return options.provider;
         }
         try {
-            return factory.createProvider();
+            return factory.createProvider(__assign(__assign({}, aiOptions), { feature: 'design_spec' }));
         }
         catch (error) {
             throw (0, lensGroundingUtils_1.mapAIProviderError)(error, 'Design Specification');
@@ -6162,7 +6368,7 @@ function createDesignSpecificationService(options) {
                                 page: page,
                                 maxTotalChars: maxTotalChars,
                             }), extractionId = _a.extractionId, intelligenceAnalysisId = _a.intelligenceAnalysisId, totalSourceChars = _a.totalSourceChars;
-                            provider = resolveProvider();
+                            provider = resolveProvider(input.aiOptions);
                             requirements = savedExtraction.extraction.requirements;
                             findings = savedIntelligence.findings;
                             useSinglePass = totalSourceChars <= maxSinglePassChars || requirements.length <= 15;
@@ -7312,14 +7518,22 @@ function createEngineeringSpecificationService(options) {
     var maxBatchChars = (_c = options.maxBatchChars) !== null && _c !== void 0 ? _c : exports.DEFAULT_ENG_SPEC_MAX_BATCH_CHARS;
     var maxTotalChars = (_d = options.maxTotalChars) !== null && _d !== void 0 ? _d : exports.DEFAULT_ENG_SPEC_MAX_TOTAL_CHARS;
     var maxBatches = (_e = options.maxBatches) !== null && _e !== void 0 ? _e : exports.DEFAULT_ENG_SPEC_MAX_BATCHES;
-    function resolveProvider() {
+    function resolveProvider(aiOptions) {
         if (options.provider) {
             return options.provider;
         }
         try {
-            return providerFactory.createProvider();
+            return providerFactory.createProvider(__assign(__assign({}, aiOptions), { feature: 'engineering_spec' }));
         }
         catch (error) {
+            if (error instanceof AIProvider_1.AIProviderError) {
+                throw new EngineeringSpecServiceError({
+                    code: error.code,
+                    retryable: error.retryable,
+                    message: error.message,
+                    httpStatus: error.httpStatus,
+                });
+            }
             throw new EngineeringSpecServiceError({
                 code: 'UNKNOWN_ERROR',
                 retryable: false,
@@ -7482,7 +7696,7 @@ function createEngineeringSpecificationService(options) {
                                     message: "The combined PRD, extraction, and intelligence context (".concat(combinedChars.toLocaleString(), " characters) exceeds the processing limit (").concat(maxTotalChars.toLocaleString(), "). Split very large PRDs into smaller Confluence pages."),
                                 });
                             }
-                            provider = resolveProvider();
+                            provider = resolveProvider(input.aiOptions);
                             passResults = [];
                             if (!(combinedChars <= maxSinglePassChars)) return [3 /*break*/, 2];
                             _d = (_c = passResults).push;
@@ -7983,12 +8197,12 @@ function createQaSpecificationService(options) {
     var maxBatchChars = (_c = options.maxBatchChars) !== null && _c !== void 0 ? _c : lensGroundingUtils_1.DEFAULT_LENS_MAX_BATCH_CHARS;
     var maxTotalChars = (_d = options.maxTotalChars) !== null && _d !== void 0 ? _d : lensGroundingUtils_1.DEFAULT_LENS_MAX_TOTAL_CHARS;
     var maxBatches = (_e = options.maxBatches) !== null && _e !== void 0 ? _e : lensGroundingUtils_1.DEFAULT_LENS_MAX_BATCHES;
-    function resolveProvider() {
+    function resolveProvider(aiOptions) {
         if (options.provider) {
             return options.provider;
         }
         try {
-            return factory.createProvider();
+            return factory.createProvider(__assign(__assign({}, aiOptions), { feature: 'qa_spec' }));
         }
         catch (error) {
             throw (0, lensGroundingUtils_1.mapAIProviderError)(error, 'QA Specification');
@@ -8061,7 +8275,7 @@ function createQaSpecificationService(options) {
                                 page: page,
                                 maxTotalChars: maxTotalChars,
                             }), extractionId = _a.extractionId, intelligenceAnalysisId = _a.intelligenceAnalysisId, totalSourceChars = _a.totalSourceChars;
-                            provider = resolveProvider();
+                            provider = resolveProvider(input.aiOptions);
                             requirements = savedExtraction.extraction.requirements;
                             findings = savedIntelligence.findings;
                             useSinglePass = totalSourceChars <= maxSinglePassChars || requirements.length <= 15;
@@ -8998,14 +9212,22 @@ function createRequirementsExtractionService(options) {
     var maxChunkChars = (_c = options.maxChunkChars) !== null && _c !== void 0 ? _c : exports.DEFAULT_MAX_CHUNK_CHARS;
     var maxTotalChars = (_d = options.maxTotalChars) !== null && _d !== void 0 ? _d : exports.DEFAULT_MAX_TOTAL_CHARS;
     var maxChunks = (_e = options.maxChunks) !== null && _e !== void 0 ? _e : exports.DEFAULT_MAX_CHUNKS;
-    function resolveProvider() {
+    function resolveProvider(aiOptions) {
         if (options.provider) {
             return options.provider;
         }
         try {
-            return providerFactory.createProvider();
+            return providerFactory.createProvider(__assign(__assign({}, aiOptions), { feature: 'requirements_extraction' }));
         }
         catch (error) {
+            if (error instanceof AIProvider_1.AIProviderError) {
+                throw new ExtractionServiceError({
+                    code: error.code,
+                    retryable: error.retryable,
+                    message: error.message,
+                    httpStatus: error.httpStatus,
+                });
+            }
             throw new ExtractionServiceError({
                 code: 'UNKNOWN_ERROR',
                 retryable: false,
@@ -9076,7 +9298,7 @@ function createRequirementsExtractionService(options) {
         });
     }
     return {
-        extractFromPage: function (page) {
+        extractFromPage: function (page, aiOptions) {
             return __awaiter(this, void 0, void 0, function () {
                 var formattedText, provider, chunks, chunkResults, i, chunk, result, combinedPayload, normalizedRequirements, assembledDocument, finalValidation, usage;
                 return __generator(this, function (_a) {
@@ -9097,7 +9319,7 @@ function createRequirementsExtractionService(options) {
                                     message: "This PRD is too large to analyse in a single synchronous Forge request (".concat(formattedText.length.toLocaleString(), " characters; limit ").concat(maxTotalChars.toLocaleString(), "). Split it into smaller linked Confluence pages and try again."),
                                 });
                             }
-                            provider = resolveProvider();
+                            provider = resolveProvider(aiOptions);
                             if (formattedText.length <= maxSinglePassChars) {
                                 chunks = [
                                     {
@@ -9958,14 +10180,22 @@ function createRequirementsIntelligenceService(options) {
     var maxBatchChars = (_c = options.maxBatchChars) !== null && _c !== void 0 ? _c : exports.DEFAULT_INTELLIGENCE_MAX_BATCH_CHARS;
     var maxTotalChars = (_d = options.maxTotalChars) !== null && _d !== void 0 ? _d : exports.DEFAULT_INTELLIGENCE_MAX_TOTAL_CHARS;
     var maxBatches = (_e = options.maxBatches) !== null && _e !== void 0 ? _e : exports.DEFAULT_INTELLIGENCE_MAX_BATCHES;
-    function resolveProvider() {
+    function resolveProvider(aiOptions) {
         if (options.provider) {
             return options.provider;
         }
         try {
-            return providerFactory.createProvider();
+            return providerFactory.createProvider(__assign(__assign({}, aiOptions), { feature: 'requirements_intelligence' }));
         }
         catch (error) {
+            if (error instanceof AIProvider_1.AIProviderError) {
+                throw new IntelligenceServiceError({
+                    code: error.code,
+                    retryable: error.retryable,
+                    message: error.message,
+                    httpStatus: error.httpStatus,
+                });
+            }
             throw new IntelligenceServiceError({
                 code: 'UNKNOWN_ERROR',
                 retryable: false,
@@ -10092,7 +10322,7 @@ function createRequirementsIntelligenceService(options) {
                                     message: "The combined PRD and extracted requirements (".concat(combinedChars.toLocaleString(), " characters) exceed the intelligence analysis limit (").concat(maxTotalChars.toLocaleString(), "). Split large PRDs into smaller Confluence pages."),
                                 });
                             }
-                            provider = resolveProvider();
+                            provider = resolveProvider(input.aiOptions);
                             passResults = [];
                             if (!(combinedChars <= maxSinglePassChars)) return [3 /*break*/, 2];
                             return [4 /*yield*/, executeSinglePass(provider, extractionId, extraction, extraction.requirements, formattedSource)];
@@ -10914,6 +11144,490 @@ Object.defineProperty(exports, "rovoGetPrdWorkspaceContext", ({ enumerable: true
 Object.defineProperty(exports, "rovoGetTraceabilityGaps", ({ enumerable: true, get: function () { return rovoActionHandlers_1.rovoGetTraceabilityGaps; } }));
 Object.defineProperty(exports, "rovoPrepareJiraDeliveryPlan", ({ enumerable: true, get: function () { return rovoActionHandlers_1.rovoPrepareJiraDeliveryPlan; } }));
 __exportStar(__webpack_require__(1321), exports);
+
+
+/***/ },
+
+/***/ 865
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+var __extends = (this && this.__extends) || (function () {
+    var extendStatics = function (d, b) {
+        extendStatics = Object.setPrototypeOf ||
+            ({ __proto__: [] } instanceof Array && function (d, b) { d.__proto__ = b; }) ||
+            function (d, b) { for (var p in b) if (Object.prototype.hasOwnProperty.call(b, p)) d[p] = b[p]; };
+        return extendStatics(d, b);
+    };
+    return function (d, b) {
+        if (typeof b !== "function" && b !== null)
+            throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
+        extendStatics(d, b);
+        function __() { this.constructor = d; }
+        d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+    };
+})();
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
+    if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+        if (ar || !(i in from)) {
+            if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+            ar[i] = from[i];
+        }
+    }
+    return to.concat(ar || Array.prototype.slice.call(from));
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.aiUsageRepository = exports.AIUsageStorageError = exports.AI_USAGE_LEDGER_KEY = void 0;
+exports.createEmptyUsageCounters = createEmptyUsageCounters;
+exports.getUtcMonthId = getUtcMonthId;
+exports.formatMonthLabel = formatMonthLabel;
+exports.createAIUsageRepository = createAIUsageRepository;
+var aiModels_1 = __webpack_require__(4174);
+var lensStorageUtils_1 = __webpack_require__(6800);
+exports.AI_USAGE_LEDGER_KEY = 'ai:usage:ledger-v1';
+var AI_USAGE_SCHEMA_VERSION = '1.0';
+var MAX_STORED_MONTHS = 24;
+var MAX_RECENT_EVENTS = 20;
+var MAX_RECENT_REQUEST_KEYS = 100;
+var AIUsageStorageError = /** @class */ (function (_super) {
+    __extends(AIUsageStorageError, _super);
+    function AIUsageStorageError(message) {
+        var _newTarget = this.constructor;
+        var _this = _super.call(this, message) || this;
+        _this.code = 'STORAGE_ERROR';
+        _this.retryable = true;
+        Object.setPrototypeOf(_this, _newTarget.prototype);
+        _this.name = 'AIUsageStorageError';
+        return _this;
+    }
+    return AIUsageStorageError;
+}(Error));
+exports.AIUsageStorageError = AIUsageStorageError;
+function createEmptyUsageCounters() {
+    return {
+        totalRequests: 0,
+        successfulRequests: 0,
+        failedRequests: 0,
+        requestsWithTokenMetadata: 0,
+        requestsWithoutTokenMetadata: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
+        thoughtsTokens: 0,
+    };
+}
+function toSafeCount(value) {
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0
+        ? value
+        : 0;
+}
+function normalizeCounters(raw) {
+    if (!(0, lensStorageUtils_1.isRecord)(raw)) {
+        return createEmptyUsageCounters();
+    }
+    return {
+        totalRequests: toSafeCount(raw.totalRequests),
+        successfulRequests: toSafeCount(raw.successfulRequests),
+        failedRequests: toSafeCount(raw.failedRequests),
+        requestsWithTokenMetadata: toSafeCount(raw.requestsWithTokenMetadata),
+        requestsWithoutTokenMetadata: toSafeCount(raw.requestsWithoutTokenMetadata),
+        inputTokens: toSafeCount(raw.inputTokens),
+        outputTokens: toSafeCount(raw.outputTokens),
+        totalTokens: toSafeCount(raw.totalTokens),
+        thoughtsTokens: toSafeCount(raw.thoughtsTokens),
+    };
+}
+function normalizeCountersMap(raw) {
+    if (!(0, lensStorageUtils_1.isRecord)(raw)) {
+        return {};
+    }
+    var result = {};
+    for (var _i = 0, _a = Object.entries(raw); _i < _a.length; _i++) {
+        var _b = _a[_i], k = _b[0], v = _b[1];
+        if (k.trim()) {
+            result[k] = normalizeCounters(v);
+        }
+    }
+    return result;
+}
+function addCounters(target, delta) {
+    target.totalRequests += delta.totalRequests;
+    target.successfulRequests += delta.successfulRequests;
+    target.failedRequests += delta.failedRequests;
+    target.requestsWithTokenMetadata += delta.requestsWithTokenMetadata;
+    target.requestsWithoutTokenMetadata += delta.requestsWithoutTokenMetadata;
+    target.inputTokens += delta.inputTokens;
+    target.outputTokens += delta.outputTokens;
+    target.totalTokens += delta.totalTokens;
+    target.thoughtsTokens += delta.thoughtsTokens;
+}
+function mergeCountersMaps(target, source) {
+    for (var _i = 0, _a = Object.entries(source); _i < _a.length; _i++) {
+        var _b = _a[_i], key = _b[0], counters = _b[1];
+        if (!target[key]) {
+            target[key] = createEmptyUsageCounters();
+        }
+        addCounters(target[key], counters);
+    }
+}
+function getUtcMonthId(isoOrDate) {
+    if (isoOrDate === void 0) { isoOrDate = new Date(); }
+    var date = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate);
+    var validDate = Number.isNaN(date.getTime()) ? new Date() : date;
+    var year = validDate.getUTCFullYear();
+    var month = String(validDate.getUTCMonth() + 1).padStart(2, '0');
+    return "".concat(year, "-").concat(month);
+}
+function formatMonthLabel(monthId) {
+    var match = /^(\d{4})-(\d{2})$/.exec(monthId);
+    if (!match) {
+        return monthId;
+    }
+    var year = Number(match[1]);
+    var monthIndex = Number(match[2]) - 1;
+    var date = new Date(Date.UTC(year, monthIndex, 1));
+    return new Intl.DateTimeFormat('en-US', {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+    }).format(date);
+}
+function hasReportedTokenCounts(usage) {
+    if (!usage) {
+        return false;
+    }
+    return ((typeof usage.inputTokens === 'number' && Number.isFinite(usage.inputTokens)) ||
+        (typeof usage.outputTokens === 'number' && Number.isFinite(usage.outputTokens)) ||
+        (typeof usage.totalTokens === 'number' && Number.isFinite(usage.totalTokens)) ||
+        (typeof usage.thoughtsTokens === 'number' && Number.isFinite(usage.thoughtsTokens)));
+}
+function applyEventToCounters(counters, event, tokenMetadataAvailable) {
+    counters.totalRequests += 1;
+    if (event.success) {
+        counters.successfulRequests += 1;
+    }
+    else {
+        counters.failedRequests += 1;
+    }
+    if (tokenMetadataAvailable && event.usage) {
+        counters.requestsWithTokenMetadata += 1;
+        var input = toSafeCount(event.usage.inputTokens);
+        var output = toSafeCount(event.usage.outputTokens);
+        var thoughts = toSafeCount(event.usage.thoughtsTokens);
+        var total = typeof event.usage.totalTokens === 'number' &&
+            Number.isFinite(event.usage.totalTokens) &&
+            event.usage.totalTokens >= 0
+            ? event.usage.totalTokens
+            : input + output;
+        counters.inputTokens += input;
+        counters.outputTokens += output;
+        counters.totalTokens += total;
+        counters.thoughtsTokens += thoughts;
+    }
+    else {
+        counters.requestsWithoutTokenMetadata += 1;
+    }
+}
+function createEmptyLedger() {
+    return {
+        schemaVersion: AI_USAGE_SCHEMA_VERSION,
+        archivedTotals: createEmptyUsageCounters(),
+        archivedByModel: {},
+        archivedByFeature: {},
+        months: {},
+        recentEvents: [],
+        recentRequestKeys: [],
+    };
+}
+function parseLedger(raw) {
+    if (!(0, lensStorageUtils_1.isRecord)(raw) || raw.schemaVersion !== AI_USAGE_SCHEMA_VERSION) {
+        return createEmptyLedger();
+    }
+    var months = {};
+    if ((0, lensStorageUtils_1.isRecord)(raw.months)) {
+        for (var _i = 0, _a = Object.entries(raw.months); _i < _a.length; _i++) {
+            var _b = _a[_i], monthId = _b[0], bucket = _b[1];
+            if (!/^\d{4}-\d{2}$/.test(monthId) || !(0, lensStorageUtils_1.isRecord)(bucket)) {
+                continue;
+            }
+            months[monthId] = {
+                monthId: monthId,
+                totals: normalizeCounters(bucket.totals),
+                byModel: normalizeCountersMap(bucket.byModel),
+                byFeature: normalizeCountersMap(bucket.byFeature),
+            };
+        }
+    }
+    var recentEvents = Array.isArray(raw.recentEvents)
+        ? raw.recentEvents
+            .filter(function (e) { return (0, lensStorageUtils_1.isRecord)(e); })
+            .filter(function (e) {
+            return typeof e.timestamp === 'string' &&
+                typeof e.feature === 'string' &&
+                typeof e.model === 'string' &&
+                typeof e.success === 'boolean' &&
+                typeof e.tokenMetadataAvailable === 'boolean';
+        })
+            .slice(0, MAX_RECENT_EVENTS)
+            .map(function (e) { return (__assign(__assign(__assign(__assign(__assign({ timestamp: e.timestamp, feature: e.feature, model: e.model, success: e.success, tokenMetadataAvailable: e.tokenMetadataAvailable }, (typeof e.errorCode === 'string' ? { errorCode: e.errorCode } : {})), (typeof e.inputTokens === 'number'
+            ? { inputTokens: e.inputTokens }
+            : {})), (typeof e.outputTokens === 'number'
+            ? { outputTokens: e.outputTokens }
+            : {})), (typeof e.totalTokens === 'number'
+            ? { totalTokens: e.totalTokens }
+            : {})), (typeof e.thoughtsTokens === 'number'
+            ? { thoughtsTokens: e.thoughtsTokens }
+            : {}))); })
+        : [];
+    var recentRequestKeys = Array.isArray(raw.recentRequestKeys)
+        ? raw.recentRequestKeys
+            .filter(function (k) { return typeof k === 'string' && k.length > 0; })
+            .slice(-MAX_RECENT_REQUEST_KEYS)
+        : [];
+    return __assign(__assign({ schemaVersion: AI_USAGE_SCHEMA_VERSION }, (typeof raw.updatedAt === 'string' ? { updatedAt: raw.updatedAt } : {})), { archivedTotals: normalizeCounters(raw.archivedTotals), archivedByModel: normalizeCountersMap(raw.archivedByModel), archivedByFeature: normalizeCountersMap(raw.archivedByFeature), months: months, recentEvents: recentEvents, recentRequestKeys: recentRequestKeys });
+}
+function toBreakdownList(map, labelResolver) {
+    return Object.entries(map)
+        .map(function (_a) {
+        var key = _a[0], counters = _a[1];
+        return (__assign({ key: key, label: labelResolver(key) }, counters));
+    })
+        .sort(function (a, b) {
+        if (b.totalTokens !== a.totalTokens) {
+            return b.totalTokens - a.totalTokens;
+        }
+        if (b.totalRequests !== a.totalRequests) {
+            return b.totalRequests - a.totalRequests;
+        }
+        return a.label.localeCompare(b.label);
+    });
+}
+function pruneOldMonths(ledger) {
+    var monthKeys = Object.keys(ledger.months).sort();
+    while (monthKeys.length > MAX_STORED_MONTHS) {
+        var oldestKey = monthKeys.shift();
+        if (!oldestKey) {
+            break;
+        }
+        var oldest = ledger.months[oldestKey];
+        if (oldest) {
+            addCounters(ledger.archivedTotals, oldest.totals);
+            mergeCountersMaps(ledger.archivedByModel, oldest.byModel);
+            mergeCountersMaps(ledger.archivedByFeature, oldest.byFeature);
+            delete ledger.months[oldestKey];
+        }
+    }
+}
+function createAIUsageRepository(kvsClient) {
+    if (kvsClient === void 0) { kvsClient = lensStorageUtils_1.defaultLensKvsClient; }
+    return {
+        recordUsageEvent: function (event) {
+            return __awaiter(this, void 0, void 0, function () {
+                var timestamp, monthId, modelKey, featureKey, requestKey, raw, error_1, ledger, tokenMetadataAvailable, bucket, recentEntry, error_2;
+                var _a, _b;
+                return __generator(this, function (_c) {
+                    switch (_c.label) {
+                        case 0:
+                            timestamp = (_a = event.timestamp) !== null && _a !== void 0 ? _a : new Date().toISOString();
+                            monthId = getUtcMonthId(timestamp);
+                            modelKey = event.model.trim() || 'unknown';
+                            featureKey = String(event.feature).trim() || 'unknown';
+                            requestKey = (_b = event.requestKey) === null || _b === void 0 ? void 0 : _b.trim();
+                            _c.label = 1;
+                        case 1:
+                            _c.trys.push([1, 3, , 4]);
+                            return [4 /*yield*/, kvsClient.get(exports.AI_USAGE_LEDGER_KEY)];
+                        case 2:
+                            raw = _c.sent();
+                            return [3 /*break*/, 4];
+                        case 3:
+                            error_1 = _c.sent();
+                            console.error('[AIUsageRepository] Failed to read usage ledger', {
+                                errorName: error_1 instanceof Error ? error_1.name : 'UnknownError',
+                            });
+                            return [2 /*return*/, { recorded: false }];
+                        case 4:
+                            ledger = parseLedger(raw);
+                            if (requestKey && ledger.recentRequestKeys.includes(requestKey)) {
+                                return [2 /*return*/, { recorded: false }];
+                            }
+                            tokenMetadataAvailable = hasReportedTokenCounts(event.usage);
+                            bucket = ledger.months[monthId];
+                            if (!bucket) {
+                                bucket = {
+                                    monthId: monthId,
+                                    totals: createEmptyUsageCounters(),
+                                    byModel: {},
+                                    byFeature: {},
+                                };
+                                ledger.months[monthId] = bucket;
+                            }
+                            applyEventToCounters(bucket.totals, event, tokenMetadataAvailable);
+                            if (!bucket.byModel[modelKey]) {
+                                bucket.byModel[modelKey] = createEmptyUsageCounters();
+                            }
+                            applyEventToCounters(bucket.byModel[modelKey], event, tokenMetadataAvailable);
+                            if (!bucket.byFeature[featureKey]) {
+                                bucket.byFeature[featureKey] = createEmptyUsageCounters();
+                            }
+                            applyEventToCounters(bucket.byFeature[featureKey], event, tokenMetadataAvailable);
+                            recentEntry = __assign(__assign({ timestamp: timestamp, feature: featureKey, model: modelKey, success: event.success, tokenMetadataAvailable: tokenMetadataAvailable }, (!event.success && event.errorCode
+                                ? { errorCode: event.errorCode }
+                                : {})), (tokenMetadataAvailable && event.usage
+                                ? __assign(__assign(__assign(__assign({}, (typeof event.usage.inputTokens === 'number'
+                                    ? { inputTokens: event.usage.inputTokens }
+                                    : {})), (typeof event.usage.outputTokens === 'number'
+                                    ? { outputTokens: event.usage.outputTokens }
+                                    : {})), (typeof event.usage.totalTokens === 'number'
+                                    ? { totalTokens: event.usage.totalTokens }
+                                    : typeof event.usage.inputTokens === 'number' ||
+                                        typeof event.usage.outputTokens === 'number'
+                                        ? {
+                                            totalTokens: toSafeCount(event.usage.inputTokens) +
+                                                toSafeCount(event.usage.outputTokens),
+                                        }
+                                        : {})), (typeof event.usage.thoughtsTokens === 'number'
+                                    ? { thoughtsTokens: event.usage.thoughtsTokens }
+                                    : {})) : {}));
+                            ledger.recentEvents = __spreadArray([recentEntry], ledger.recentEvents, true).slice(0, MAX_RECENT_EVENTS);
+                            if (requestKey) {
+                                ledger.recentRequestKeys = __spreadArray(__spreadArray([], ledger.recentRequestKeys, true), [
+                                    requestKey,
+                                ], false).slice(-MAX_RECENT_REQUEST_KEYS);
+                            }
+                            ledger.updatedAt = timestamp;
+                            pruneOldMonths(ledger);
+                            _c.label = 5;
+                        case 5:
+                            _c.trys.push([5, 7, , 8]);
+                            (0, lensStorageUtils_1.assertLensKvsSizeWithinLimit)(ledger, 'AI usage ledger');
+                            return [4 /*yield*/, kvsClient.set(exports.AI_USAGE_LEDGER_KEY, ledger)];
+                        case 6:
+                            _c.sent();
+                            return [2 /*return*/, { recorded: true }];
+                        case 7:
+                            error_2 = _c.sent();
+                            console.error('[AIUsageRepository] Failed to persist usage ledger', {
+                                errorName: error_2 instanceof Error ? error_2.name : 'UnknownError',
+                            });
+                            return [2 /*return*/, { recorded: false }];
+                        case 8: return [2 /*return*/];
+                    }
+                });
+            });
+        },
+        getUsageDashboard: function () {
+            return __awaiter(this, arguments, void 0, function (nowDate) {
+                var currentMonthId, raw, error_3, ledger, allTimeTotals, allTimeByModel, allTimeByFeature, monthIds, months, allTime;
+                if (nowDate === void 0) { nowDate = new Date(); }
+                return __generator(this, function (_a) {
+                    switch (_a.label) {
+                        case 0:
+                            currentMonthId = getUtcMonthId(nowDate);
+                            _a.label = 1;
+                        case 1:
+                            _a.trys.push([1, 3, , 4]);
+                            return [4 /*yield*/, kvsClient.get(exports.AI_USAGE_LEDGER_KEY)];
+                        case 2:
+                            raw = _a.sent();
+                            return [3 /*break*/, 4];
+                        case 3:
+                            error_3 = _a.sent();
+                            console.error('[AIUsageRepository] Failed to load usage ledger', {
+                                errorName: error_3 instanceof Error ? error_3.name : 'UnknownError',
+                            });
+                            throw new AIUsageStorageError('Unable to load AI usage metrics from Forge storage.');
+                        case 4:
+                            ledger = parseLedger(raw);
+                            allTimeTotals = normalizeCounters(ledger.archivedTotals);
+                            allTimeByModel = normalizeCountersMap(ledger.archivedByModel);
+                            allTimeByFeature = normalizeCountersMap(ledger.archivedByFeature);
+                            monthIds = Array.from(new Set(__spreadArray([currentMonthId], Object.keys(ledger.months), true))).sort(function (a, b) { return b.localeCompare(a); });
+                            months = monthIds.map(function (monthId) {
+                                var bucket = ledger.months[monthId];
+                                if (!bucket) {
+                                    return {
+                                        periodId: monthId,
+                                        label: "".concat(formatMonthLabel(monthId), " (UTC)"),
+                                        totals: createEmptyUsageCounters(),
+                                        byModel: [],
+                                        byFeature: [],
+                                    };
+                                }
+                                addCounters(allTimeTotals, bucket.totals);
+                                mergeCountersMaps(allTimeByModel, bucket.byModel);
+                                mergeCountersMaps(allTimeByFeature, bucket.byFeature);
+                                return {
+                                    periodId: monthId,
+                                    label: "".concat(formatMonthLabel(monthId), " (UTC)"),
+                                    totals: bucket.totals,
+                                    byModel: toBreakdownList(bucket.byModel, function (k) { return k; }),
+                                    byFeature: toBreakdownList(bucket.byFeature, aiModels_1.getAiFeatureLabel),
+                                };
+                            });
+                            allTime = {
+                                periodId: 'all-time',
+                                label: 'All time',
+                                totals: allTimeTotals,
+                                byModel: toBreakdownList(allTimeByModel, function (k) { return k; }),
+                                byFeature: toBreakdownList(allTimeByFeature, aiModels_1.getAiFeatureLabel),
+                            };
+                            return [2 /*return*/, __assign(__assign({ schemaVersion: AI_USAGE_SCHEMA_VERSION, currentMonthId: currentMonthId }, (ledger.updatedAt ? { updatedAt: ledger.updatedAt } : {})), { allTime: allTime, months: months, recentEvents: ledger.recentEvents })];
+                    }
+                });
+            });
+        },
+    };
+}
+exports.aiUsageRepository = createAIUsageRepository();
 
 
 /***/ },
@@ -16349,6 +17063,230 @@ exports.requirementsIntelligenceRepository = createRequirementsIntelligenceRepos
 
 /***/ },
 
+/***/ 7336
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+var __extends = (this && this.__extends) || (function () {
+    var extendStatics = function (d, b) {
+        extendStatics = Object.setPrototypeOf ||
+            ({ __proto__: [] } instanceof Array && function (d, b) { d.__proto__ = b; }) ||
+            function (d, b) { for (var p in b) if (Object.prototype.hasOwnProperty.call(b, p)) d[p] = b[p]; };
+        return extendStatics(d, b);
+    };
+    return function (d, b) {
+        if (typeof b !== "function" && b !== null)
+            throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
+        extendStatics(d, b);
+        function __() { this.constructor = d; }
+        d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
+    };
+})();
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.userSettingsRepository = exports.UserSettingsStorageError = void 0;
+exports.createUserSettingsRepository = createUserSettingsRepository;
+var aiModels_1 = __webpack_require__(4174);
+var lensStorageUtils_1 = __webpack_require__(6800);
+var USER_SETTINGS_KEY_PREFIX = 'settings:user:';
+var USER_SETTINGS_SCHEMA_VERSION = '1.0';
+var UserSettingsStorageError = /** @class */ (function (_super) {
+    __extends(UserSettingsStorageError, _super);
+    function UserSettingsStorageError(code, message, retryable) {
+        if (retryable === void 0) { retryable = code === 'STORAGE_ERROR'; }
+        var _newTarget = this.constructor;
+        var _this = _super.call(this, message) || this;
+        Object.setPrototypeOf(_this, _newTarget.prototype);
+        _this.name = 'UserSettingsStorageError';
+        _this.code = code;
+        _this.retryable = retryable;
+        return _this;
+    }
+    UserSettingsStorageError.prototype.toAiSettingsError = function () {
+        return {
+            code: this.code,
+            message: this.message,
+            retryable: this.retryable,
+        };
+    };
+    return UserSettingsStorageError;
+}(Error));
+exports.UserSettingsStorageError = UserSettingsStorageError;
+function parseStoredUserSettings(raw, expectedAccountId) {
+    if (!(0, lensStorageUtils_1.isRecord)(raw)) {
+        return null;
+    }
+    if (raw.schemaVersion !== USER_SETTINGS_SCHEMA_VERSION) {
+        return null;
+    }
+    if (typeof raw.accountId !== 'string' ||
+        raw.accountId.trim() !== expectedAccountId) {
+        return null;
+    }
+    var model = (0, aiModels_1.normalizeSupportedGeminiModel)(raw.selectedGeminiModel);
+    if (!model) {
+        return null;
+    }
+    if (typeof raw.updatedAt !== 'string' || !raw.updatedAt.trim()) {
+        return null;
+    }
+    return {
+        schemaVersion: USER_SETTINGS_SCHEMA_VERSION,
+        accountId: expectedAccountId,
+        selectedGeminiModel: model,
+        updatedAt: raw.updatedAt,
+    };
+}
+function createUserSettingsRepository(kvsClient) {
+    if (kvsClient === void 0) { kvsClient = lensStorageUtils_1.defaultLensKvsClient; }
+    return {
+        getByAccountId: function (accountId) {
+            return __awaiter(this, void 0, void 0, function () {
+                var normalizedAccountId, key, raw, error_1, parsed;
+                return __generator(this, function (_a) {
+                    switch (_a.label) {
+                        case 0:
+                            normalizedAccountId = accountId === null || accountId === void 0 ? void 0 : accountId.trim();
+                            if (!normalizedAccountId) {
+                                return [2 /*return*/, null];
+                            }
+                            key = (0, lensStorageUtils_1.buildLensKey)(USER_SETTINGS_KEY_PREFIX, normalizedAccountId);
+                            _a.label = 1;
+                        case 1:
+                            _a.trys.push([1, 3, , 4]);
+                            return [4 /*yield*/, kvsClient.get(key)];
+                        case 2:
+                            raw = _a.sent();
+                            return [3 /*break*/, 4];
+                        case 3:
+                            error_1 = _a.sent();
+                            console.error('[UserSettingsRepository] Failed to read user settings', {
+                                errorName: error_1 instanceof Error ? error_1.name : 'UnknownError',
+                            });
+                            throw new UserSettingsStorageError('STORAGE_ERROR', 'Unable to read your saved application settings from Forge storage.', true);
+                        case 4:
+                            if (raw === undefined || raw === null) {
+                                return [2 /*return*/, null];
+                            }
+                            parsed = parseStoredUserSettings(raw, normalizedAccountId);
+                            if (!parsed) {
+                                console.warn('[UserSettingsRepository] Ignoring incompatible user settings record', { key: key });
+                                return [2 /*return*/, null];
+                            }
+                            return [2 /*return*/, parsed];
+                    }
+                });
+            });
+        },
+        getEffectiveGeminiModel: function (accountId, fallbackEnvModel) {
+            return __awaiter(this, void 0, void 0, function () {
+                var saved, error_2;
+                var _a;
+                return __generator(this, function (_b) {
+                    switch (_b.label) {
+                        case 0:
+                            _b.trys.push([0, 2, , 3]);
+                            return [4 /*yield*/, this.getByAccountId(accountId)];
+                        case 1:
+                            saved = _b.sent();
+                            if (saved) {
+                                return [2 /*return*/, saved.selectedGeminiModel];
+                            }
+                            return [3 /*break*/, 3];
+                        case 2:
+                            error_2 = _b.sent();
+                            console.warn('[UserSettingsRepository] Falling back to default Gemini model after read failure', {
+                                errorName: error_2 instanceof Error ? error_2.name : 'UnknownError',
+                            });
+                            return [3 /*break*/, 3];
+                        case 3: return [2 /*return*/, ((_a = (0, aiModels_1.normalizeSupportedGeminiModel)(fallbackEnvModel)) !== null && _a !== void 0 ? _a : aiModels_1.DEFAULT_GEMINI_MODEL)];
+                    }
+                });
+            });
+        },
+        saveSelectedGeminiModel: function (accountId_1, model_1) {
+            return __awaiter(this, arguments, void 0, function (accountId, model, nowIso) {
+                var normalizedAccountId, validatedModel, record, key, error_3;
+                if (nowIso === void 0) { nowIso = new Date().toISOString(); }
+                return __generator(this, function (_a) {
+                    switch (_a.label) {
+                        case 0:
+                            normalizedAccountId = accountId === null || accountId === void 0 ? void 0 : accountId.trim();
+                            if (!normalizedAccountId) {
+                                throw new UserSettingsStorageError('MISSING_USER_CONTEXT', 'Unable to identify the active Confluence user account to save personal settings.', false);
+                            }
+                            validatedModel = (0, aiModels_1.normalizeSupportedGeminiModel)(model);
+                            if (!validatedModel) {
+                                throw new UserSettingsStorageError('INVALID_MODEL', 'Selected AI model is not in the supported Gemini model allowlist.', false);
+                            }
+                            record = {
+                                schemaVersion: USER_SETTINGS_SCHEMA_VERSION,
+                                accountId: normalizedAccountId,
+                                selectedGeminiModel: validatedModel,
+                                updatedAt: nowIso,
+                            };
+                            key = (0, lensStorageUtils_1.buildLensKey)(USER_SETTINGS_KEY_PREFIX, normalizedAccountId);
+                            _a.label = 1;
+                        case 1:
+                            _a.trys.push([1, 3, , 4]);
+                            return [4 /*yield*/, kvsClient.set(key, record)];
+                        case 2:
+                            _a.sent();
+                            return [3 /*break*/, 4];
+                        case 3:
+                            error_3 = _a.sent();
+                            console.error('[UserSettingsRepository] Failed to save user settings', {
+                                errorName: error_3 instanceof Error ? error_3.name : 'UnknownError',
+                            });
+                            throw new UserSettingsStorageError('STORAGE_ERROR', 'Unable to save your application settings to Forge storage. Please try again.', true);
+                        case 4: return [2 /*return*/, record];
+                    }
+                });
+            });
+        },
+    };
+}
+exports.userSettingsRepository = createUserSettingsRepository();
+
+
+/***/ },
+
 /***/ 4536
 (__unused_webpack_module, exports, __webpack_require__) {
 
@@ -17176,7 +18114,8 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     }
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.handler = exports.resolveAuthorizedContext = exports.isGlobalPageContext = exports.ANALYSIS_QUEUE_NAME = exports.resolveUpsertQaClarification = exports.resolveUpsertDesignClarification = exports.resolveUpdateQaSpecReview = exports.resolveUpdateDesignSpecReview = exports.resolveSavedQaSpec = exports.resolveSavedDesignSpec = exports.resolveResolveQaOpenQuestion = exports.resolveResolveDesignOpenQuestion = exports.resolveQaSpecStatus = exports.resolveLensOriginalSpecification = exports.resolveGetQaSpecVersion = exports.resolveGetDesignSpecVersion = exports.resolveGenerateQaSpec = exports.resolveGenerateDesignSpec = exports.resolveEditQaSpecItem = exports.resolveEditDesignSpecItem = exports.resolveDesignSpecStatus = exports.resolveDecideQaRecommendation = exports.resolveDecideDesignRecommendation = exports.resolveValidateJiraProjectCreation = exports.resolveUpdateDeliveryWorkItem = exports.resolveSearchJiraProjectLeads = exports.resolveSaveJiraProjectDraft = exports.resolveSaveJiraProjectAssociation = exports.resolveRetryJiraProjectSetup = exports.resolveRefreshJiraIssueStatuses = exports.resolveGetSavedDeliveryPlan = exports.resolveGetJiraTraceability = exports.resolveGetJiraProjectMetadata = exports.resolveGetJiraProjectCreationState = exports.resolveGetJiraProjectCreationOptions = exports.resolveGetJiraConnectionStatus = exports.resolveGetJiraChangeImpact = exports.resolveGetDeliveryPlanVersion = exports.resolveGetDeliveryPlanStatus = exports.resolveGenerateDeliveryPlan = exports.resolveDiscoverJiraProjects = exports.resolveDisconnectJiraProject = exports.resolveDecideJiraImpactProposal = exports.resolveCreateJiraProject = exports.resolveCreateApprovedJiraIssues = exports.resolveCheckJiraProjectKey = exports.resolveBulkUpdateWorkItemReview = exports.resolveApplyApprovedJiraUpdates = exports.resolveAnalyzeJiraChangeImpact = void 0;
+exports.isGlobalPageContext = exports.ANALYSIS_QUEUE_NAME = exports.resolveGetAiUsageDashboard = exports.resolveSaveAiSettings = exports.resolveGetAiSettings = exports.resolveUpsertQaClarification = exports.resolveUpsertDesignClarification = exports.resolveUpdateQaSpecReview = exports.resolveUpdateDesignSpecReview = exports.resolveSavedQaSpec = exports.resolveSavedDesignSpec = exports.resolveResolveQaOpenQuestion = exports.resolveResolveDesignOpenQuestion = exports.resolveQaSpecStatus = exports.resolveLensOriginalSpecification = exports.resolveGetQaSpecVersion = exports.resolveGetDesignSpecVersion = exports.resolveGenerateQaSpec = exports.resolveGenerateDesignSpec = exports.resolveEditQaSpecItem = exports.resolveEditDesignSpecItem = exports.resolveDesignSpecStatus = exports.resolveDecideQaRecommendation = exports.resolveDecideDesignRecommendation = exports.resolveValidateJiraProjectCreation = exports.resolveUpdateDeliveryWorkItem = exports.resolveSearchJiraProjectLeads = exports.resolveSaveJiraProjectDraft = exports.resolveSaveJiraProjectAssociation = exports.resolveRetryJiraProjectSetup = exports.resolveRefreshJiraIssueStatuses = exports.resolveGetSavedDeliveryPlan = exports.resolveGetJiraTraceability = exports.resolveGetJiraProjectMetadata = exports.resolveGetJiraProjectCreationState = exports.resolveGetJiraProjectCreationOptions = exports.resolveGetJiraConnectionStatus = exports.resolveGetJiraChangeImpact = exports.resolveGetDeliveryPlanVersion = exports.resolveGetDeliveryPlanStatus = exports.resolveGenerateDeliveryPlan = exports.resolveDiscoverJiraProjects = exports.resolveDisconnectJiraProject = exports.resolveDecideJiraImpactProposal = exports.resolveCreateJiraProject = exports.resolveCreateApprovedJiraIssues = exports.resolveCheckJiraProjectKey = exports.resolveBulkUpdateWorkItemReview = exports.resolveApplyApprovedJiraUpdates = exports.resolveAnalyzeJiraChangeImpact = void 0;
+exports.handler = exports.resolveAuthorizedContext = void 0;
 exports.buildHealthStatus = buildHealthStatus;
 exports.buildWorkspaceOverview = buildWorkspaceOverview;
 exports.resolveCurrentPage = resolveCurrentPage;
@@ -17223,8 +18162,9 @@ var analysisRepository_1 = __webpack_require__(4536);
 var configRepository_1 = __webpack_require__(6692);
 var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
 var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
+var UserSettingsRepository_1 = __webpack_require__(7336);
 var aiService_1 = __webpack_require__(4245);
-var authorizationService_1 = __webpack_require__(286);
+var authorizationService_1 = __webpack_require__(9286);
 Object.defineProperty(exports, "isGlobalPageContext", ({ enumerable: true, get: function () { return authorizationService_1.isGlobalPageContext; } }));
 Object.defineProperty(exports, "resolveAuthorizedContext", ({ enumerable: true, get: function () { return authorizationService_1.resolveAuthorizedContext; } }));
 var ConfluencePublishingService_1 = __webpack_require__(7206);
@@ -17278,6 +18218,10 @@ Object.defineProperty(exports, "resolveSaveJiraProjectDraft", ({ enumerable: tru
 Object.defineProperty(exports, "resolveSearchJiraProjectLeads", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveSearchJiraProjectLeads; } }));
 Object.defineProperty(exports, "resolveUpdateDeliveryWorkItem", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveUpdateDeliveryWorkItem; } }));
 Object.defineProperty(exports, "resolveValidateJiraProjectCreation", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveValidateJiraProjectCreation; } }));
+var settingsResolvers_1 = __webpack_require__(2831);
+Object.defineProperty(exports, "resolveGetAiSettings", ({ enumerable: true, get: function () { return settingsResolvers_1.resolveGetAiSettings; } }));
+Object.defineProperty(exports, "resolveGetAiUsageDashboard", ({ enumerable: true, get: function () { return settingsResolvers_1.resolveGetAiUsageDashboard; } }));
+Object.defineProperty(exports, "resolveSaveAiSettings", ({ enumerable: true, get: function () { return settingsResolvers_1.resolveSaveAiSettings; } }));
 var APP_VERSION = '0.1.0';
 exports.ANALYSIS_QUEUE_NAME = 'prd-analysis-queue';
 var STALE_JOB_TIMEOUT_MS = 320000;
@@ -17476,16 +18420,17 @@ function resolveSavedAnalysis(resolverContext_1) {
 }
 function resolveAnalysePrd(resolverContext_1, payload_1) {
     return __awaiter(this, arguments, void 0, function (resolverContext, payload, deps) {
-        var confluence, repository, queueClient, auth, pageResult, pageError, contextPageId, savedAnalysis, _a, mappedCode, page, context, existingAnalysis, existingJob, error_2, formattedText, jobRunId, timestamp, jobRecord, error_3, extractionError;
+        var confluence, repository, queueClient, settingsRepo, auth, pageResult, pageError, contextPageId, savedAnalysis, _a, mappedCode, page, context, existingAnalysis, existingJob, error_2, formattedText, jobRunId, timestamp, jobRecord, selectedModel, error_3, extractionError;
         var _b;
-        var _c, _d, _e, _f;
+        var _c, _d, _e, _f, _g;
         if (deps === void 0) { deps = {}; }
-        return __generator(this, function (_g) {
-            switch (_g.label) {
+        return __generator(this, function (_h) {
+            switch (_h.label) {
                 case 0:
                     confluence = (_c = deps.confluence) !== null && _c !== void 0 ? _c : confluenceService_1.confluenceService;
                     repository = (_d = deps.repository) !== null && _d !== void 0 ? _d : analysisRepository_1.analysisRepository;
                     queueClient = (_e = deps.queueClient) !== null && _e !== void 0 ? _e : defaultAnalysisQueueClient;
+                    settingsRepo = (_f = deps.userSettingsRepository) !== null && _f !== void 0 ? _f : UserSettingsRepository_1.userSettingsRepository;
                     auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
                     if ('error' in auth) {
                         return [2 /*return*/, {
@@ -17498,21 +18443,21 @@ function resolveAnalysePrd(resolverContext_1, payload_1) {
                     }
                     return [4 /*yield*/, confluence.getCurrentPage(auth.context)];
                 case 1:
-                    pageResult = _g.sent();
+                    pageResult = _h.sent();
                     if (!('error' in pageResult)) return [3 /*break*/, 6];
                     pageError = pageResult.error;
-                    contextPageId = (_f = pageResult.context) === null || _f === void 0 ? void 0 : _f.contentId;
+                    contextPageId = (_g = pageResult.context) === null || _g === void 0 ? void 0 : _g.contentId;
                     savedAnalysis = null;
                     if (!contextPageId) return [3 /*break*/, 5];
-                    _g.label = 2;
+                    _h.label = 2;
                 case 2:
-                    _g.trys.push([2, 4, , 5]);
+                    _h.trys.push([2, 4, , 5]);
                     return [4 /*yield*/, repository.getByPageId(contextPageId)];
                 case 3:
-                    savedAnalysis = _g.sent();
+                    savedAnalysis = _h.sent();
                     return [3 /*break*/, 5];
                 case 4:
-                    _a = _g.sent();
+                    _a = _h.sent();
                     savedAnalysis = null;
                     return [3 /*break*/, 5];
                 case 5:
@@ -17534,18 +18479,18 @@ function resolveAnalysePrd(resolverContext_1, payload_1) {
                     page = pageResult.page, context = pageResult.context;
                     existingAnalysis = null;
                     existingJob = null;
-                    _g.label = 7;
+                    _h.label = 7;
                 case 7:
-                    _g.trys.push([7, 9, , 10]);
+                    _h.trys.push([7, 9, , 10]);
                     return [4 /*yield*/, Promise.all([
                             repository.getByPageId(page.id),
                             repository.getJobByPageId(page.id),
                         ])];
                 case 8:
-                    _b = _g.sent(), existingAnalysis = _b[0], existingJob = _b[1];
+                    _b = _h.sent(), existingAnalysis = _b[0], existingJob = _b[1];
                     return [3 /*break*/, 10];
                 case 9:
-                    error_2 = _g.sent();
+                    error_2 = _h.sent();
                     return [2 /*return*/, {
                             ok: false,
                             error: error_2 instanceof analysisRepository_1.AnalysisStorageError
@@ -17613,9 +18558,9 @@ function resolveAnalysePrd(resolverContext_1, payload_1) {
                                 context: context,
                             }];
                     }
-                    // Reuse active in-flight job for the same version unless explicitly forced.
-                    if (!(payload === null || payload === void 0 ? void 0 : payload.forceReanalyse) &&
-                        isJobActive(existingJob) &&
+                    // Reuse an active in-flight job for the same PRD version to prevent
+                    // duplicate overlapping Gemini runs across retries or multiple tabs.
+                    if (isJobActive(existingJob) &&
                         existingJob.pageVersion === page.version.number &&
                         !isJobTimedOut(existingJob)) {
                         return [2 /*return*/, {
@@ -17637,28 +18582,29 @@ function resolveAnalysePrd(resolverContext_1, payload_1) {
                         startedAt: timestamp,
                         updatedAt: timestamp,
                     };
-                    _g.label = 11;
+                    _h.label = 11;
                 case 11:
-                    _g.trys.push([11, 15, , 17]);
-                    return [4 /*yield*/, repository.saveJobInput(jobRunId, page)];
+                    _h.trys.push([11, 16, , 18]);
+                    return [4 /*yield*/, settingsRepo.getEffectiveGeminiModel(resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.accountId)];
                 case 12:
-                    _g.sent();
-                    return [4 /*yield*/, repository.saveJob(jobRecord)];
+                    selectedModel = _h.sent();
+                    return [4 /*yield*/, repository.saveJobInput(jobRunId, page)];
                 case 13:
-                    _g.sent();
-                    return [4 /*yield*/, queueClient.enqueue({
-                            jobRunId: jobRunId,
-                            pageId: page.id,
-                            pageVersion: page.version.number,
-                        })];
+                    _h.sent();
+                    return [4 /*yield*/, repository.saveJob(jobRecord)];
                 case 14:
-                    _g.sent();
-                    return [3 /*break*/, 17];
+                    _h.sent();
+                    return [4 /*yield*/, queueClient.enqueue(__assign({ jobRunId: jobRunId, pageId: page.id, pageVersion: page.version.number, selectedModel: selectedModel }, ((resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.accountId)
+                            ? { accountId: resolverContext.accountId }
+                            : {})))];
                 case 15:
-                    error_3 = _g.sent();
-                    return [4 /*yield*/, repository.deleteJobInput(jobRunId)];
+                    _h.sent();
+                    return [3 /*break*/, 18];
                 case 16:
-                    _g.sent();
+                    error_3 = _h.sent();
+                    return [4 /*yield*/, repository.deleteJobInput(jobRunId)];
+                case 17:
+                    _h.sent();
                     extractionError = error_3 instanceof analysisRepository_1.AnalysisStorageError
                         ? error_3.toExtractionError()
                         : {
@@ -17673,7 +18619,7 @@ function resolveAnalysePrd(resolverContext_1, payload_1) {
                             page: page,
                             context: context,
                         }];
-                case 17: return [2 /*return*/, {
+                case 18: return [2 /*return*/, {
                         ok: true,
                         status: 'pending',
                         job: jobRecord,
@@ -17864,17 +18810,18 @@ function resolveSavedIntelligence(resolverContext_1) {
 }
 function resolveAnalyseIntelligence(resolverContext_1, payload_1) {
     return __awaiter(this, arguments, void 0, function (resolverContext, payload, deps) {
-        var confluence, extractionRepo, intelligenceRepo, queueClient, auth, pageResult, contextPageId, savedIntelligence_1, history_2, _a, page, context, savedExtraction, savedIntelligence, history, existingJob, error_6, currentExtractionId, formattedText, combinedChars, jobRunId, timestamp, jobRecord, error_7, intelligenceError;
+        var confluence, extractionRepo, intelligenceRepo, queueClient, settingsRepo, auth, pageResult, contextPageId, savedIntelligence_1, history_2, _a, page, context, savedExtraction, savedIntelligence, history, existingJob, error_6, currentExtractionId, formattedText, combinedChars, jobRunId, timestamp, jobRecord, selectedModel, error_7, intelligenceError;
         var _b, _c;
-        var _d, _e, _f, _g, _h;
+        var _d, _e, _f, _g, _h, _j;
         if (deps === void 0) { deps = {}; }
-        return __generator(this, function (_j) {
-            switch (_j.label) {
+        return __generator(this, function (_k) {
+            switch (_k.label) {
                 case 0:
                     confluence = (_d = deps.confluence) !== null && _d !== void 0 ? _d : confluenceService_1.confluenceService;
                     extractionRepo = (_e = deps.extractionRepository) !== null && _e !== void 0 ? _e : analysisRepository_1.analysisRepository;
                     intelligenceRepo = (_f = deps.intelligenceRepository) !== null && _f !== void 0 ? _f : RequirementsIntelligenceRepository_1.requirementsIntelligenceRepository;
                     queueClient = (_g = deps.queueClient) !== null && _g !== void 0 ? _g : defaultAnalysisQueueClient;
+                    settingsRepo = (_h = deps.userSettingsRepository) !== null && _h !== void 0 ? _h : UserSettingsRepository_1.userSettingsRepository;
                     auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
                     if ('error' in auth) {
                         return [2 /*return*/, {
@@ -17888,24 +18835,24 @@ function resolveAnalyseIntelligence(resolverContext_1, payload_1) {
                     }
                     return [4 /*yield*/, confluence.getCurrentPage(auth.context)];
                 case 1:
-                    pageResult = _j.sent();
+                    pageResult = _k.sent();
                     if (!('error' in pageResult)) return [3 /*break*/, 6];
-                    contextPageId = (_h = pageResult.context) === null || _h === void 0 ? void 0 : _h.contentId;
+                    contextPageId = (_j = pageResult.context) === null || _j === void 0 ? void 0 : _j.contentId;
                     savedIntelligence_1 = null;
                     history_2 = [];
                     if (!contextPageId) return [3 /*break*/, 5];
-                    _j.label = 2;
+                    _k.label = 2;
                 case 2:
-                    _j.trys.push([2, 4, , 5]);
+                    _k.trys.push([2, 4, , 5]);
                     return [4 /*yield*/, Promise.all([
                             intelligenceRepo.getLatestByPageId(contextPageId),
                             intelligenceRepo.getHistoryByPageId(contextPageId),
                         ])];
                 case 3:
-                    _b = _j.sent(), savedIntelligence_1 = _b[0], history_2 = _b[1];
+                    _b = _k.sent(), savedIntelligence_1 = _b[0], history_2 = _b[1];
                     return [3 /*break*/, 5];
                 case 4:
-                    _a = _j.sent();
+                    _a = _k.sent();
                     savedIntelligence_1 = null;
                     history_2 = [];
                     return [3 /*break*/, 5];
@@ -17923,9 +18870,9 @@ function resolveAnalyseIntelligence(resolverContext_1, payload_1) {
                     savedIntelligence = null;
                     history = [];
                     existingJob = null;
-                    _j.label = 7;
+                    _k.label = 7;
                 case 7:
-                    _j.trys.push([7, 9, , 10]);
+                    _k.trys.push([7, 9, , 10]);
                     return [4 /*yield*/, Promise.all([
                             extractionRepo.getByPageId(page.id),
                             intelligenceRepo.getLatestByPageId(page.id),
@@ -17933,10 +18880,10 @@ function resolveAnalyseIntelligence(resolverContext_1, payload_1) {
                             intelligenceRepo.getJobByPageId(page.id),
                         ])];
                 case 8:
-                    _c = _j.sent(), savedExtraction = _c[0], savedIntelligence = _c[1], history = _c[2], existingJob = _c[3];
+                    _c = _k.sent(), savedExtraction = _c[0], savedIntelligence = _c[1], history = _c[2], existingJob = _c[3];
                     return [3 /*break*/, 10];
                 case 9:
-                    error_6 = _j.sent();
+                    error_6 = _k.sent();
                     return [2 /*return*/, {
                             ok: false,
                             error: toIntelligenceStorageError(error_6, 'Unable to check saved extraction and intelligence state in Forge storage.'),
@@ -18035,8 +18982,9 @@ function resolveAnalyseIntelligence(resolverContext_1, payload_1) {
                                 context: context,
                             }];
                     }
-                    if (!(payload === null || payload === void 0 ? void 0 : payload.forceReanalyse) &&
-                        isJobActive(existingJob) &&
+                    // Reuse an active in-flight job for the same extraction & PRD version
+                    // to prevent duplicate overlapping Gemini runs across retries or tabs.
+                    if (isJobActive(existingJob) &&
                         existingJob.extractionId === currentExtractionId &&
                         existingJob.pageVersion === page.version.number &&
                         !isJobTimedOut(existingJob)) {
@@ -18061,34 +19009,33 @@ function resolveAnalyseIntelligence(resolverContext_1, payload_1) {
                         startedAt: timestamp,
                         updatedAt: timestamp,
                     };
-                    _j.label = 11;
+                    _k.label = 11;
                 case 11:
-                    _j.trys.push([11, 15, , 17]);
+                    _k.trys.push([11, 16, , 18]);
+                    return [4 /*yield*/, settingsRepo.getEffectiveGeminiModel(resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.accountId)];
+                case 12:
+                    selectedModel = _k.sent();
                     return [4 /*yield*/, intelligenceRepo.saveJobInput(jobRunId, {
                             page: page,
                             expectedExtractionId: currentExtractionId,
                             expectedExtractionPageVersion: savedExtraction.pageVersion,
                         })];
-                case 12:
-                    _j.sent();
-                    return [4 /*yield*/, intelligenceRepo.saveJob(jobRecord)];
                 case 13:
-                    _j.sent();
-                    return [4 /*yield*/, queueClient.enqueue({
-                            jobType: 'intelligence',
-                            jobRunId: jobRunId,
-                            pageId: page.id,
-                            pageVersion: page.version.number,
-                            extractionId: currentExtractionId,
-                        })];
+                    _k.sent();
+                    return [4 /*yield*/, intelligenceRepo.saveJob(jobRecord)];
                 case 14:
-                    _j.sent();
-                    return [3 /*break*/, 17];
+                    _k.sent();
+                    return [4 /*yield*/, queueClient.enqueue(__assign({ jobType: 'intelligence', jobRunId: jobRunId, pageId: page.id, pageVersion: page.version.number, extractionId: currentExtractionId, selectedModel: selectedModel }, ((resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.accountId)
+                            ? { accountId: resolverContext.accountId }
+                            : {})))];
                 case 15:
-                    error_7 = _j.sent();
-                    return [4 /*yield*/, intelligenceRepo.deleteJobInput(jobRunId)];
+                    _k.sent();
+                    return [3 /*break*/, 18];
                 case 16:
-                    _j.sent();
+                    error_7 = _k.sent();
+                    return [4 /*yield*/, intelligenceRepo.deleteJobInput(jobRunId)];
+                case 17:
+                    _k.sent();
                     intelligenceError = error_7 instanceof RequirementsIntelligenceRepository_1.IntelligenceStorageError
                         ? error_7.toIntelligenceError()
                         : {
@@ -18104,7 +19051,7 @@ function resolveAnalyseIntelligence(resolverContext_1, payload_1) {
                             page: page,
                             context: context,
                         }];
-                case 17: return [2 /*return*/, {
+                case 18: return [2 /*return*/, {
                         ok: true,
                         status: 'pending',
                         job: jobRecord,
@@ -18464,12 +19411,12 @@ function resolveSavedEngineeringSpec(resolverContext_1) {
 }
 function resolveGenerateEngineeringSpec(resolverContext_1, payload_1) {
     return __awaiter(this, arguments, void 0, function (resolverContext, payload, deps) {
-        var confluence, extractionRepo, intelligenceRepo, engSpecRepo, queueClient, auth, pageResult, contextPageId, savedSpecification_1, history_6, _a, page, context, savedExtraction, savedIntelligence, savedSpecification, history, existingJob, error_12, currentExtractionId, unresolvedHighFindings, acknowledgedUnresolvedRisks, formattedText, combinedChars, jobRunId, timestamp, jobRecord, error_13, specError;
+        var confluence, extractionRepo, intelligenceRepo, engSpecRepo, queueClient, auth, pageResult, contextPageId, savedSpecification_1, history_6, _a, page, context, savedExtraction, savedIntelligence, savedSpecification, history, existingJob, error_12, currentExtractionId, unresolvedHighFindings, acknowledgedUnresolvedRisks, formattedText, combinedChars, jobRunId, timestamp, jobRecord, settingsRepo, selectedModel, error_13, specError;
         var _b, _c;
-        var _d, _e, _f, _g, _h, _j, _k;
+        var _d, _e, _f, _g, _h, _j, _k, _l;
         if (deps === void 0) { deps = {}; }
-        return __generator(this, function (_l) {
-            switch (_l.label) {
+        return __generator(this, function (_m) {
+            switch (_m.label) {
                 case 0:
                     confluence = (_d = deps.confluence) !== null && _d !== void 0 ? _d : confluenceService_1.confluenceService;
                     extractionRepo = (_e = deps.extractionRepository) !== null && _e !== void 0 ? _e : analysisRepository_1.analysisRepository;
@@ -18489,24 +19436,24 @@ function resolveGenerateEngineeringSpec(resolverContext_1, payload_1) {
                     }
                     return [4 /*yield*/, confluence.getCurrentPage(auth.context)];
                 case 1:
-                    pageResult = _l.sent();
+                    pageResult = _m.sent();
                     if (!('error' in pageResult)) return [3 /*break*/, 6];
                     contextPageId = (_j = pageResult.context) === null || _j === void 0 ? void 0 : _j.contentId;
                     savedSpecification_1 = null;
                     history_6 = [];
                     if (!contextPageId) return [3 /*break*/, 5];
-                    _l.label = 2;
+                    _m.label = 2;
                 case 2:
-                    _l.trys.push([2, 4, , 5]);
+                    _m.trys.push([2, 4, , 5]);
                     return [4 /*yield*/, Promise.all([
                             engSpecRepo.getLatestByPageId(contextPageId, { includeOriginal: false }),
                             engSpecRepo.getHistoryByPageId(contextPageId),
                         ])];
                 case 3:
-                    _b = _l.sent(), savedSpecification_1 = _b[0], history_6 = _b[1];
+                    _b = _m.sent(), savedSpecification_1 = _b[0], history_6 = _b[1];
                     return [3 /*break*/, 5];
                 case 4:
-                    _a = _l.sent();
+                    _a = _m.sent();
                     savedSpecification_1 = null;
                     history_6 = [];
                     return [3 /*break*/, 5];
@@ -18525,9 +19472,9 @@ function resolveGenerateEngineeringSpec(resolverContext_1, payload_1) {
                     savedSpecification = null;
                     history = [];
                     existingJob = null;
-                    _l.label = 7;
+                    _m.label = 7;
                 case 7:
-                    _l.trys.push([7, 9, , 10]);
+                    _m.trys.push([7, 9, , 10]);
                     return [4 /*yield*/, Promise.all([
                             extractionRepo.getByPageId(page.id),
                             intelligenceRepo.getLatestByPageId(page.id),
@@ -18536,10 +19483,10 @@ function resolveGenerateEngineeringSpec(resolverContext_1, payload_1) {
                             engSpecRepo.getJobByPageId(page.id),
                         ])];
                 case 8:
-                    _c = _l.sent(), savedExtraction = _c[0], savedIntelligence = _c[1], savedSpecification = _c[2], history = _c[3], existingJob = _c[4];
+                    _c = _m.sent(), savedExtraction = _c[0], savedIntelligence = _c[1], savedSpecification = _c[2], history = _c[3], existingJob = _c[4];
                     return [3 /*break*/, 10];
                 case 9:
-                    error_12 = _l.sent();
+                    error_12 = _m.sent();
                     return [2 /*return*/, {
                             ok: false,
                             error: toEngineeringSpecStorageError(error_12, 'Unable to verify saved extraction, intelligence, and engineering specification state.'),
@@ -18689,8 +19636,9 @@ function resolveGenerateEngineeringSpec(resolverContext_1, payload_1) {
                                 context: context,
                             }];
                     }
-                    if (!(payload === null || payload === void 0 ? void 0 : payload.forceRegenerate) &&
-                        isJobActive(existingJob) &&
+                    // Reuse an active in-flight job for the same PRD version, extraction, and
+                    // intelligence analysis to prevent duplicate overlapping Gemini runs.
+                    if (isJobActive(existingJob) &&
                         existingJob.pageVersion === page.version.number &&
                         existingJob.extractionId === currentExtractionId &&
                         existingJob.intelligenceAnalysisId === savedIntelligence.analysisId &&
@@ -18717,9 +19665,13 @@ function resolveGenerateEngineeringSpec(resolverContext_1, payload_1) {
                         startedAt: timestamp,
                         updatedAt: timestamp,
                     };
-                    _l.label = 11;
+                    _m.label = 11;
                 case 11:
-                    _l.trys.push([11, 15, , 17]);
+                    _m.trys.push([11, 16, , 18]);
+                    settingsRepo = (_l = deps.userSettingsRepository) !== null && _l !== void 0 ? _l : UserSettingsRepository_1.userSettingsRepository;
+                    return [4 /*yield*/, settingsRepo.getEffectiveGeminiModel(resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.accountId)];
+                case 12:
+                    selectedModel = _m.sent();
                     return [4 /*yield*/, engSpecRepo.saveJobInput(jobRunId, {
                             page: page,
                             expectedExtractionId: currentExtractionId,
@@ -18727,27 +19679,22 @@ function resolveGenerateEngineeringSpec(resolverContext_1, payload_1) {
                             expectedPageVersion: savedExtraction.pageVersion,
                             acknowledgeUnresolvedRisks: acknowledgedUnresolvedRisks,
                         })];
-                case 12:
-                    _l.sent();
-                    return [4 /*yield*/, engSpecRepo.saveJob(jobRecord)];
                 case 13:
-                    _l.sent();
-                    return [4 /*yield*/, queueClient.enqueue({
-                            jobType: 'engineering_spec',
-                            jobRunId: jobRunId,
-                            pageId: page.id,
-                            pageVersion: page.version.number,
-                            extractionId: currentExtractionId,
-                            intelligenceAnalysisId: savedIntelligence.analysisId,
-                        })];
+                    _m.sent();
+                    return [4 /*yield*/, engSpecRepo.saveJob(jobRecord)];
                 case 14:
-                    _l.sent();
-                    return [3 /*break*/, 17];
+                    _m.sent();
+                    return [4 /*yield*/, queueClient.enqueue(__assign({ jobType: 'engineering_spec', jobRunId: jobRunId, pageId: page.id, pageVersion: page.version.number, extractionId: currentExtractionId, intelligenceAnalysisId: savedIntelligence.analysisId, selectedModel: selectedModel }, ((resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.accountId)
+                            ? { accountId: resolverContext.accountId }
+                            : {})))];
                 case 15:
-                    error_13 = _l.sent();
-                    return [4 /*yield*/, engSpecRepo.deleteJobInput(jobRunId)];
+                    _m.sent();
+                    return [3 /*break*/, 18];
                 case 16:
-                    _l.sent();
+                    error_13 = _m.sent();
+                    return [4 /*yield*/, engSpecRepo.deleteJobInput(jobRunId)];
+                case 17:
+                    _m.sent();
                     specError = error_13 instanceof EngineeringSpecificationRepository_1.EngineeringSpecStorageError
                         ? error_13.toEngineeringSpecError()
                         : {
@@ -18763,7 +19710,7 @@ function resolveGenerateEngineeringSpec(resolverContext_1, payload_1) {
                             page: page,
                             context: context,
                         }];
-                case 17: return [2 /*return*/, {
+                case 18: return [2 /*return*/, {
                         ok: true,
                         status: 'pending',
                         job: jobRecord,
@@ -20078,6 +21025,27 @@ exports.handler = (0, resolver_1.makeResolver)({
             return [2 /*return*/, resolveGetPrdExecutionGraph(context, req.payload)];
         });
     }); },
+    getAiSettings: function (req) { return __awaiter(void 0, void 0, void 0, function () {
+        var context;
+        return __generator(this, function (_a) {
+            context = req.context;
+            return [2 /*return*/, (0, settingsResolvers_1.resolveGetAiSettings)(context)];
+        });
+    }); },
+    saveAiSettings: function (req) { return __awaiter(void 0, void 0, void 0, function () {
+        var context;
+        return __generator(this, function (_a) {
+            context = req.context;
+            return [2 /*return*/, (0, settingsResolvers_1.resolveSaveAiSettings)(context, req.payload)];
+        });
+    }); },
+    getAiUsageDashboard: function (req) { return __awaiter(void 0, void 0, void 0, function () {
+        var context;
+        return __generator(this, function (_a) {
+            context = req.context;
+            return [2 /*return*/, (0, settingsResolvers_1.resolveGetAiUsageDashboard)(context)];
+        });
+    }); },
 });
 
 
@@ -20170,6 +21138,7 @@ var JiraProjectCreationService_1 = __webpack_require__(6709);
 var DeliveryPlanRepository_1 = __webpack_require__(1997);
 var JiraIssueMappingRepository_1 = __webpack_require__(4049);
 var JiraSyncRepository_1 = __webpack_require__(6153);
+var UserSettingsRepository_1 = __webpack_require__(7336);
 var ChangeImpactService_1 = __webpack_require__(3605);
 var JiraSyncService_1 = __webpack_require__(3234);
 var DeliveryPlanService_1 = __webpack_require__(1542);
@@ -20438,6 +21407,7 @@ function getPlanService(deps) {
         projectRepository: (_a = deps.projectRepository) !== null && _a !== void 0 ? _a : JiraProjectRepository_1.jiraProjectRepository,
         planRepository: (_b = deps.planRepository) !== null && _b !== void 0 ? _b : DeliveryPlanRepository_1.deliveryPlanRepository,
         queueClient: deps.queueClient,
+        userSettingsRepository: deps.userSettingsRepository,
     });
 }
 function resolveGetSavedDeliveryPlan(resolverContext_1, payload_1) {
@@ -20499,7 +21469,7 @@ function resolveGenerateDeliveryPlan(resolverContext_1, payload_1) {
                                 context: auth.context,
                             }];
                     }
-                    return [2 /*return*/, getPlanService(deps).generatePlan(auth.page, auth.context, parsed.data)];
+                    return [2 /*return*/, getPlanService(deps).generatePlan(auth.page, auth.context, parsed.data, { accountId: resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.accountId })];
             }
         });
     });
@@ -20812,16 +21782,16 @@ function resolveGetJiraChangeImpact(resolverContext_1, payload_1) {
 }
 function resolveAnalyzeJiraChangeImpact(resolverContext_1, payload_1) {
     return __awaiter(this, arguments, void 0, function (resolverContext, payload, deps) {
-        var confluence, auth, impactService;
-        var _a, _b, _c, _d, _e, _f;
+        var confluence, auth, settingsRepo, selectedModel, impactService;
+        var _a, _b, _c, _d, _e, _f, _g;
         if (deps === void 0) { deps = {}; }
-        return __generator(this, function (_g) {
-            switch (_g.label) {
+        return __generator(this, function (_h) {
+            switch (_h.label) {
                 case 0:
                     confluence = (_a = deps.confluence) !== null && _a !== void 0 ? _a : confluenceService_1.confluenceService;
                     return [4 /*yield*/, authorizePrdAccess(resolverContext, payload, confluence)];
                 case 1:
-                    auth = _g.sent();
+                    auth = _h.sent();
                     if (!auth.ok) {
                         return [2 /*return*/, {
                                 ok: false,
@@ -20829,14 +21799,20 @@ function resolveAnalyzeJiraChangeImpact(resolverContext_1, payload_1) {
                                 context: auth.context,
                             }];
                     }
+                    settingsRepo = (_b = deps.userSettingsRepository) !== null && _b !== void 0 ? _b : UserSettingsRepository_1.userSettingsRepository;
+                    return [4 /*yield*/, settingsRepo.getEffectiveGeminiModel(resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.accountId)];
+                case 2:
+                    selectedModel = _h.sent();
                     impactService = (0, ChangeImpactService_1.createChangeImpactService)({
-                        jira: (_b = deps.jira) !== null && _b !== void 0 ? _b : jiraService_1.jiraService,
-                        projectRepository: (_c = deps.projectRepository) !== null && _c !== void 0 ? _c : JiraProjectRepository_1.jiraProjectRepository,
-                        planRepository: (_d = deps.planRepository) !== null && _d !== void 0 ? _d : DeliveryPlanRepository_1.deliveryPlanRepository,
-                        mappingRepository: (_e = deps.mappingRepository) !== null && _e !== void 0 ? _e : JiraIssueMappingRepository_1.jiraIssueMappingRepository,
-                        syncRepository: (_f = deps.syncRepository) !== null && _f !== void 0 ? _f : JiraSyncRepository_1.jiraSyncRepository,
+                        jira: (_c = deps.jira) !== null && _c !== void 0 ? _c : jiraService_1.jiraService,
+                        projectRepository: (_d = deps.projectRepository) !== null && _d !== void 0 ? _d : JiraProjectRepository_1.jiraProjectRepository,
+                        planRepository: (_e = deps.planRepository) !== null && _e !== void 0 ? _e : DeliveryPlanRepository_1.deliveryPlanRepository,
+                        mappingRepository: (_f = deps.mappingRepository) !== null && _f !== void 0 ? _f : JiraIssueMappingRepository_1.jiraIssueMappingRepository,
+                        syncRepository: (_g = deps.syncRepository) !== null && _g !== void 0 ? _g : JiraSyncRepository_1.jiraSyncRepository,
                     });
-                    return [2 /*return*/, impactService.analyzeChangeImpact(auth.page, auth.context)];
+                    return [2 /*return*/, impactService.analyzeChangeImpact(auth.page, auth.context, __assign({ model: selectedModel }, ((resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.accountId)
+                            ? { accountId: resolverContext.accountId }
+                            : {})))];
             }
         });
     });
@@ -21185,6 +22161,261 @@ function resolveRetryJiraProjectSetup(resolverContext_1, payload_1) {
 
 /***/ },
 
+/***/ 2831
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
+    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.resolveGetAiSettings = resolveGetAiSettings;
+exports.resolveSaveAiSettings = resolveSaveAiSettings;
+exports.resolveGetAiUsageDashboard = resolveGetAiUsageDashboard;
+var zod_1 = __webpack_require__(7552);
+var aiModels_1 = __webpack_require__(4174);
+var AIProviderFactory_1 = __webpack_require__(8936);
+var AIUsageRepository_1 = __webpack_require__(865);
+var UserSettingsRepository_1 = __webpack_require__(7336);
+var saveAiSettingsPayloadSchema = zod_1.z.object({
+    model: zod_1.z.string().trim().min(1),
+});
+function buildSettingsState(params) {
+    var _a, _b;
+    var envDefault = (_a = (0, aiModels_1.normalizeSupportedGeminiModel)(params.factoryConfig.model)) !== null && _a !== void 0 ? _a : aiModels_1.DEFAULT_GEMINI_MODEL;
+    var selectedModel = (_b = params.savedModel) !== null && _b !== void 0 ? _b : envDefault;
+    return __assign(__assign({ providerId: params.factoryConfig.providerId, providerLabel: params.factoryConfig.isMock
+            ? 'Local Mock Provider'
+            : 'Google Gemini', isMock: params.factoryConfig.isMock, isApiKeyConfigured: params.factoryConfig.hasApiKey, selectedModel: selectedModel, defaultModel: aiModels_1.DEFAULT_GEMINI_MODEL, isUsingDefault: !params.savedModel, canPersist: params.canPersist }, (params.updatedAt ? { updatedAt: params.updatedAt } : {})), { supportedModels: aiModels_1.SUPPORTED_GEMINI_MODEL_OPTIONS });
+}
+function resolveGetAiSettings(resolverContext_1) {
+    return __awaiter(this, arguments, void 0, function (resolverContext, deps) {
+        var userSettingsRepo, factory, accountId, factoryConfig, saved, _a, error_1;
+        var _b, _c, _d, _e;
+        if (deps === void 0) { deps = {}; }
+        return __generator(this, function (_f) {
+            switch (_f.label) {
+                case 0:
+                    userSettingsRepo = (_b = deps.userSettingsRepo) !== null && _b !== void 0 ? _b : UserSettingsRepository_1.userSettingsRepository;
+                    factory = (_c = deps.aiProviderFactory) !== null && _c !== void 0 ? _c : AIProviderFactory_1.defaultAIProviderFactory;
+                    accountId = (_d = resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.accountId) === null || _d === void 0 ? void 0 : _d.trim();
+                    _f.label = 1;
+                case 1:
+                    _f.trys.push([1, 5, , 6]);
+                    factoryConfig = factory.getConfiguration();
+                    if (!accountId) return [3 /*break*/, 3];
+                    return [4 /*yield*/, userSettingsRepo.getByAccountId(accountId)];
+                case 2:
+                    _a = _f.sent();
+                    return [3 /*break*/, 4];
+                case 3:
+                    _a = null;
+                    _f.label = 4;
+                case 4:
+                    saved = _a;
+                    return [2 /*return*/, {
+                            ok: true,
+                            settings: buildSettingsState({
+                                factoryConfig: factoryConfig,
+                                savedModel: (_e = saved === null || saved === void 0 ? void 0 : saved.selectedGeminiModel) !== null && _e !== void 0 ? _e : null,
+                                updatedAt: saved === null || saved === void 0 ? void 0 : saved.updatedAt,
+                                canPersist: Boolean(accountId),
+                            }),
+                        }];
+                case 5:
+                    error_1 = _f.sent();
+                    if (error_1 instanceof UserSettingsRepository_1.UserSettingsStorageError) {
+                        return [2 /*return*/, {
+                                ok: false,
+                                error: error_1.toAiSettingsError(),
+                            }];
+                    }
+                    return [2 /*return*/, {
+                            ok: false,
+                            error: {
+                                code: 'STORAGE_ERROR',
+                                message: 'Unable to load application AI settings.',
+                                retryable: true,
+                            },
+                        }];
+                case 6: return [2 /*return*/];
+            }
+        });
+    });
+}
+function resolveSaveAiSettings(resolverContext_1, payload_1) {
+    return __awaiter(this, arguments, void 0, function (resolverContext, payload, deps) {
+        var userSettingsRepo, factory, accountId, parsed, validatedModel, saved, factoryConfig, error_2;
+        var _a, _b, _c;
+        if (deps === void 0) { deps = {}; }
+        return __generator(this, function (_d) {
+            switch (_d.label) {
+                case 0:
+                    userSettingsRepo = (_a = deps.userSettingsRepo) !== null && _a !== void 0 ? _a : UserSettingsRepository_1.userSettingsRepository;
+                    factory = (_b = deps.aiProviderFactory) !== null && _b !== void 0 ? _b : AIProviderFactory_1.defaultAIProviderFactory;
+                    accountId = (_c = resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.accountId) === null || _c === void 0 ? void 0 : _c.trim();
+                    if (!accountId) {
+                        return [2 /*return*/, {
+                                ok: false,
+                                error: {
+                                    code: 'MISSING_USER_CONTEXT',
+                                    message: 'Unable to identify the active Confluence user account to save personal settings.',
+                                    retryable: false,
+                                },
+                            }];
+                    }
+                    parsed = saveAiSettingsPayloadSchema.safeParse(payload);
+                    if (!parsed.success) {
+                        return [2 /*return*/, {
+                                ok: false,
+                                error: {
+                                    code: 'INVALID_MODEL',
+                                    message: "Select one of the supported Gemini models: ".concat(aiModels_1.SUPPORTED_GEMINI_MODELS.join(', '), "."),
+                                    retryable: false,
+                                },
+                            }];
+                    }
+                    validatedModel = (0, aiModels_1.normalizeSupportedGeminiModel)(parsed.data.model);
+                    if (!validatedModel) {
+                        return [2 /*return*/, {
+                                ok: false,
+                                error: {
+                                    code: 'INVALID_MODEL',
+                                    message: "Model \"".concat(parsed.data.model, "\" is not supported. Allowed models: ").concat(aiModels_1.SUPPORTED_GEMINI_MODELS.join(', '), "."),
+                                    retryable: false,
+                                },
+                            }];
+                    }
+                    _d.label = 1;
+                case 1:
+                    _d.trys.push([1, 3, , 4]);
+                    return [4 /*yield*/, userSettingsRepo.saveSelectedGeminiModel(accountId, validatedModel)];
+                case 2:
+                    saved = _d.sent();
+                    factoryConfig = factory.getConfiguration();
+                    return [2 /*return*/, {
+                            ok: true,
+                            settings: buildSettingsState({
+                                factoryConfig: factoryConfig,
+                                savedModel: saved.selectedGeminiModel,
+                                updatedAt: saved.updatedAt,
+                                canPersist: true,
+                            }),
+                        }];
+                case 3:
+                    error_2 = _d.sent();
+                    if (error_2 instanceof UserSettingsRepository_1.UserSettingsStorageError) {
+                        return [2 /*return*/, {
+                                ok: false,
+                                error: error_2.toAiSettingsError(),
+                            }];
+                    }
+                    return [2 /*return*/, {
+                            ok: false,
+                            error: {
+                                code: 'STORAGE_ERROR',
+                                message: 'Unable to save application AI settings.',
+                                retryable: true,
+                            },
+                        }];
+                case 4: return [2 /*return*/];
+            }
+        });
+    });
+}
+function resolveGetAiUsageDashboard(_resolverContext_1) {
+    return __awaiter(this, arguments, void 0, function (_resolverContext, deps) {
+        var usageRepo, usage, error_3;
+        var _a;
+        if (deps === void 0) { deps = {}; }
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    usageRepo = (_a = deps.aiUsageRepo) !== null && _a !== void 0 ? _a : AIUsageRepository_1.aiUsageRepository;
+                    _b.label = 1;
+                case 1:
+                    _b.trys.push([1, 3, , 4]);
+                    return [4 /*yield*/, usageRepo.getUsageDashboard()];
+                case 2:
+                    usage = _b.sent();
+                    return [2 /*return*/, {
+                            ok: true,
+                            usage: usage,
+                        }];
+                case 3:
+                    error_3 = _b.sent();
+                    if (error_3 instanceof AIUsageRepository_1.AIUsageStorageError) {
+                        return [2 /*return*/, {
+                                ok: false,
+                                error: {
+                                    code: 'STORAGE_ERROR',
+                                    message: error_3.message,
+                                    retryable: true,
+                                },
+                            }];
+                    }
+                    return [2 /*return*/, {
+                            ok: false,
+                            error: {
+                                code: 'STORAGE_ERROR',
+                                message: 'Unable to load AI usage metrics from Forge storage.',
+                                retryable: true,
+                            },
+                        }];
+                case 4: return [2 /*return*/];
+            }
+        });
+    });
+}
+
+
+/***/ },
+
 /***/ 779
 (__unused_webpack_module, exports, __webpack_require__) {
 
@@ -21273,6 +22504,7 @@ var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
 var lensStorageUtils_1 = __webpack_require__(6800);
 var QaSpecificationRepository_1 = __webpack_require__(8439);
 var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
+var UserSettingsRepository_1 = __webpack_require__(7336);
 var confluenceService_1 = __webpack_require__(6897);
 var ANALYSIS_QUEUE_NAME = 'prd-analysis-queue';
 var STALE_JOB_TIMEOUT_MS = 320000;
@@ -21496,10 +22728,10 @@ function resolveSavedLensSpec(lens, resolverContext, deps, payload) {
 }
 function resolveGenerateLensSpec(lens, resolverContext, payload, deps) {
     return __awaiter(this, void 0, void 0, function () {
-        var confluence, extractionRepo, intelligenceRepo, queueClient, repo, lensLabel, auth, pageResult, page, context, savedSpecification, history, savedExtraction, savedIntelligence, existingJob, _a, spec, hist, ext, intel, job, error_2, currentExtractionId, savedTyped, formattedText, combinedChars, jobRunId, timestamp, jobRecord, error_3, specError;
-        var _b, _c, _d, _e, _f, _g;
-        return __generator(this, function (_h) {
-            switch (_h.label) {
+        var confluence, extractionRepo, intelligenceRepo, queueClient, repo, lensLabel, auth, pageResult, page, context, savedSpecification, history, savedExtraction, savedIntelligence, existingJob, _a, spec, hist, ext, intel, job, error_2, currentExtractionId, savedTyped, formattedText, combinedChars, jobRunId, timestamp, jobRecord, settingsRepo, selectedModel, error_3, specError;
+        var _b, _c, _d, _e, _f, _g, _h;
+        return __generator(this, function (_j) {
+            switch (_j.label) {
                 case 0:
                     confluence = (_b = deps.confluence) !== null && _b !== void 0 ? _b : confluenceService_1.confluenceService;
                     extractionRepo = (_c = deps.extractionRepository) !== null && _c !== void 0 ? _c : analysisRepository_1.analysisRepository;
@@ -21522,7 +22754,7 @@ function resolveGenerateLensSpec(lens, resolverContext, payload, deps) {
                     }
                     return [4 /*yield*/, confluence.getCurrentPage(auth.context)];
                 case 1:
-                    pageResult = _h.sent();
+                    pageResult = _j.sent();
                     if ('error' in pageResult) {
                         return [2 /*return*/, {
                                 ok: false,
@@ -21539,9 +22771,9 @@ function resolveGenerateLensSpec(lens, resolverContext, payload, deps) {
                     savedExtraction = null;
                     savedIntelligence = null;
                     existingJob = null;
-                    _h.label = 2;
+                    _j.label = 2;
                 case 2:
-                    _h.trys.push([2, 4, , 5]);
+                    _j.trys.push([2, 4, , 5]);
                     return [4 /*yield*/, Promise.all([
                             repo.getLatestByPageId(page.id, { includeOriginal: false }),
                             repo.getHistoryByPageId(page.id),
@@ -21550,7 +22782,7 @@ function resolveGenerateLensSpec(lens, resolverContext, payload, deps) {
                             repo.getJobByPageId(page.id),
                         ])];
                 case 3:
-                    _a = _h.sent(), spec = _a[0], hist = _a[1], ext = _a[2], intel = _a[3], job = _a[4];
+                    _a = _j.sent(), spec = _a[0], hist = _a[1], ext = _a[2], intel = _a[3], job = _a[4];
                     savedSpecification = spec;
                     history = hist;
                     savedExtraction = ext;
@@ -21558,7 +22790,7 @@ function resolveGenerateLensSpec(lens, resolverContext, payload, deps) {
                     existingJob = job;
                     return [3 /*break*/, 5];
                 case 4:
-                    error_2 = _h.sent();
+                    error_2 = _j.sent();
                     return [2 /*return*/, {
                             ok: false,
                             error: toSpecStorageError(error_2, "Unable to read saved ".concat(lensLabel, " prerequisites from Forge storage.")),
@@ -21706,8 +22938,9 @@ function resolveGenerateLensSpec(lens, resolverContext, payload, deps) {
                                 context: context,
                             }];
                     }
-                    if (!(payload === null || payload === void 0 ? void 0 : payload.forceRegenerate) &&
-                        isJobActive(existingJob) &&
+                    // Reuse an active in-flight job for the same PRD version, extraction, and
+                    // intelligence analysis to prevent duplicate overlapping Gemini runs.
+                    if (isJobActive(existingJob) &&
                         existingJob.pageVersion === page.version.number &&
                         existingJob.extractionId === currentExtractionId &&
                         existingJob.intelligenceAnalysisId === savedIntelligence.analysisId &&
@@ -21734,36 +22967,35 @@ function resolveGenerateLensSpec(lens, resolverContext, payload, deps) {
                         startedAt: timestamp,
                         updatedAt: timestamp,
                     };
-                    _h.label = 6;
+                    _j.label = 6;
                 case 6:
-                    _h.trys.push([6, 10, , 12]);
+                    _j.trys.push([6, 11, , 13]);
+                    settingsRepo = (_h = deps.userSettingsRepository) !== null && _h !== void 0 ? _h : UserSettingsRepository_1.userSettingsRepository;
+                    return [4 /*yield*/, settingsRepo.getEffectiveGeminiModel(resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.accountId)];
+                case 7:
+                    selectedModel = _j.sent();
                     return [4 /*yield*/, repo.saveJobInput(jobRunId, {
                             page: page,
                             expectedExtractionId: currentExtractionId,
                             expectedIntelligenceAnalysisId: savedIntelligence.analysisId,
                             expectedPageVersion: savedExtraction.pageVersion,
                         })];
-                case 7:
-                    _h.sent();
-                    return [4 /*yield*/, repo.saveJob(jobRecord)];
                 case 8:
-                    _h.sent();
-                    return [4 /*yield*/, queueClient.enqueue({
-                            jobType: lens === 'design' ? 'design_spec' : 'qa_spec',
-                            jobRunId: jobRunId,
-                            pageId: page.id,
-                            pageVersion: page.version.number,
-                            extractionId: currentExtractionId,
-                            intelligenceAnalysisId: savedIntelligence.analysisId,
-                        })];
+                    _j.sent();
+                    return [4 /*yield*/, repo.saveJob(jobRecord)];
                 case 9:
-                    _h.sent();
-                    return [3 /*break*/, 12];
+                    _j.sent();
+                    return [4 /*yield*/, queueClient.enqueue(__assign({ jobType: lens === 'design' ? 'design_spec' : 'qa_spec', jobRunId: jobRunId, pageId: page.id, pageVersion: page.version.number, extractionId: currentExtractionId, intelligenceAnalysisId: savedIntelligence.analysisId, selectedModel: selectedModel }, ((resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.accountId)
+                            ? { accountId: resolverContext.accountId }
+                            : {})))];
                 case 10:
-                    error_3 = _h.sent();
-                    return [4 /*yield*/, repo.deleteJobInput(jobRunId)];
+                    _j.sent();
+                    return [3 /*break*/, 13];
                 case 11:
-                    _h.sent();
+                    error_3 = _j.sent();
+                    return [4 /*yield*/, repo.deleteJobInput(jobRunId)];
+                case 12:
+                    _j.sent();
                     specError = error_3 instanceof lensStorageUtils_1.LensStorageError
                         ? error_3.toEngineeringSpecError()
                         : {
@@ -21779,7 +23011,7 @@ function resolveGenerateLensSpec(lens, resolverContext, payload, deps) {
                             page: page,
                             context: context,
                         }];
-                case 12: return [2 /*return*/, {
+                case 13: return [2 /*return*/, {
                         ok: true,
                         status: 'pending',
                         job: jobRecord,
@@ -24138,7 +25370,7 @@ function handlePrepareJiraDeliveryPlan(payload_1, context_1) {
                             selectedLenses: ['engineering', 'design', 'qa'],
                             allowPartialSpecs: false,
                             expectedPageVersion: page.version.number,
-                        })];
+                        }, { accountId: resolverContext.accountId })];
                 case 7:
                     genResult = _g.sent();
                     if ('error' in genResult) {
@@ -25164,7 +26396,7 @@ function createChangeImpactService(deps) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     if (deps === void 0) { deps = {}; }
     var jira = (_a = deps.jira) !== null && _a !== void 0 ? _a : jiraService_1.jiraService;
-    var factory = (_b = deps.aiProviderFactory) !== null && _b !== void 0 ? _b : (0, AIProviderFactory_1.createAIProviderFactory)();
+    var factory = (_b = deps.aiProviderFactory) !== null && _b !== void 0 ? _b : AIProviderFactory_1.defaultAIProviderFactory;
     var extractionRepo = (_c = deps.extractionRepository) !== null && _c !== void 0 ? _c : analysisRepository_1.analysisRepository;
     var intelligenceRepo = (_d = deps.intelligenceRepository) !== null && _d !== void 0 ? _d : RequirementsIntelligenceRepository_1.requirementsIntelligenceRepository;
     var engSpecRepo = (_e = deps.engineeringSpecRepository) !== null && _e !== void 0 ? _e : EngineeringSpecificationRepository_1.engineeringSpecificationRepository;
@@ -25248,7 +26480,7 @@ function createChangeImpactService(deps) {
                 });
             });
         },
-        analyzeChangeImpact: function (page, context) {
+        analyzeChangeImpact: function (page, context, aiOptions) {
             return __awaiter(this, void 0, void 0, function () {
                 var _a, association, plan, mappings, extraction, intelligence, engSpec, designSpec, qaSpec, syncHistory, detected, createdMappings, emptySnapshot, affectedSet, candidateMappings, targets, liveDetails, updatedMappingBatch, retrievedAt, provider, prompt, aiResp, error_2, parsed, mappingByKey, whatChangedText, proposals, _i, _b, imp, mapping, live, activeCheck, snapshot;
                 var _this = this;
@@ -25361,7 +26593,23 @@ function createChangeImpactService(deps) {
                             _g.sent();
                             _g.label = 6;
                         case 6:
-                            provider = (_c = deps.aiProvider) !== null && _c !== void 0 ? _c : factory.createProvider();
+                            try {
+                                provider =
+                                    (_c = deps.aiProvider) !== null && _c !== void 0 ? _c : factory.createProvider(__assign(__assign({}, aiOptions), { feature: 'jira_change_impact' }));
+                            }
+                            catch (error) {
+                                return [2 /*return*/, {
+                                        ok: false,
+                                        context: context,
+                                        error: {
+                                            code: 'INVALID_RESPONSE',
+                                            retryable: false,
+                                            message: error instanceof Error
+                                                ? error.message
+                                                : 'Invalid AI provider configuration.',
+                                        },
+                                    }];
+                            }
                             prompt = (0, jiraChangeImpactPrompt_1.buildJiraChangeImpactUserPrompt)({
                                 pageTitle: page.title,
                                 baselinePageVersion: plan.pageVersion,
@@ -27580,6 +28828,7 @@ var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
 var JiraProjectRepository_1 = __webpack_require__(2117);
 var QaSpecificationRepository_1 = __webpack_require__(8439);
 var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
+var UserSettingsRepository_1 = __webpack_require__(7336);
 var WorkItemValidationService_1 = __webpack_require__(5096);
 var ANALYSIS_QUEUE_NAME = 'prd-analysis-queue';
 var STALE_JOB_TIMEOUT_MS = 320000;
@@ -27626,7 +28875,7 @@ function toDeliveryPlanError(error, fallbackMessage) {
     };
 }
 function createDeliveryPlanService(deps) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
     if (deps === void 0) { deps = {}; }
     var projectRepo = (_a = deps.projectRepository) !== null && _a !== void 0 ? _a : JiraProjectRepository_1.jiraProjectRepository;
     var planRepo = (_b = deps.planRepository) !== null && _b !== void 0 ? _b : DeliveryPlanRepository_1.deliveryPlanRepository;
@@ -27637,6 +28886,7 @@ function createDeliveryPlanService(deps) {
     var qaSpecRepo = (_g = deps.qaSpecRepository) !== null && _g !== void 0 ? _g : QaSpecificationRepository_1.qaSpecificationRepository;
     var queueClient = (_h = deps.queueClient) !== null && _h !== void 0 ? _h : defaultQueueClient;
     var generator = (_j = deps.generator) !== null && _j !== void 0 ? _j : DeliveryPlanGenerator_1.deliveryPlanGenerator;
+    var settingsRepo = (_k = deps.userSettingsRepository) !== null && _k !== void 0 ? _k : UserSettingsRepository_1.userSettingsRepository;
     return {
         getSavedPlan: function (page, context, preloaded) {
             return __awaiter(this, void 0, void 0, function () {
@@ -27722,9 +28972,9 @@ function createDeliveryPlanService(deps) {
                 });
             });
         },
-        generatePlan: function (page, context, payload) {
+        generatePlan: function (page, context, payload, options) {
             return __awaiter(this, void 0, void 0, function () {
-                var association, savedPlan, history, savedExtraction, savedIntelligence, engineeringSpec, designSpec, qaSpec, existingJob, error_2, extractionId, readiness, requestedLenses, unavailable, includedLenses, jobRunId, now, job, error_3;
+                var association, savedPlan, history, savedExtraction, savedIntelligence, engineeringSpec, designSpec, qaSpec, existingJob, error_2, extractionId, readiness, requestedLenses, unavailable, includedLenses, jobRunId, now, job, selectedModel, error_3;
                 var _a;
                 var _b;
                 return __generator(this, function (_c) {
@@ -27956,33 +29206,29 @@ function createDeliveryPlanService(deps) {
                             };
                             _c.label = 5;
                         case 5:
-                            _c.trys.push([5, 9, , 11]);
+                            _c.trys.push([5, 10, , 12]);
+                            return [4 /*yield*/, settingsRepo.getEffectiveGeminiModel(options === null || options === void 0 ? void 0 : options.accountId)];
+                        case 6:
+                            selectedModel = _c.sent();
                             return [4 /*yield*/, planRepo.saveJobInput(jobRunId, {
                                     page: page,
                                     selectedLenses: includedLenses,
                                     allowPartialSpecs: Boolean(payload === null || payload === void 0 ? void 0 : payload.allowPartialSpecs),
                                     expectedPageVersion: page.version.number,
                                 })];
-                        case 6:
-                            _c.sent();
-                            return [4 /*yield*/, planRepo.saveJob(job)];
                         case 7:
                             _c.sent();
-                            return [4 /*yield*/, queueClient.enqueue({
-                                    jobType: 'delivery_plan',
-                                    jobRunId: jobRunId,
-                                    pageId: page.id,
-                                    pageVersion: page.version.number,
-                                    extractionId: extractionId,
-                                    intelligenceAnalysisId: savedIntelligence.analysisId,
-                                })];
+                            return [4 /*yield*/, planRepo.saveJob(job)];
                         case 8:
                             _c.sent();
-                            return [3 /*break*/, 11];
+                            return [4 /*yield*/, queueClient.enqueue(__assign({ jobType: 'delivery_plan', jobRunId: jobRunId, pageId: page.id, pageVersion: page.version.number, extractionId: extractionId, intelligenceAnalysisId: savedIntelligence.analysisId, selectedModel: selectedModel }, ((options === null || options === void 0 ? void 0 : options.accountId) ? { accountId: options.accountId } : {})))];
                         case 9:
+                            _c.sent();
+                            return [3 /*break*/, 12];
+                        case 10:
                             error_3 = _c.sent();
                             return [4 /*yield*/, planRepo.deleteJobInput(jobRunId)];
-                        case 10:
+                        case 11:
                             _c.sent();
                             return [2 /*return*/, {
                                     ok: false,
@@ -27991,7 +29237,7 @@ function createDeliveryPlanService(deps) {
                                     history: history,
                                     context: context,
                                 }];
-                        case 11: return [2 /*return*/, {
+                        case 12: return [2 /*return*/, {
                                 ok: true,
                                 status: 'pending',
                                 job: job,
@@ -36177,7 +37423,7 @@ exports.aiService = {
 
 /***/ },
 
-/***/ 286
+/***/ 9286
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -40842,7 +42088,7 @@ var JiraProjectCreationRepository_1 = __webpack_require__(4512);
 var JiraSyncRepository_1 = __webpack_require__(6153);
 var QaSpecificationRepository_1 = __webpack_require__(8439);
 var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
-var authorizationService_1 = __webpack_require__(286);
+var authorizationService_1 = __webpack_require__(9286);
 var ChangeImpactService_1 = __webpack_require__(3605);
 var ConfluencePublishingService_1 = __webpack_require__(7206);
 var confluenceService_1 = __webpack_require__(6897);
@@ -41295,6 +42541,7 @@ function processIntelligenceJob(payload_1) {
                         savedExtraction: savedExtraction,
                         page: jobInput.page,
                         previousAnalysis: previousAnalysis,
+                        aiOptions: __assign(__assign(__assign({}, (payload.selectedModel ? { model: payload.selectedModel } : {})), (payload.accountId ? { accountId: payload.accountId } : {})), { jobRunId: jobRunId }),
                     })];
                 case 11:
                     output = _f.sent();
@@ -41500,6 +42747,7 @@ function processEngineeringSpecJob(payload_1) {
                             clarifications: carriedClarifications,
                             previousSpecification: previousSpec_1,
                             acknowledgeUnresolvedRisks: jobInput.acknowledgeUnresolvedRisks,
+                            aiOptions: __assign(__assign(__assign({}, (payload.selectedModel ? { model: payload.selectedModel } : {})), (payload.accountId ? { accountId: payload.accountId } : {})), { jobRunId: jobRunId }),
                         })];
                 case 15:
                     output = _j.sent();
@@ -41720,6 +42968,7 @@ function processTeamLensSpecJob(lens_1, payload_1) {
                             savedEngineeringSpec: savedEngineeringSpec_1,
                             clarifications: clarifications,
                             previousSpecification: prevSpec,
+                            aiOptions: __assign(__assign(__assign({}, (payload.selectedModel ? { model: payload.selectedModel } : {})), (payload.accountId ? { accountId: payload.accountId } : {})), { jobRunId: jobRunId }),
                         })];
                 case 16:
                     output = _l.sent();
@@ -41751,6 +43000,7 @@ function processTeamLensSpecJob(lens_1, payload_1) {
                             savedEngineeringSpec: savedEngineeringSpec_1,
                             clarifications: clarifications,
                             previousSpecification: prevSpec,
+                            aiOptions: __assign(__assign(__assign({}, (payload.selectedModel ? { model: payload.selectedModel } : {})), (payload.accountId ? { accountId: payload.accountId } : {})), { jobRunId: jobRunId }),
                         })];
                 case 21:
                     output = _l.sent();
@@ -41909,6 +43159,7 @@ function processDeliveryPlanJob(payload_1) {
                         selectedLenses: jobInput.selectedLenses,
                         allowPartialSpecs: jobInput.allowPartialSpecs,
                         previousPlan: previousPlan,
+                        aiOptions: __assign(__assign(__assign({}, (payload.selectedModel ? { model: payload.selectedModel } : {})), (payload.accountId ? { accountId: payload.accountId } : {})), { jobRunId: jobRunId }),
                     })];
                 case 11:
                     plan = _m.sent();
@@ -41974,7 +43225,7 @@ function processAnalysisJob(payload_1) {
                 });
             });
         }
-        var extractionService, repository, jobRunId, pageId, pageVersion, now, page, output, recordToSave, error_5, extractionError;
+        var extractionService, repository, jobRunId, pageId, pageVersion, now, page, output, isEmptyExtraction, recordToSave, error_5, extractionError;
         var _a, _b;
         if (deps === void 0) { deps = {}; }
         return __generator(this, function (_c) {
@@ -42016,7 +43267,7 @@ function processAnalysisJob(payload_1) {
                     now = function () { return new Date().toISOString(); };
                     _c.label = 11;
                 case 11:
-                    _c.trys.push([11, 19, 21, 23]);
+                    _c.trys.push([11, 21, 23, 25]);
                     return [4 /*yield*/, saveJobIfCurrent('running')];
                 case 12:
                     _c.sent();
@@ -42026,24 +43277,39 @@ function processAnalysisJob(payload_1) {
                     if (!!page) return [3 /*break*/, 15];
                     return [4 /*yield*/, saveJobIfCurrent('failed', {
                             code: 'STORAGE_ERROR',
-                            message: 'Queued PRD snapshot could not be found in Forge storage. Please click Analyse PRD to try again.',
+                            message: 'Queued PRD snapshot could not be found in Forge storage. Please click Extract requirements to try again.',
                             retryable: true,
                         })];
                 case 14:
                     _c.sent();
                     return [2 /*return*/];
-                case 15: return [4 /*yield*/, extractionService.extractFromPage(page)];
+                case 15: return [4 /*yield*/, extractionService.extractFromPage(page, __assign(__assign(__assign({}, (payload.selectedModel ? { model: payload.selectedModel } : {})), (payload.accountId ? { accountId: payload.accountId } : {})), { jobRunId: jobRunId }))];
                 case 16:
                     output = _c.sent();
-                    recordToSave = __assign(__assign({ pageId: page.id, pageTitle: page.title, spaceId: page.space.id, pageVersion: page.version.number, schemaVersion: output.extraction.schemaVersion, extraction: output.extraction, provider: output.provider, model: output.model, analyzedAt: output.analyzedAt, isMock: output.isMock }, (output.usage ? { usage: output.usage } : {})), { chunkCount: output.chunkCount });
-                    return [4 /*yield*/, repository.save(recordToSave)];
+                    isEmptyExtraction = output.extraction.requirements.length === 0 &&
+                        !output.extraction.executiveSummary &&
+                        !output.extraction.problemStatement &&
+                        output.extraction.objectives.length === 0 &&
+                        output.extraction.acceptanceCriteria.length === 0;
+                    if (!isEmptyExtraction) return [3 /*break*/, 18];
+                    return [4 /*yield*/, saveJobIfCurrent('failed', {
+                            code: 'EMPTY_AI_RESPONSE',
+                            message: 'The AI extraction returned no requirements or summary content. Any previously saved extraction remains preserved—please retry.',
+                            retryable: true,
+                        })];
                 case 17:
                     _c.sent();
-                    return [4 /*yield*/, saveJobIfCurrent('completed')];
+                    return [2 /*return*/];
                 case 18:
-                    _c.sent();
-                    return [3 /*break*/, 23];
+                    recordToSave = __assign(__assign({ pageId: page.id, pageTitle: page.title, spaceId: page.space.id, pageVersion: page.version.number, schemaVersion: output.extraction.schemaVersion, extraction: output.extraction, provider: output.provider, model: output.model, analyzedAt: output.analyzedAt, isMock: output.isMock }, (output.usage ? { usage: output.usage } : {})), { chunkCount: output.chunkCount });
+                    return [4 /*yield*/, repository.save(recordToSave)];
                 case 19:
+                    _c.sent();
+                    return [4 /*yield*/, saveJobIfCurrent('completed')];
+                case 20:
+                    _c.sent();
+                    return [3 /*break*/, 25];
+                case 21:
                     error_5 = _c.sent();
                     extractionError = toExtractionError(error_5);
                     console.error('[AnalysisConsumer] Background analysis failed', {
@@ -42052,14 +43318,14 @@ function processAnalysisJob(payload_1) {
                         code: extractionError.code,
                     });
                     return [4 /*yield*/, saveJobIfCurrent('failed', extractionError)];
-                case 20:
-                    _c.sent();
-                    return [3 /*break*/, 23];
-                case 21: return [4 /*yield*/, repository.deleteJobInput(jobRunId)];
                 case 22:
                     _c.sent();
+                    return [3 /*break*/, 25];
+                case 23: return [4 /*yield*/, repository.deleteJobInput(jobRunId)];
+                case 24:
+                    _c.sent();
                     return [7 /*endfinally*/];
-                case 23: return [2 /*return*/];
+                case 25: return [2 /*return*/];
             }
         });
     });
@@ -42085,6 +43351,80 @@ function analysisConsumerHandler(event) {
             }
         });
     });
+}
+
+
+/***/ },
+
+/***/ 4174
+(__unused_webpack_module, exports) {
+
+"use strict";
+
+/**
+ * Central catalog and allowlist for external AI models and workflow features.
+ */
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.AI_FEATURE_LABELS = exports.AI_FEATURE_IDS = exports.SUPPORTED_GEMINI_MODEL_OPTIONS = exports.SUPPORTED_GEMINI_MODELS = exports.GEMINI_FLASH_LITE_MODEL = exports.DEFAULT_GEMINI_MODEL = void 0;
+exports.isSupportedGeminiModel = isSupportedGeminiModel;
+exports.normalizeSupportedGeminiModel = normalizeSupportedGeminiModel;
+exports.getAiFeatureLabel = getAiFeatureLabel;
+exports.DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+exports.GEMINI_FLASH_LITE_MODEL = 'gemini-3.5-flash-lite';
+exports.SUPPORTED_GEMINI_MODELS = [
+    exports.DEFAULT_GEMINI_MODEL,
+    exports.GEMINI_FLASH_LITE_MODEL,
+];
+exports.SUPPORTED_GEMINI_MODEL_OPTIONS = [
+    {
+        id: exports.DEFAULT_GEMINI_MODEL,
+        label: 'gemini-3.8-flash',
+        tierLabel: 'Default',
+        description: 'Balanced Gemini Flash model recommended for PRD extraction, intelligence analysis, team specifications, and delivery planning.',
+        isDefault: true,
+    },
+    {
+        id: exports.GEMINI_FLASH_LITE_MODEL,
+        label: 'gemini-3.5-flash-lite',
+        tierLabel: 'Lightweight',
+        description: 'Faster, lightweight Gemini Flash Lite alternative optimized for lower-latency structured processing.',
+        isDefault: false,
+    },
+];
+function isSupportedGeminiModel(value) {
+    return (typeof value === 'string' &&
+        exports.SUPPORTED_GEMINI_MODELS.includes(value.trim()));
+}
+function normalizeSupportedGeminiModel(value) {
+    if (typeof value !== 'string') {
+        return null;
+    }
+    var trimmed = value.trim();
+    return isSupportedGeminiModel(trimmed) ? trimmed : null;
+}
+exports.AI_FEATURE_IDS = [
+    'requirements_extraction',
+    'requirements_intelligence',
+    'engineering_spec',
+    'design_spec',
+    'qa_spec',
+    'delivery_plan',
+    'jira_change_impact',
+];
+exports.AI_FEATURE_LABELS = {
+    requirements_extraction: 'Requirements Extraction',
+    requirements_intelligence: 'Requirements Intelligence',
+    engineering_spec: 'Engineering Lens',
+    design_spec: 'Design Lens',
+    qa_spec: 'QA Lens',
+    delivery_plan: 'Jira Delivery Planning',
+    jira_change_impact: 'Jira Change Impact',
+};
+function getAiFeatureLabel(feature) {
+    if (feature in exports.AI_FEATURE_LABELS) {
+        return exports.AI_FEATURE_LABELS[feature];
+    }
+    return feature;
 }
 
 
@@ -42548,15 +43888,30 @@ function normalizeJiraLabel(raw) {
 /***/ },
 
 /***/ 7965
-(__unused_webpack_module, exports) {
+(__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
 
 /**
  * Shared TypeScript contracts used across the PRD Lenses Forge backend and frontend.
  */
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __exportStar = (this && this.__exportStar) || function(m, exports) {
+    for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
+};
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.ROVO_AGENT_NAME = exports.ROVO_AGENT_KEY = exports.CONTENT_ACTION_MODULE_KEY = exports.GLOBAL_PAGE_MODULE_KEY = void 0;
+__exportStar(__webpack_require__(4174), exports);
 exports.GLOBAL_PAGE_MODULE_KEY = 'prd-lenses-global-page';
 exports.CONTENT_ACTION_MODULE_KEY = 'prd-lenses-content-action';
 exports.ROVO_AGENT_KEY = 'prd-lenses-coordinator';

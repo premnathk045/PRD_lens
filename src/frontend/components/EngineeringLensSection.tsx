@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import type { CurrentPageStatus } from '../hooks/useCurrentPage';
+import type { GenerateSpecTriggerOptions } from '../hooks/useEngineeringSpecification';
 import { useLazyOriginalSpec } from '../hooks/useLazyOriginalSpec';
+import type { ExtractionUiJobStatus } from '../hooks/useRequirementsExtraction';
 import type {
   ClarificationApprovalStatus,
   ConfluencePageData,
@@ -24,14 +26,17 @@ import type {
   UpsertEngineeringClarificationRequest,
 } from '../types';
 import {
+  canRetrySpecGenerationError,
   formatTimestamp,
   formatTokenUsage,
   getClarificationStatusPresentation,
   getClassificationPresentation,
   getCoverageStatusPresentation,
   getReviewStatusPresentation,
+  getSpecGenerationErrorGuidance,
 } from '../utils/statusPresentation';
 import {
+  AdsAiProcessingPanel,
   AdsButton,
   AdsConfirmDialog,
   AdsDisclosure,
@@ -41,8 +46,49 @@ import {
   AdsMetadataStrip,
   AdsSectionMessage,
   AdsSectionSkeleton,
+  type AdsAiProcessingStage,
   type AdsLozengeAppearance,
 } from './ads';
+
+export const ENGINEERING_PROCESSING_STAGES: ReadonlyArray<AdsAiProcessingStage> =
+  [
+    {
+      id: 'eng-context',
+      label: 'Reviewing extracted requirements and intelligence findings...',
+    },
+    {
+      id: 'eng-objectives',
+      label: 'Synthesizing engineering objectives and core behavior...',
+    },
+    {
+      id: 'eng-requirements',
+      label: 'Mapping functional and non-functional requirements...',
+    },
+    {
+      id: 'eng-architecture',
+      label: 'Evaluating system components and architecture boundaries...',
+    },
+    {
+      id: 'eng-api-data',
+      label: 'Defining API, data, and integration requirements...',
+    },
+    {
+      id: 'eng-nfr-security',
+      label: 'Assessing security, performance, and error handling rules...',
+    },
+    {
+      id: 'eng-risks',
+      label: 'Surfacing technical risks, assumptions, and open questions...',
+    },
+    {
+      id: 'eng-traceability',
+      label: 'Cross-checking requirement and finding traceability...',
+    },
+    {
+      id: 'eng-prepare',
+      label: 'Preparing your Engineering Specification...',
+    },
+  ];
 import { EngineeringPublishingPanel } from './EngineeringPublishingPanel';
 import { EngineeringSpecItemCard } from './EngineeringSpecItemCard';
 import {
@@ -64,15 +110,16 @@ interface EngineeringLensSectionProps {
   unresolvedHighSeverityCount: number;
   isLoadingSaved: boolean;
   isGenerating: boolean;
+  isRetrying?: boolean;
+  isPollDegraded?: boolean;
+  jobStatus?: ExtractionUiJobStatus;
+  jobStartedAt?: string | null;
   isSavingMutation: boolean;
   isRefreshingPage: boolean;
   viewingHistoricalVersion: boolean;
   reusedCached: boolean;
   error: EngineeringSpecError | null;
-  onGenerate: (options?: {
-    forceRegenerate?: boolean;
-    acknowledgeUnresolvedRisks?: boolean;
-  }) => void;
+  onGenerate: (options?: GenerateSpecTriggerOptions) => void;
   onRefreshSource: () => void;
   onEditItem: (request: EditEngineeringSpecItemRequest) => Promise<boolean>;
   onDecideRecommendation: (
@@ -344,6 +391,10 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
   unresolvedHighSeverityCount,
   isLoadingSaved,
   isGenerating,
+  isRetrying = false,
+  isPollDegraded = false,
+  jobStatus = 'idle',
+  jobStartedAt = null,
   isSavingMutation,
   isRefreshingPage,
   viewingHistoricalVersion,
@@ -925,20 +976,48 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
       )}
 
       {isGenerating && (
-        <>
-          <AdsSectionMessage
-            appearance="information"
-            title="Preparing structured Engineering Specification..."
-          >
-            Translating confirmed requirements, Phase 4 findings, and approved
-            clarifications into traceable engineering sections while validating
-            every requirement and finding reference.
-          </AdsSectionMessage>
-          <AdsSectionSkeleton
-            label="Generating Engineering Specification"
-            rows={3}
-          />
-        </>
+        <AdsAiProcessingPanel
+          title={
+            isRetrying
+              ? 'Retrying Engineering Specification generation'
+              : specification
+                ? 'Refreshing Engineering Specification'
+                : 'Generating Engineering Specification'
+          }
+          subtitle="Synthesizing confirmed requirements, intelligence findings, and approved clarifications into traceable engineering sections."
+          backendStatus={jobStatus === 'idle' ? 'running' : jobStatus}
+          stages={ENGINEERING_PROCESSING_STAGES}
+          startedAt={jobStartedAt}
+          isRetrying={isRetrying}
+          isPollDegraded={isPollDegraded}
+          preservedNote={
+            specification
+              ? `Your previously saved Engineering Specification (v${specification.pageVersion}) and edits remain preserved below until this run completes.`
+              : undefined
+          }
+          contextMeta={
+            (page || extractionAnalysis) && (
+              <>
+                <span>
+                  <strong>Target PRD:</strong>{' '}
+                  {page?.title ?? extractionAnalysis?.pageTitle}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <strong>Requirements:</strong>{' '}
+                  {extractionAnalysis?.extraction.requirements.length ?? 0}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <strong>Version:</strong>{' '}
+                  <code>
+                    v{page?.version.number ?? extractionAnalysis?.pageVersion}
+                  </code>
+                </span>
+              </>
+            )
+          }
+        />
       )}
 
       {error && (
@@ -946,8 +1025,55 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
           appearance="error"
           title={ERROR_TITLES[error.code]}
           onDismiss={onDismissError}
+          actions={
+            <>
+              {canRetrySpecGenerationError(error) && (
+                <AdsButton
+                  appearance="primary"
+                  spacing="compact"
+                  iconBefore="refresh"
+                  isLoading={isGenerating}
+                  disabled={!canGenerate}
+                  onClick={() =>
+                    onGenerate({
+                      forceRegenerate: Boolean(specification),
+                      acknowledgeUnresolvedRisks: acknowledgeRisks,
+                      isRetry: true,
+                    })
+                  }
+                >
+                  {isGenerating ? 'Retrying...' : 'Retry Generation'}
+                </AdsButton>
+              )}
+              {(error.code === 'CONFLUENCE_FETCH_FAILED' ||
+                error.code === 'VERSION_CONFLICT' ||
+                error.code === 'EMPTY_PRD') && (
+                <AdsButton
+                  appearance="default"
+                  spacing="compact"
+                  iconBefore="refresh"
+                  isLoading={isRefreshingPage}
+                  disabled={isGenerating || isRefreshingPage}
+                  onClick={onRefreshSource}
+                >
+                  Refresh Source PRD
+                </AdsButton>
+              )}
+            </>
+          }
         >
           <p>{error.message}</p>
+          {getSpecGenerationErrorGuidance(error.code) && (
+            <p className="ads-text-subtle">
+              {getSpecGenerationErrorGuidance(error.code)}
+            </p>
+          )}
+          {specification && (
+            <p className="ads-text-subtle">
+              Your previously saved Engineering Specification (v
+              {specification.pageVersion}) remains preserved.
+            </p>
+          )}
           {typeof error.httpStatus === 'number' && (
             <p>
               <AdsLozenge appearance="removed">HTTP {error.httpStatus}</AdsLozenge>
@@ -988,7 +1114,27 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
       )}
 
       {specification && activeDoc && (
-        <div className="ads-stack-lg">
+        <div
+          className={`ads-stack-lg ${isGenerating ? 'ads-req-preserved-wrap' : ''}`.trim()}
+        >
+          {isGenerating && (
+            <div className="ads-req-preserved-header">
+              <span>
+                <strong>Previous Engineering Specification preserved</strong> ·
+                Showing saved specification from Confluence{' '}
+                <code>v{specification.pageVersion}</code> while the new run
+                completes.
+              </span>
+              <AdsLozenge appearance="default">Saved snapshot</AdsLozenge>
+            </div>
+          )}
+          <div
+            className={
+              isGenerating
+                ? 'ads-stack-lg ads-req-preserved-body'
+                : 'ads-stack-lg'
+            }
+          >
           {viewingHistoricalVersion && (
             <AdsSectionMessage
               appearance="information"
@@ -2069,6 +2215,7 @@ export const EngineeringLensSection: React.FC<EngineeringLensSectionProps> = ({
                   : []),
               ]}
             />
+          </div>
           </div>
         </div>
       )}

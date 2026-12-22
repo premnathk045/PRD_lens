@@ -1,0 +1,11 @@
+{
+  "sessionId": "3926a326-c210-46a5-9b26-46b44d9da189",
+  "pid": 19012,
+  "status": "running",
+  "appId": "ari:cloud:ecosystem::app/35701115-04c3-46ca-a446-3d0f48433fad",
+  "environment": "development",
+  "directory": "C:\\premnath\\PRD_lens",
+  "startedAt": "2026-12-22T08:26:38.556Z",
+  "logFile": "C:\\premnath\\PRD_lens\\.forge\\tunnel\\development.jsonl",
+  "localPort": 64438
+}

@@ -289,13 +289,17 @@ test('GeminiProvider handles timeout, network failure, empty response, and malfo
     },
   );
 
+  let emptyCalls = 0;
   const emptyProvider = new GeminiProvider({
     apiKey: 'valid-key',
-    maxRetries: 0,
-    httpFetch: async () =>
-      createJsonResponse(200, {
+    maxRetries: 1,
+    retryDelayMs: 0,
+    httpFetch: async () => {
+      emptyCalls += 1;
+      return createJsonResponse(200, {
         candidates: [{ finishReason: 'SAFETY', content: { parts: [] } }],
-      }),
+      });
+    },
   });
 
   await assert.rejects(
@@ -308,22 +312,28 @@ test('GeminiProvider handles timeout, network failure, empty response, and malfo
     (err: unknown) => {
       assert.ok(err instanceof AIProviderError);
       assert.equal(err.code, 'EMPTY_AI_RESPONSE');
+      assert.equal(err.retryable, true);
       return true;
     },
   );
+  assert.equal(emptyCalls, 1);
 
+  let malformedCalls = 0;
   const malformedProvider = new GeminiProvider({
     apiKey: 'valid-key',
-    maxRetries: 0,
-    httpFetch: async () =>
-      createJsonResponse(200, {
+    maxRetries: 1,
+    retryDelayMs: 0,
+    httpFetch: async () => {
+      malformedCalls += 1;
+      return createJsonResponse(200, {
         candidates: [
           {
             finishReason: 'STOP',
             content: { parts: [{ text: '{not-valid-json' }] },
           },
         ],
-      }),
+      });
+    },
   });
 
   await assert.rejects(
@@ -336,9 +346,11 @@ test('GeminiProvider handles timeout, network failure, empty response, and malfo
     (err: unknown) => {
       assert.ok(err instanceof AIProviderError);
       assert.equal(err.code, 'MALFORMED_AI_RESPONSE');
+      assert.equal(err.retryable, true);
       return true;
     },
   );
+  assert.equal(malformedCalls, 1);
 });
 
 test('AIProviderFactory selects Gemini by default and Mock when configured', () => {

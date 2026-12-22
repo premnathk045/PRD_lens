@@ -50,6 +50,10 @@ import {
   requirementsIntelligenceRepository,
   type RequirementsIntelligenceRepository,
 } from '../repositories/RequirementsIntelligenceRepository';
+import {
+  userSettingsRepository,
+  type UserSettingsRepository,
+} from '../repositories/UserSettingsRepository';
 import type {
   AnalysisJobRecord,
   BulkUpdateWorkItemReviewRequest,
@@ -101,6 +105,7 @@ export interface DeliveryPlanServiceDependencies {
   qaSpecRepository?: QaSpecificationRepository;
   generator?: DeliveryPlanGenerator;
   queueClient?: DeliveryPlanQueueClient;
+  userSettingsRepository?: UserSettingsRepository;
 }
 
 function isJobActive<
@@ -151,6 +156,7 @@ export function createDeliveryPlanService(
   const qaSpecRepo = deps.qaSpecRepository ?? qaSpecificationRepository;
   const queueClient = deps.queueClient ?? defaultQueueClient;
   const generator = deps.generator ?? deliveryPlanGenerator;
+  const settingsRepo = deps.userSettingsRepository ?? userSettingsRepository;
 
   return {
     async getSavedPlan(
@@ -267,6 +273,7 @@ export function createDeliveryPlanService(
       page: ConfluencePageData,
       context: ConfluencePageContext,
       payload?: GenerateDeliveryPlanRequest,
+      options?: { accountId?: string },
     ): Promise<GenerateDeliveryPlanResult> {
       let association = null;
       let savedPlan = null;
@@ -528,6 +535,9 @@ export function createDeliveryPlanService(
       };
 
       try {
+        const selectedModel = await settingsRepo.getEffectiveGeminiModel(
+          options?.accountId,
+        );
         await planRepo.saveJobInput(jobRunId, {
           page,
           selectedLenses: includedLenses,
@@ -542,6 +552,8 @@ export function createDeliveryPlanService(
           pageVersion: page.version.number,
           extractionId,
           intelligenceAnalysisId: savedIntelligence.analysisId,
+          selectedModel,
+          ...(options?.accountId ? { accountId: options.accountId } : {}),
         });
       } catch (error) {
         await planRepo.deleteJobInput(jobRunId);

@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import type { CurrentPageStatus } from '../hooks/useCurrentPage';
+import type { GenerateSpecTriggerOptions } from '../hooks/useEngineeringSpecification';
 import { useLazyOriginalSpec } from '../hooks/useLazyOriginalSpec';
+import type { ExtractionUiJobStatus } from '../hooks/useRequirementsExtraction';
 import type {
   ClarificationApprovalStatus,
   ConfluencePageData,
@@ -34,14 +36,17 @@ import type {
   UpsertEngineeringClarificationRequest,
 } from '../types';
 import {
+  canRetrySpecGenerationError,
   formatTimestamp,
   formatTokenUsage,
   getClarificationStatusPresentation,
   getCoverageStatusPresentation,
   getReviewStatusPresentation,
   getSeverityPresentation,
+  getSpecGenerationErrorGuidance,
 } from '../utils/statusPresentation';
 import {
+  AdsAiProcessingPanel,
   AdsButton,
   AdsConfirmDialog,
   AdsDisclosure,
@@ -51,8 +56,48 @@ import {
   AdsMetadataStrip,
   AdsSectionMessage,
   AdsSectionSkeleton,
+  type AdsAiProcessingStage,
   type AdsLozengeAppearance,
 } from './ads';
+
+export const QA_PROCESSING_STAGES: ReadonlyArray<AdsAiProcessingStage> = [
+  {
+    id: 'qa-context',
+    label: 'Reviewing requirements, intelligence, and Engineering context...',
+  },
+  {
+    id: 'qa-objectives',
+    label: 'Defining testing objectives and quality scope...',
+  },
+  {
+    id: 'qa-ac',
+    label: 'Deriving structured Given-When-Then acceptance criteria...',
+  },
+  {
+    id: 'qa-scenarios',
+    label: 'Designing functional positive and negative test scenarios...',
+  },
+  {
+    id: 'qa-edge-cases',
+    label: 'Identifying edge cases and boundary test conditions...',
+  },
+  {
+    id: 'qa-validation-nfr',
+    label: 'Checking validation, error handling, and NFR coverage...',
+  },
+  {
+    id: 'qa-regression',
+    label: 'Assessing regression impact and open QA questions...',
+  },
+  {
+    id: 'qa-traceability',
+    label: 'Cross-checking requirement and test coverage traceability...',
+  },
+  {
+    id: 'qa-prepare',
+    label: 'Preparing your QA Specification...',
+  },
+];
 import { EngineeringPublishingPanel } from './EngineeringPublishingPanel';
 import { LensCrossReferencesPanel } from './LensCrossReferencesPanel';
 import { TeamLensItemCard } from './TeamLensItemCard';
@@ -76,12 +121,16 @@ export interface QaLensSectionProps {
   currentIntelligenceAnalysisId: string | null;
   isLoadingSaved: boolean;
   isGenerating: boolean;
+  isRetrying?: boolean;
+  isPollDegraded?: boolean;
+  jobStatus?: ExtractionUiJobStatus;
+  jobStartedAt?: string | null;
   isSavingMutation: boolean;
   isRefreshingPage: boolean;
   viewingHistoricalVersion: boolean;
   reusedCached: boolean;
   error: EngineeringSpecError | null;
-  onGenerate: (options?: { forceRegenerate?: boolean }) => void;
+  onGenerate: (options?: GenerateSpecTriggerOptions) => void;
   onRefreshSource: () => void;
   onEditItem: (request: EditQaSpecItemRequest) => Promise<boolean>;
   onDecideRecommendation: (
@@ -244,6 +293,10 @@ export const QaLensSection: React.FC<QaLensSectionProps> = ({
   currentIntelligenceAnalysisId,
   isLoadingSaved,
   isGenerating,
+  isRetrying = false,
+  isPollDegraded = false,
+  jobStatus = 'idle',
+  jobStartedAt = null,
   isSavingMutation,
   isRefreshingPage,
   viewingHistoricalVersion,
@@ -956,17 +1009,48 @@ export const QaLensSection: React.FC<QaLensSectionProps> = ({
       )}
 
       {isGenerating && (
-        <>
-          <AdsSectionMessage
-            appearance="information"
-            title="Generating QA Specification..."
-          >
-            Creating traceable acceptance criteria, functional &amp; negative
-            test scenarios, validation rules, and requirement coverage gap
-            analysis.
-          </AdsSectionMessage>
-          <AdsSectionSkeleton label="Generating QA Specification" rows={3} />
-        </>
+        <AdsAiProcessingPanel
+          title={
+            isRetrying
+              ? 'Retrying QA Specification generation'
+              : specification
+                ? 'Refreshing QA Specification'
+                : 'Generating QA Specification'
+          }
+          subtitle="Creating traceable acceptance criteria, functional & negative test scenarios, validation rules, and requirement coverage gap analysis."
+          backendStatus={jobStatus === 'idle' ? 'running' : jobStatus}
+          stages={QA_PROCESSING_STAGES}
+          startedAt={jobStartedAt}
+          isRetrying={isRetrying}
+          isPollDegraded={isPollDegraded}
+          preservedNote={
+            specification
+              ? `Your previously saved QA Specification (v${specification.pageVersion}) and edits remain preserved below until this run completes.`
+              : undefined
+          }
+          contextMeta={
+            (page || extractionAnalysis) && (
+              <>
+                <span>
+                  <strong>Target PRD:</strong>{' '}
+                  {page?.title ?? extractionAnalysis?.pageTitle}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <strong>Requirements:</strong>{' '}
+                  {extractionAnalysis?.extraction.requirements.length ?? 0}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <strong>Version:</strong>{' '}
+                  <code>
+                    v{page?.version.number ?? extractionAnalysis?.pageVersion}
+                  </code>
+                </span>
+              </>
+            )
+          }
+        />
       )}
 
       {error && (
@@ -974,8 +1058,59 @@ export const QaLensSection: React.FC<QaLensSectionProps> = ({
           appearance="error"
           title={QA_ERROR_TITLES[error.code] ?? 'QA Lens Error'}
           onDismiss={onDismissError}
+          actions={
+            <>
+              {canRetrySpecGenerationError(error) && (
+                <AdsButton
+                  appearance="primary"
+                  spacing="compact"
+                  iconBefore="refresh"
+                  isLoading={isGenerating}
+                  disabled={!canGenerate}
+                  onClick={() =>
+                    onGenerate({
+                      forceRegenerate: Boolean(specification),
+                      isRetry: true,
+                    })
+                  }
+                >
+                  {isGenerating ? 'Retrying...' : 'Retry Generation'}
+                </AdsButton>
+              )}
+              {(error.code === 'CONFLUENCE_FETCH_FAILED' ||
+                error.code === 'VERSION_CONFLICT' ||
+                error.code === 'EMPTY_PRD') && (
+                <AdsButton
+                  appearance="default"
+                  spacing="compact"
+                  iconBefore="refresh"
+                  isLoading={isRefreshingPage}
+                  disabled={isGenerating || isRefreshingPage}
+                  onClick={onRefreshSource}
+                >
+                  Refresh Source PRD
+                </AdsButton>
+              )}
+            </>
+          }
         >
           <p>{error.message}</p>
+          {getSpecGenerationErrorGuidance(error.code) && (
+            <p className="ads-text-subtle">
+              {getSpecGenerationErrorGuidance(error.code)}
+            </p>
+          )}
+          {specification && (
+            <p className="ads-text-subtle">
+              Your previously saved QA Specification (v
+              {specification.pageVersion}) remains preserved.
+            </p>
+          )}
+          {typeof error.httpStatus === 'number' && (
+            <p>
+              <AdsLozenge appearance="removed">HTTP {error.httpStatus}</AdsLozenge>
+            </p>
+          )}
         </AdsSectionMessage>
       )}
 
@@ -1005,7 +1140,27 @@ export const QaLensSection: React.FC<QaLensSectionProps> = ({
         )}
 
       {specification && activeDoc && (
-        <div className="ads-stack-lg">
+        <div
+          className={`ads-stack-lg ${isGenerating ? 'ads-req-preserved-wrap' : ''}`.trim()}
+        >
+          {isGenerating && (
+            <div className="ads-req-preserved-header">
+              <span>
+                <strong>Previous QA Specification preserved</strong> · Showing
+                saved specification from Confluence{' '}
+                <code>v{specification.pageVersion}</code> while the new run
+                completes.
+              </span>
+              <AdsLozenge appearance="default">Saved snapshot</AdsLozenge>
+            </div>
+          )}
+          <div
+            className={
+              isGenerating
+                ? 'ads-stack-lg ads-req-preserved-body'
+                : 'ads-stack-lg'
+            }
+          >
           {viewingHistoricalVersion && (
             <AdsSectionMessage
               appearance="information"
@@ -1758,6 +1913,7 @@ export const QaLensSection: React.FC<QaLensSectionProps> = ({
                   : []),
               ]}
             />
+          </div>
           </div>
         </div>
       )}

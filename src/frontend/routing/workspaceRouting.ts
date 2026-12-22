@@ -1,11 +1,12 @@
 import type { WorkspaceSectionId } from '../types';
 
-export type AppViewId = 'welcome' | 'workspace' | 'help';
+export type AppViewId = 'welcome' | 'workspace' | 'help' | 'settings';
 
 export const VALID_APP_VIEWS: readonly AppViewId[] = [
   'welcome',
   'workspace',
   'help',
+  'settings',
 ] as const;
 
 export const WELCOME_ONBOARDING_STORAGE_KEY =
@@ -167,7 +168,11 @@ export function buildAppRouteSearch(state: AppRouteState): string {
   const normalizedPageId =
     state.pageId && state.pageId.trim().length > 0 ? state.pageId.trim() : null;
 
-  if (state.view === 'welcome' || state.view === 'help') {
+  if (
+    state.view === 'welcome' ||
+    state.view === 'help' ||
+    state.view === 'settings'
+  ) {
     params.set('view', state.view);
     if (normalizedPageId) {
       params.set('pageId', normalizedPageId);

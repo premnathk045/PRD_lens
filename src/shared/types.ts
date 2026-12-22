@@ -2,6 +2,13 @@
  * Shared TypeScript contracts used across the PRD Lenses Forge backend and frontend.
  */
 
+export * from './aiModels';
+import type {
+  AiFeatureId,
+  SupportedAiModelOption,
+  SupportedGeminiModelId,
+} from './aiModels';
+
 export const GLOBAL_PAGE_MODULE_KEY = 'prd-lenses-global-page' as const;
 export const CONTENT_ACTION_MODULE_KEY = 'prd-lenses-content-action' as const;
 export const ROVO_AGENT_KEY = 'prd-lenses-coordinator' as const;
@@ -749,6 +756,10 @@ export type PrdLensesResolverDefs = {
   getPrdExecutionGraph: (
     payload?: PrdTargetRequest,
   ) => GetPrdExecutionGraphResult;
+  // Application Settings & AI Usage Dashboard
+  getAiSettings: () => GetAiSettingsResult;
+  saveAiSettings: (payload: SaveAiSettingsRequest) => SaveAiSettingsResult;
+  getAiUsageDashboard: () => GetAiUsageDashboardResult;
 };
 
 // ============================================================================
@@ -4380,4 +4391,117 @@ export type GetPrdExecutionGraphResult =
       ok: false;
       error: ConfluencePageError;
       context: ConfluencePageContext | null;
+    };
+
+// ============================================================================
+// Application Settings, AI Model Configuration & Usage Dashboard Types
+// ============================================================================
+
+export type AiSettingsErrorCode =
+  | 'INVALID_MODEL'
+  | 'MISSING_USER_CONTEXT'
+  | 'STORAGE_ERROR';
+
+export interface AiSettingsError {
+  code: AiSettingsErrorCode;
+  message: string;
+  retryable: boolean;
+}
+
+export interface AiSettingsState {
+  providerId: AIProviderId;
+  providerLabel: string;
+  isMock: boolean;
+  isApiKeyConfigured: boolean;
+  selectedModel: SupportedGeminiModelId;
+  defaultModel: SupportedGeminiModelId;
+  isUsingDefault: boolean;
+  canPersist: boolean;
+  updatedAt?: string;
+  supportedModels: ReadonlyArray<SupportedAiModelOption>;
+}
+
+export type GetAiSettingsResult =
+  | {
+      ok: true;
+      settings: AiSettingsState;
+    }
+  | {
+      ok: false;
+      error: AiSettingsError;
+    };
+
+export interface SaveAiSettingsRequest {
+  model: string;
+}
+
+export type SaveAiSettingsResult =
+  | {
+      ok: true;
+      settings: AiSettingsState;
+    }
+  | {
+      ok: false;
+      error: AiSettingsError;
+    };
+
+export interface AiUsageCounters {
+  totalRequests: number;
+  successfulRequests: number;
+  failedRequests: number;
+  requestsWithTokenMetadata: number;
+  requestsWithoutTokenMetadata: number;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  thoughtsTokens: number;
+}
+
+export interface AiUsageBreakdownEntry extends AiUsageCounters {
+  key: string;
+  label: string;
+}
+
+export interface AiUsagePeriodSummary {
+  periodId: string;
+  label: string;
+  totals: AiUsageCounters;
+  byModel: AiUsageBreakdownEntry[];
+  byFeature: AiUsageBreakdownEntry[];
+}
+
+export interface AiUsageRecentEvent {
+  timestamp: string;
+  feature: AiFeatureId | string;
+  model: string;
+  success: boolean;
+  errorCode?: string;
+  tokenMetadataAvailable: boolean;
+  inputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+  thoughtsTokens?: number;
+}
+
+export interface AiUsageDashboardData {
+  schemaVersion: '1.0';
+  currentMonthId: string;
+  updatedAt?: string;
+  allTime: AiUsagePeriodSummary;
+  months: AiUsagePeriodSummary[];
+  recentEvents: AiUsageRecentEvent[];
+}
+
+export type GetAiUsageDashboardResult =
+  | {
+      ok: true;
+      usage: AiUsageDashboardData;
+    }
+  | {
+      ok: false;
+      error: {
+        code: 'STORAGE_ERROR';
+        message: string;
+        retryable: boolean;
+      };
     };

@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { CurrentPageStatus } from '../hooks/useCurrentPage';
 import type {
   ConfluenceContentBlock,
@@ -8,6 +8,7 @@ import type {
   ConfluencePageError,
 } from '../types';
 import { formatTimestamp } from '../utils/statusPresentation';
+import { isEmbeddedInIframe } from './WorkspaceSidebar';
 import {
   AdsButton,
   AdsDisclosure,
@@ -46,6 +47,104 @@ const ERROR_TITLES: Record<ConfluenceErrorCode, string> = {
   INVALID_RESPONSE: 'Unexpected Page Response',
   NETWORK_ERROR: 'Network Connection Error',
 };
+
+// Matches --ads-confluence-header-height (56px) + --ads-prd-rail-gap (16px) in app.css.
+const CONFLUENCE_HEADER_HEIGHT_PX = 56;
+const RAIL_STICKY_GAP_PX = 16;
+const RAIL_STICKY_BOTTOM_GAP_PX = 16;
+const RAIL_STICKY_TOP_OFFSET_PX =
+  CONFLUENCE_HEADER_HEIGHT_PX + RAIL_STICKY_GAP_PX;
+const RAIL_MIN_HEIGHT_PX = 240;
+const RAIL_BAND_HEIGHT_PX = 200;
+const RAIL_MAX_PROBE_BANDS = 80;
+const RAIL_BAND_THRESHOLDS = Array.from({ length: 101 }, (_, i) => i / 100);
+const RAIL_STACK_MEDIA_QUERY = '(max-width: 1080px)';
+
+export interface StickyRailMetricsInput {
+  columnTop: number;
+  columnHeight: number;
+  railHeight: number;
+  intersectionTop: number;
+  visibleSliceHeight: number;
+  clippedAtTop: boolean;
+  clippedAtBottom: boolean;
+  knownViewportHeight: number | null;
+}
+
+export interface StickyRailMetrics {
+  stickyOffset: number;
+  maxHeight: number | null;
+  knownViewportHeight: number | null;
+}
+
+/**
+ * Computes sticky translate offset and viewport-constrained max-height for the
+ * Current PRD rail inside an auto-resized cross-origin Forge iframe.
+ */
+export function computeStickyRailMetrics(
+  input: StickyRailMetricsInput,
+): StickyRailMetrics {
+  const {
+    columnTop,
+    columnHeight,
+    railHeight,
+    intersectionTop,
+    visibleSliceHeight,
+    clippedAtTop,
+    clippedAtBottom,
+    knownViewportHeight,
+  } = input;
+
+  // When the column spans both above and below the outer scrollport,
+  // visibleSliceHeight matches the real Confluence viewport height.
+  const updatedKnownViewportHeight =
+    clippedAtTop && clippedAtBottom && visibleSliceHeight > 0
+      ? visibleSliceHeight
+      : knownViewportHeight;
+
+  const measuredViewportHeight =
+    updatedKnownViewportHeight ??
+    (clippedAtBottom && visibleSliceHeight > 0 ? visibleSliceHeight : null);
+
+  const naturalOffset = clippedAtTop
+    ? Math.max(0, intersectionTop - columnTop)
+    : 0;
+  const easedGap = clippedAtTop
+    ? Math.min(RAIL_STICKY_TOP_OFFSET_PX, naturalOffset)
+    : 0;
+
+  let maxHeight: number | null = null;
+  if (measuredViewportHeight !== null) {
+    const reservedTop = clippedAtTop ? easedGap : 0;
+    maxHeight = Math.max(
+      RAIL_MIN_HEIGHT_PX,
+      Math.round(
+        measuredViewportHeight - reservedTop - RAIL_STICKY_BOTTOM_GAP_PX,
+      ),
+    );
+  }
+
+  if (!clippedAtTop) {
+    return {
+      stickyOffset: 0,
+      maxHeight,
+      knownViewportHeight: updatedKnownViewportHeight,
+    };
+  }
+
+  const effectiveRailHeight =
+    maxHeight !== null ? Math.min(railHeight, maxHeight) : railHeight;
+  const maxOffset = Math.max(0, columnHeight - effectiveRailHeight);
+  const stickyOffset = Math.round(
+    Math.min(maxOffset, naturalOffset + easedGap),
+  );
+
+  return {
+    stickyOffset,
+    maxHeight,
+    knownViewportHeight: updatedKnownViewportHeight,
+  };
+}
 
 function mapFreshnessPillToAppearance(
   pillClass?: string,
@@ -243,7 +342,17 @@ export const CurrentPrdSection: React.FC<CurrentPrdSectionProps> = ({
 }) => {
   const [showRawSource, setShowRawSource] = useState(false);
   const [activeHeadingId, setActiveHeadingId] = useState<string | null>(null);
+  const [iframeMode, setIframeMode] = useState(false);
+  const [stickyOffset, setStickyOffset] = useState(0);
+  const [iframeMaxHeight, setIframeMaxHeight] = useState<number | null>(null);
+  const [bandCount, setBandCount] = useState(0);
   const idPrefix = useId().replace(/:/g, '');
+
+  const railColumnRef = useRef<HTMLDivElement | null>(null);
+  const railRef = useRef<HTMLElement | null>(null);
+  const probeTrackRef = useRef<HTMLDivElement | null>(null);
+  const tocListRef = useRef<HTMLUListElement | null>(null);
+  const knownViewportHeightRef = useRef<number | null>(null);
 
   const outlineItems = useMemo<HeadingOutlineItem[]>(() => {
     if (!page) {
@@ -306,6 +415,288 @@ export const CurrentPrdSection: React.FC<CurrentPrdSectionProps> = ({
 
     return () => observer.disconnect();
   }, [outlineItems]);
+
+  // Keep the active outline item visible inside the independently scrolling
+  // outline list without affecting the main document scroll position.
+  useEffect(() => {
+    if (!activeHeadingId || !tocListRef.current) {
+      return;
+    }
+    const container = tocListRef.current;
+    if (container.scrollHeight <= container.clientHeight) {
+      return;
+    }
+    const buttons = container.querySelectorAll<HTMLButtonElement>(
+      '[data-outline-id]',
+    );
+    let activeButton: HTMLButtonElement | null = null;
+    for (const button of buttons) {
+      if (button.dataset.outlineId === activeHeadingId) {
+        activeButton = button;
+        break;
+      }
+    }
+    if (!activeButton) {
+      return;
+    }
+    const containerRect = container.getBoundingClientRect();
+    const itemRect = activeButton.getBoundingClientRect();
+    const padding = 8;
+
+    if (itemRect.top < containerRect.top + padding) {
+      container.scrollTop += itemRect.top - containerRect.top - padding;
+    } else if (itemRect.bottom > containerRect.bottom - padding) {
+      container.scrollTop += itemRect.bottom - containerRect.bottom + padding;
+    }
+  }, [activeHeadingId]);
+
+  // Detect embedded Forge iframe mode on the client only (keeps SSR output clean).
+  useEffect(() => {
+    setIframeMode(isEmbeddedInIframe());
+  }, []);
+
+  // Measure rail column height inside embedded Forge iframe to size the
+  // IntersectionObserver band track without mutating document flow height.
+  useEffect(() => {
+    if (!iframeMode || status !== 'success' || !page || typeof window === 'undefined') {
+      setBandCount(0);
+      setStickyOffset(0);
+      setIframeMaxHeight(null);
+      knownViewportHeightRef.current = null;
+      return;
+    }
+
+    const column = railColumnRef.current;
+    if (!column) {
+      setBandCount(0);
+      return;
+    }
+
+    const measure = () => {
+      const height = column.getBoundingClientRect().height;
+      const needed =
+        height > 0
+          ? Math.min(
+              RAIL_MAX_PROBE_BANDS,
+              Math.max(1, Math.ceil(height / RAIL_BAND_HEIGHT_PX)),
+            )
+          : 0;
+      setBandCount((prev) => (prev === needed ? prev : needed));
+    };
+
+    measure();
+
+    const handleResize = () => {
+      knownViewportHeightRef.current = null;
+      measure();
+    };
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const resizeObserver = new ResizeObserver(measure);
+      resizeObserver.observe(column);
+      window.addEventListener('resize', handleResize);
+      return () => {
+        resizeObserver.disconnect();
+        window.removeEventListener('resize', handleResize);
+      };
+    }
+
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [iframeMode, status, page?.id]);
+
+  // Cross-origin iframe sticky tracking: matches WorkspaceSidebar so the rail
+  // tracks the outer Confluence scrollport and caps height to the real viewport.
+  useEffect(() => {
+    if (
+      !iframeMode ||
+      status !== 'success' ||
+      !page ||
+      bandCount === 0 ||
+      typeof window === 'undefined' ||
+      typeof IntersectionObserver === 'undefined'
+    ) {
+      return;
+    }
+
+    const column = railColumnRef.current;
+    const rail = railRef.current;
+    const track = probeTrackRef.current;
+    if (!column || !rail || !track) {
+      return;
+    }
+
+    const narrowQuery =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia(RAIL_STACK_MEDIA_QUERY)
+        : null;
+
+    const bandState = new Map<
+      number,
+      {
+        isIntersecting: boolean;
+        top: number;
+        intersectionTop: number;
+        intersectionBottom: number;
+      }
+    >();
+
+    let observer: IntersectionObserver | null = null;
+    let rafId: number | null = null;
+
+    const applyStickyPosition = () => {
+      rafId = null;
+
+      if (narrowQuery?.matches) {
+        setStickyOffset((prev) => (prev === 0 ? prev : 0));
+        setIframeMaxHeight((prev) => (prev === null ? prev : null));
+        knownViewportHeightRef.current = null;
+        return;
+      }
+
+      let firstVisibleIndex = Infinity;
+      let lastVisibleIndex = -1;
+      let firstVisible: { top: number; intersectionTop: number } | null = null;
+      let minIntersectionTop = Infinity;
+      let maxIntersectionBottom = -Infinity;
+
+      bandState.forEach((state, idx) => {
+        if (!state.isIntersecting) {
+          return;
+        }
+        if (idx < firstVisibleIndex) {
+          firstVisibleIndex = idx;
+          firstVisible = state;
+        }
+        if (idx > lastVisibleIndex) {
+          lastVisibleIndex = idx;
+        }
+        if (state.intersectionTop < minIntersectionTop) {
+          minIntersectionTop = state.intersectionTop;
+        }
+        if (state.intersectionBottom > maxIntersectionBottom) {
+          maxIntersectionBottom = state.intersectionBottom;
+        }
+      });
+
+      if (!firstVisible) {
+        return;
+      }
+
+      const { top, intersectionTop } = firstVisible as {
+        top: number;
+        intersectionTop: number;
+      };
+      const columnTop = top - firstVisibleIndex * RAIL_BAND_HEIGHT_PX;
+      const columnHeight = column.getBoundingClientRect().height;
+      const visibleSliceHeight = Math.max(
+        0,
+        maxIntersectionBottom - minIntersectionTop,
+      );
+      const clippedAtTop =
+        firstVisibleIndex > 0 || intersectionTop > top + 0.5;
+      const lastState = bandState.get(lastVisibleIndex);
+      const effectiveBandBottom = Math.min(
+        columnTop + (lastVisibleIndex + 1) * RAIL_BAND_HEIGHT_PX,
+        columnTop + columnHeight,
+      );
+      const clippedAtBottom = lastState
+        ? lastState.intersectionBottom < effectiveBandBottom - 0.5
+        : false;
+
+      const metrics = computeStickyRailMetrics({
+        columnTop,
+        columnHeight,
+        railHeight: rail.getBoundingClientRect().height,
+        intersectionTop,
+        visibleSliceHeight,
+        clippedAtTop,
+        clippedAtBottom,
+        knownViewportHeight: knownViewportHeightRef.current,
+      });
+
+      knownViewportHeightRef.current = metrics.knownViewportHeight;
+      setIframeMaxHeight((prev) =>
+        prev === metrics.maxHeight ? prev : metrics.maxHeight,
+      );
+      setStickyOffset((prev) =>
+        prev === metrics.stickyOffset ? prev : metrics.stickyOffset,
+      );
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId !== null) {
+        return;
+      }
+      rafId = window.requestAnimationFrame(applyStickyPosition);
+    };
+
+    const connectObserver = () => {
+      observer?.disconnect();
+      observer = null;
+      bandState.clear();
+
+      if (narrowQuery?.matches) {
+        setStickyOffset((prev) => (prev === 0 ? prev : 0));
+        setIframeMaxHeight((prev) => (prev === null ? prev : null));
+        knownViewportHeightRef.current = null;
+        return;
+      }
+
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const rawIndex = (entry.target as HTMLElement).dataset.bandIndex;
+            const idx = rawIndex ? Number.parseInt(rawIndex, 10) : NaN;
+            if (Number.isNaN(idx)) {
+              continue;
+            }
+            bandState.set(idx, {
+              isIntersecting: entry.isIntersecting,
+              top: entry.boundingClientRect.top,
+              intersectionTop: entry.intersectionRect.top,
+              intersectionBottom: entry.intersectionRect.bottom,
+            });
+          }
+          scheduleUpdate();
+        },
+        {
+          root: null,
+          threshold: RAIL_BAND_THRESHOLDS,
+        },
+      );
+
+      const bands = track.querySelectorAll<HTMLElement>('[data-band-index]');
+      bands.forEach((band) => observer?.observe(band));
+    };
+
+    connectObserver();
+
+    if (narrowQuery && typeof narrowQuery.addEventListener === 'function') {
+      narrowQuery.addEventListener('change', connectObserver);
+    }
+
+    return () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+      if (narrowQuery && typeof narrowQuery.removeEventListener === 'function') {
+        narrowQuery.removeEventListener('change', connectObserver);
+      }
+      observer?.disconnect();
+    };
+  }, [iframeMode, bandCount, status, page?.id]);
+
+  const railStyle: React.CSSProperties | undefined = iframeMode
+    ? ({
+        transform: `translate3d(0, ${stickyOffset}px, 0)`,
+        ...(iframeMaxHeight !== null
+          ? { '--ads-prd-rail-max-height': `${iframeMaxHeight}px` }
+          : {}),
+      } as React.CSSProperties)
+    : undefined;
 
   const handleJumpToHeading = (headingId: string) => {
     setActiveHeadingId(headingId);
@@ -522,141 +913,175 @@ export const CurrentPrdSection: React.FC<CurrentPrdSectionProps> = ({
                 ))}
               </article>
 
-              <aside className="ads-prd-rail" aria-label="Document outline and details">
-                {outlineItems.length > 0 && (
-                  <nav
-                    className="ads-prd-rail__card"
-                    aria-label="On this page"
+              <div ref={railColumnRef} className="ads-prd-rail-column">
+                {iframeMode && bandCount > 0 && (
+                  <div
+                    ref={probeTrackRef}
+                    className="ads-prd-rail-probe-track"
+                    aria-hidden="true"
                   >
-                    <h3 className="ads-prd-rail__title">On this page</h3>
-                    <ul className="ads-prd-toc">
-                      {outlineItems.map((item) => {
-                        const isActive = activeHeadingId === item.id;
-                        return (
-                          <li key={item.id}>
-                            <button
-                              type="button"
-                              aria-current={isActive ? 'true' : undefined}
-                              className={`ads-prd-toc__link ads-prd-toc__link--l${item.level} ${isActive ? 'ads-prd-toc__link--active' : ''}`}
-                              onClick={() => handleJumpToHeading(item.id)}
-                            >
-                              {item.text}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </nav>
+                    {Array.from({ length: bandCount }, (_, idx) => (
+                      <div
+                        key={idx}
+                        data-band-index={idx}
+                        className="ads-prd-rail-probe-band"
+                        style={{
+                          top: `${idx * RAIL_BAND_HEIGHT_PX}px`,
+                          height: `${RAIL_BAND_HEIGHT_PX}px`,
+                        }}
+                      />
+                    ))}
+                  </div>
                 )}
 
-                <section
-                  className="ads-prd-rail__card"
-                  aria-label="Document info"
+                <aside
+                  ref={railRef}
+                  className={`ads-prd-rail${
+                    iframeMode ? ' ads-prd-rail--iframe-sticky' : ''
+                  }`}
+                  style={railStyle}
+                  aria-label="Document outline and details"
                 >
-                  <h3 className="ads-prd-rail__title">Document info</h3>
-                  <dl className="ads-prd-info-list">
-                    <div className="ads-prd-info-row">
-                      <dt>Sections</dt>
-                      <dd>{docStats.headings}</dd>
-                    </div>
-                    <div className="ads-prd-info-row">
-                      <dt>Tables</dt>
-                      <dd>{docStats.tables}</dd>
-                    </div>
-                    {docStats.tasks > 0 && (
-                      <div className="ads-prd-info-row">
-                        <dt>Tasks</dt>
-                        <dd>{docStats.tasks}</dd>
-                      </div>
-                    )}
-                    <div className="ads-prd-info-row">
-                      <dt>Words</dt>
-                      <dd>{docStats.words.toLocaleString()}</dd>
-                    </div>
-                    <div className="ads-prd-info-row">
-                      <dt>Read time</dt>
-                      <dd>~{docStats.readMinutes} min</dd>
-                    </div>
-                    {versionUpdatedLabel && (
-                      <div className="ads-prd-info-row ads-prd-info-row--stack">
-                        <dt>Updated in Confluence</dt>
-                        <dd>{versionUpdatedLabel}</dd>
-                      </div>
-                    )}
-                    {retrievedLabel && (
-                      <div className="ads-prd-info-row ads-prd-info-row--stack">
-                        <dt>Synced</dt>
-                        <dd>{retrievedLabel}</dd>
-                      </div>
-                    )}
-                  </dl>
-                </section>
-
-                <AdsDisclosure
-                  title="Technical details"
-                  defaultOpen={false}
-                  className="ads-prd-rail__disclosure"
-                >
-                  <dl className="ads-prd-info-list ads-prd-info-list--compact">
-                    <div className="ads-prd-info-row ads-prd-info-row--stack">
-                      <dt>Page ID</dt>
-                      <dd>
-                        <code>{page.id}</code>
-                      </dd>
-                    </div>
-                    <div className="ads-prd-info-row ads-prd-info-row--stack">
-                      <dt>Space ID</dt>
-                      <dd>
-                        <code>{page.space.id}</code>
-                      </dd>
-                    </div>
-                    <div className="ads-prd-info-row ads-prd-info-row--stack">
-                      <dt>Space Key</dt>
-                      <dd>
-                        <code>{page.space.key ?? 'N/A'}</code>
-                      </dd>
-                    </div>
-                    <div className="ads-prd-info-row ads-prd-info-row--stack">
-                      <dt>Content Type</dt>
-                      <dd>
-                        <code>
-                          {page.contentType}
-                          {page.contentSubtype ? ` (${page.contentSubtype})` : ''}
-                        </code>
-                      </dd>
-                    </div>
-                    <div className="ads-prd-info-row ads-prd-info-row--stack">
-                      <dt>Format</dt>
-                      <dd>
-                        <code>{page.body.representation}</code>
-                      </dd>
-                    </div>
-                    {context?.location && (
-                      <div className="ads-prd-info-row ads-prd-info-row--stack">
-                        <dt>Location</dt>
-                        <dd>
-                          <code>{context.location}</code>
-                        </dd>
-                      </div>
-                    )}
-                  </dl>
-
-                  {page.body.rawValue.length > 0 && (
-                    <div className="ads-prd-raw-toggle">
-                      <AdsButton
-                        appearance="link"
-                        spacing="compact"
-                        iconBefore="code"
-                        onClick={() => setShowRawSource((prev) => !prev)}
-                      >
-                        {showRawSource
-                          ? 'Hide raw storage body'
-                          : 'View raw storage body'}
-                      </AdsButton>
-                    </div>
+                  {outlineItems.length > 0 && (
+                    <nav
+                      className="ads-prd-rail__card ads-prd-rail__card--outline"
+                      aria-label="On this page"
+                    >
+                      <h3 className="ads-prd-rail__title">On this page</h3>
+                      <ul ref={tocListRef} className="ads-prd-toc">
+                        {outlineItems.map((item) => {
+                          const isActive = activeHeadingId === item.id;
+                          return (
+                            <li key={item.id}>
+                              <button
+                                type="button"
+                                data-outline-id={item.id}
+                                aria-current={isActive ? 'true' : undefined}
+                                className={`ads-prd-toc__link ads-prd-toc__link--l${item.level} ${isActive ? 'ads-prd-toc__link--active' : ''}`}
+                                onClick={() => handleJumpToHeading(item.id)}
+                              >
+                                {item.text}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </nav>
                   )}
-                </AdsDisclosure>
-              </aside>
+
+                  <div className="ads-prd-rail__meta">
+                    <section
+                      className="ads-prd-rail__card ads-prd-rail__card--info"
+                      aria-label="Document info"
+                    >
+                      <h3 className="ads-prd-rail__title">Document info</h3>
+                      <dl className="ads-prd-info-list">
+                        <div className="ads-prd-info-row">
+                          <dt>Sections</dt>
+                          <dd>{docStats.headings}</dd>
+                        </div>
+                        <div className="ads-prd-info-row">
+                          <dt>Tables</dt>
+                          <dd>{docStats.tables}</dd>
+                        </div>
+                        {docStats.tasks > 0 && (
+                          <div className="ads-prd-info-row">
+                            <dt>Tasks</dt>
+                            <dd>{docStats.tasks}</dd>
+                          </div>
+                        )}
+                        <div className="ads-prd-info-row">
+                          <dt>Words</dt>
+                          <dd>{docStats.words.toLocaleString()}</dd>
+                        </div>
+                        <div className="ads-prd-info-row">
+                          <dt>Read time</dt>
+                          <dd>~{docStats.readMinutes} min</dd>
+                        </div>
+                        {versionUpdatedLabel && (
+                          <div className="ads-prd-info-row ads-prd-info-row--stack">
+                            <dt>Updated in Confluence</dt>
+                            <dd>{versionUpdatedLabel}</dd>
+                          </div>
+                        )}
+                        {retrievedLabel && (
+                          <div className="ads-prd-info-row ads-prd-info-row--stack">
+                            <dt>Synced</dt>
+                            <dd>{retrievedLabel}</dd>
+                          </div>
+                        )}
+                      </dl>
+                    </section>
+
+                    <AdsDisclosure
+                      title="Technical details"
+                      defaultOpen={false}
+                      className="ads-prd-rail__disclosure"
+                    >
+                      <dl className="ads-prd-info-list ads-prd-info-list--compact">
+                        <div className="ads-prd-info-row ads-prd-info-row--stack">
+                          <dt>Page ID</dt>
+                          <dd>
+                            <code>{page.id}</code>
+                          </dd>
+                        </div>
+                        <div className="ads-prd-info-row ads-prd-info-row--stack">
+                          <dt>Space ID</dt>
+                          <dd>
+                            <code>{page.space.id}</code>
+                          </dd>
+                        </div>
+                        <div className="ads-prd-info-row ads-prd-info-row--stack">
+                          <dt>Space Key</dt>
+                          <dd>
+                            <code>{page.space.key ?? 'N/A'}</code>
+                          </dd>
+                        </div>
+                        <div className="ads-prd-info-row ads-prd-info-row--stack">
+                          <dt>Content Type</dt>
+                          <dd>
+                            <code>
+                              {page.contentType}
+                              {page.contentSubtype
+                                ? ` (${page.contentSubtype})`
+                                : ''}
+                            </code>
+                          </dd>
+                        </div>
+                        <div className="ads-prd-info-row ads-prd-info-row--stack">
+                          <dt>Format</dt>
+                          <dd>
+                            <code>{page.body.representation}</code>
+                          </dd>
+                        </div>
+                        {context?.location && (
+                          <div className="ads-prd-info-row ads-prd-info-row--stack">
+                            <dt>Location</dt>
+                            <dd>
+                              <code>{context.location}</code>
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+
+                      {page.body.rawValue.length > 0 && (
+                        <div className="ads-prd-raw-toggle">
+                          <AdsButton
+                            appearance="link"
+                            spacing="compact"
+                            iconBefore="code"
+                            onClick={() => setShowRawSource((prev) => !prev)}
+                          >
+                            {showRawSource
+                              ? 'Hide raw storage body'
+                              : 'View raw storage body'}
+                          </AdsButton>
+                        </div>
+                      )}
+                    </AdsDisclosure>
+                  </div>
+                </aside>
+              </div>
             </div>
           )}
 

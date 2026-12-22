@@ -1,4 +1,5 @@
 import type {
+  AiFeatureId,
   AIProviderId,
   ExtractionErrorCode,
   ExtractionUsageMetadata,
@@ -12,6 +13,14 @@ export interface AIRequest {
    * Optional request timeout override in milliseconds.
    */
   timeoutMs?: number;
+  /**
+   * Workflow/feature identifier for usage attribution.
+   */
+  feature?: AiFeatureId | string;
+  /**
+   * Optional idempotency key to prevent duplicate usage counting across retries.
+   */
+  requestKey?: string;
 }
 
 export interface AIResponseMetadata {

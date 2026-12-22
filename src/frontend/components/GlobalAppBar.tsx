@@ -10,6 +10,7 @@ const PRIMARY_NAV_ITEMS: ReadonlyArray<{
   { id: 'workspace', label: 'Workspace' },
   { id: 'welcome', label: 'Welcome' },
   { id: 'help', label: 'Help Centre' },
+  { id: 'settings', label: 'Settings' },
 ];
 
 export interface GlobalAppBarProps {

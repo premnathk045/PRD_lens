@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import type { ExtractionUiJobStatus } from '../hooks/useRequirementsExtraction';
 import type {
   ConfluencePageData,
   ConfluencePublicationRecord,
@@ -25,6 +26,7 @@ import {
   AdsIcon,
   AdsLozenge,
   AdsSectionMessage,
+  formatElapsedDuration,
   type AdsIconName,
 } from './ads';
 
@@ -43,8 +45,18 @@ export interface WorkspaceOverviewSectionProps {
   isLoadingEngSpec: boolean;
   isLoadingPublication: boolean;
   isAnalysingExtraction?: boolean;
+  extractionJobStatus?: ExtractionUiJobStatus;
+  extractionJobStartedAt?: string | null;
+  onStartExtraction?: (options?: { forceReanalyse?: boolean }) => void;
   isAnalysingIntelligence?: boolean;
+  intelligenceJobStatus?: ExtractionUiJobStatus;
+  intelligenceJobStartedAt?: string | null;
+  onStartIntelligence?: (options?: { forceReanalyse?: boolean }) => void;
   isGeneratingEngSpec?: boolean;
+  engSpecJobStatus?: ExtractionUiJobStatus;
+  engSpecJobStartedAt?: string | null;
+  unresolvedHighSeverityCount?: number;
+  onStartEngSpec?: (options?: { forceRegenerate?: boolean }) => void;
   isPublishing?: boolean;
   designSpec?: StoredDesignSpecification | null;
   qaSpec?: StoredQaSpecification | null;
@@ -206,8 +218,18 @@ export const WorkspaceOverviewSection: React.FC<
   isLoadingEngSpec,
   isLoadingPublication,
   isAnalysingExtraction = false,
+  extractionJobStatus = 'idle',
+  extractionJobStartedAt = null,
+  onStartExtraction,
   isAnalysingIntelligence = false,
+  intelligenceJobStatus = 'idle',
+  intelligenceJobStartedAt = null,
+  onStartIntelligence,
   isGeneratingEngSpec = false,
+  engSpecJobStatus = 'idle',
+  engSpecJobStartedAt = null,
+  unresolvedHighSeverityCount = 0,
+  onStartEngSpec,
   isPublishing = false,
   designSpec = null,
   qaSpec = null,
@@ -223,9 +245,54 @@ export const WorkspaceOverviewSection: React.FC<
   isLoadingJira = false,
   onNavigateSection,
 }) => {
+    const [elapsedNowMs, setElapsedNowMs] = useState(() => Date.now());
+    useEffect(() => {
+      if (
+        !isAnalysingExtraction &&
+        !isAnalysingIntelligence &&
+        !isGeneratingEngSpec
+      ) {
+        return;
+      }
+      setElapsedNowMs(Date.now());
+      const timer = window.setInterval(() => setElapsedNowMs(Date.now()), 1000);
+      return () => window.clearInterval(timer);
+    }, [
+      isAnalysingExtraction,
+      extractionJobStartedAt,
+      isAnalysingIntelligence,
+      intelligenceJobStartedAt,
+      isGeneratingEngSpec,
+      engSpecJobStartedAt,
+    ]);
+
     if (!page) {
       return null;
     }
+
+    const extractionStartMs = extractionJobStartedAt
+      ? Date.parse(extractionJobStartedAt)
+      : NaN;
+    const extractionElapsedLabel =
+      isAnalysingExtraction && Number.isFinite(extractionStartMs)
+        ? formatElapsedDuration(Math.max(0, elapsedNowMs - extractionStartMs))
+        : null;
+
+    const intelligenceStartMs = intelligenceJobStartedAt
+      ? Date.parse(intelligenceJobStartedAt)
+      : NaN;
+    const intelligenceElapsedLabel =
+      isAnalysingIntelligence && Number.isFinite(intelligenceStartMs)
+        ? formatElapsedDuration(Math.max(0, elapsedNowMs - intelligenceStartMs))
+        : null;
+
+    const engSpecStartMs = engSpecJobStartedAt
+      ? Date.parse(engSpecJobStartedAt)
+      : NaN;
+    const engSpecElapsedLabel =
+      isGeneratingEngSpec && Number.isFinite(engSpecStartMs)
+        ? formatElapsedDuration(Math.max(0, elapsedNowMs - engSpecStartMs))
+        : null;
 
     const isExtractionStale = Boolean(
       analysis && analysis.pageVersion !== page.version.number,
@@ -329,10 +396,15 @@ export const WorkspaceOverviewSection: React.FC<
         stageStep: null,
       };
     } else if (isAnalysingExtraction) {
+      const queuePrefix =
+        extractionJobStatus === 'pending' || extractionJobStatus === 'submitting'
+          ? 'Requirements extraction is queued in Forge background processing'
+          : 'Extracting structured requirements in the background';
       nextAction = {
         label: 'View Extraction Progress',
-        description:
-          'Requirements extraction is currently running in the background.',
+        description: extractionElapsedLabel
+          ? `${queuePrefix} (${extractionElapsedLabel} elapsed).`
+          : `${queuePrefix}.`,
         target: 'requirements',
         tone: 'information',
         stageStep: 1,
@@ -348,10 +420,16 @@ export const WorkspaceOverviewSection: React.FC<
         stageStep: 1,
       };
     } else if (isAnalysingIntelligence) {
+      const queuePrefix =
+        intelligenceJobStatus === 'pending' ||
+        intelligenceJobStatus === 'submitting'
+          ? 'Requirements Intelligence is queued in Forge background processing'
+          : 'Requirements Intelligence is evaluating gaps, ambiguities, conflicts, and risks';
       nextAction = {
         label: 'View Intelligence Progress',
-        description:
-          'Requirements Intelligence is evaluating gaps, ambiguities, conflicts, and risks.',
+        description: intelligenceElapsedLabel
+          ? `${queuePrefix} (${intelligenceElapsedLabel} elapsed).`
+          : `${queuePrefix}.`,
         target: 'intelligence',
         tone: 'information',
         stageStep: 2,
@@ -369,10 +447,15 @@ export const WorkspaceOverviewSection: React.FC<
         stageStep: 2,
       };
     } else if (isGeneratingEngSpec) {
+      const queuePrefix =
+        engSpecJobStatus === 'pending' || engSpecJobStatus === 'submitting'
+          ? 'Engineering Specification generation is queued in Forge background processing'
+          : 'Engineering Specification generation is running in the background';
       nextAction = {
         label: 'View Engineering Specification Progress',
-        description:
-          'Engineering Specification generation is currently running in the background.',
+        description: engSpecElapsedLabel
+          ? `${queuePrefix} (${engSpecElapsedLabel} elapsed).`
+          : `${queuePrefix}.`,
         target: 'team-lenses',
         teamLens: 'engineering',
         tone: 'information',
@@ -870,13 +953,46 @@ export const WorkspaceOverviewSection: React.FC<
               <AdsButton
                 appearance="primary"
                 iconAfter="arrow-right"
-                onClick={() =>
+                onClick={() => {
+                  const shouldAutoStartExtraction =
+                    nextAction.stageStep === 1 &&
+                    !isAnalysingExtraction &&
+                    !page.body.isEmpty &&
+                    Boolean(onStartExtraction);
+                  const shouldAutoStartIntelligence =
+                    nextAction.stageStep === 2 &&
+                    !isAnalysingIntelligence &&
+                    !page.body.isEmpty &&
+                    Boolean(analysis) &&
+                    !isExtractionStale &&
+                    Boolean(onStartIntelligence);
+                  const shouldAutoStartEngSpec =
+                    nextAction.stageStep === 3 &&
+                    !isGeneratingEngSpec &&
+                    !page.body.isEmpty &&
+                    Boolean(analysis) &&
+                    !isExtractionStale &&
+                    Boolean(intelligence) &&
+                    !isIntelligenceStale &&
+                    unresolvedHighSeverityCount === 0 &&
+                    Boolean(onStartEngSpec);
                   onNavigateSection(nextAction.target, {
                     ...(nextAction.teamLens
                       ? { teamLens: nextAction.teamLens }
                       : {}),
-                  })
-                }
+                  });
+                  if (shouldAutoStartExtraction && onStartExtraction) {
+                    onStartExtraction({ forceReanalyse: Boolean(analysis) });
+                  }
+                  if (shouldAutoStartIntelligence && onStartIntelligence) {
+                    onStartIntelligence({
+                      forceReanalyse: Boolean(intelligence),
+                    });
+                  }
+                  if (shouldAutoStartEngSpec && onStartEngSpec) {
+                    onStartEngSpec({ forceRegenerate: Boolean(specification) });
+                  }
+                }}
               >
                 {nextAction.label}
               </AdsButton>
