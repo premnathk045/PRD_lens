@@ -6,18 +6,45 @@ import {
   handler,
   resolveCurrentPage,
 } from '../src/backend/resolvers/index';
+import { aiService } from '../src/backend/services/aiService';
 import type { ConfluenceService } from '../src/backend/services/confluenceService';
 
-test('buildHealthStatus returns ok status and active confluence capability', () => {
-  const status = buildHealthStatus();
+test('buildHealthStatus returns ok status and reports ai capability accurately', () => {
+  const originalProvider = process.env.AI_PROVIDER;
+  const originalKey = process.env.GEMINI_API_KEY;
+  try {
+    delete process.env.AI_PROVIDER;
+    delete process.env.GEMINI_API_KEY;
+    const unconfiguredStatus = buildHealthStatus();
+    assert.equal(unconfiguredStatus.appName, 'PRD Lenses');
+    assert.equal(unconfiguredStatus.appKey, 'prd-lenses');
+    assert.equal(unconfiguredStatus.status, 'ok');
+    assert.equal(unconfiguredStatus.capabilities.confluence, 'active');
+    assert.equal(unconfiguredStatus.capabilities.jira, 'active');
+    assert.equal(unconfiguredStatus.capabilities.ai, 'placeholder');
+    assert.equal(unconfiguredStatus.capabilities.storage, 'active');
+    assert.equal(aiService.getModuleStatus().configured, false);
 
-  assert.equal(status.appName, 'PRD Lenses');
-  assert.equal(status.appKey, 'prd-lenses');
-  assert.equal(status.status, 'ok');
-  assert.equal(status.capabilities.confluence, 'active');
-  assert.equal(status.capabilities.jira, 'active');
-  assert.equal(status.capabilities.ai, 'active');
-  assert.equal(status.capabilities.storage, 'active');
+    process.env.GEMINI_API_KEY = 'test-key';
+    assert.equal(buildHealthStatus().capabilities.ai, 'active');
+    assert.equal(aiService.getModuleStatus().configured, true);
+
+    delete process.env.GEMINI_API_KEY;
+    process.env.AI_PROVIDER = 'mock';
+    assert.equal(buildHealthStatus().capabilities.ai, 'active');
+    assert.equal(aiService.getModuleStatus().configured, true);
+  } finally {
+    if (originalProvider === undefined) {
+      delete process.env.AI_PROVIDER;
+    } else {
+      process.env.AI_PROVIDER = originalProvider;
+    }
+    if (originalKey === undefined) {
+      delete process.env.GEMINI_API_KEY;
+    } else {
+      process.env.GEMINI_API_KEY = originalKey;
+    }
+  }
 });
 
 test('buildWorkspaceOverview returns all five planned PRD Lenses sections', () => {
@@ -326,4 +353,35 @@ test('Forge resolver handler dispatches healthCheck, getWorkspaceOverview, and g
 
   assert.equal(updatePublishedResult.ok, false);
   assert.equal(updatePublishedResult.error?.code, 'MISSING_PAGE_CONTEXT');
+
+  // getWorkspaceBundle must enforce resolveAuthorizedContext
+  const bundleMissingCtx = (await handler({
+    call: { functionKey: 'getWorkspaceBundle', payload: { pageId: '12345' } },
+    context: {},
+  } as never)) as { ok: boolean; error?: { code: string } };
+  assert.equal(bundleMissingCtx.ok, false);
+  assert.equal(bundleMissingCtx.error?.code, 'MISSING_PAGE_CONTEXT');
+
+  const bundleInvalidId = (await handler({
+    call: { functionKey: 'getWorkspaceBundle', payload: { pageId: 'not-a-number' } },
+    context: {
+      moduleKey: 'prd-lenses-global-page',
+      extension: { type: 'confluence:globalPage' },
+    },
+  } as never)) as { ok: boolean; error?: { code: string } };
+  assert.equal(bundleInvalidId.ok, false);
+  assert.equal(bundleInvalidId.error?.code, 'INVALID_PAGE_ID');
+
+  const bundleMismatchedContentAction = (await handler({
+    call: { functionKey: 'getWorkspaceBundle', payload: { pageId: '99999' } },
+    context: {
+      moduleKey: 'prd-lenses-content-action',
+      extension: {
+        type: 'confluence:contentAction',
+        content: { id: '12345', type: 'page' },
+      },
+    },
+  } as never)) as { ok: boolean; error?: { code: string } };
+  assert.equal(bundleMismatchedContentAction.ok, false);
+  assert.equal(bundleMismatchedContentAction.error?.code, 'PERMISSION_DENIED');
 });

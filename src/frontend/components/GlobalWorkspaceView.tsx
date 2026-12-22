@@ -22,6 +22,7 @@ import {
 } from '../services/forgeBridgeService';
 import type {
   ConfluenceErrorCode,
+  ConfluencePageError,
   WorkspaceBundleResult,
   WorkspaceSectionId,
 } from '../types';
@@ -132,23 +133,44 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
     WorkspaceBundleResult,
     { ok: true }
   > | null>(null);
+  const [isLoadingBundle, setIsLoadingBundle] = useState(false);
+  const [bundleError, setBundleError] = useState<ConfluencePageError | null>(
+    null,
+  );
+  const bundleRequestSeqRef = useRef(0);
 
-  useEffect(() => {
-    setWorkspaceBundle(null);
+  const loadWorkspaceBundle = useCallback(async () => {
     if (!pageId || page?.id !== pageId) {
       return;
     }
-    let cancelled = false;
-    void fetchWorkspaceBundle({ pageId }).then((res) => {
-      if (cancelled || !res.ok) {
-        return;
-      }
-      setWorkspaceBundle(res);
-    });
-    return () => {
-      cancelled = true;
-    };
+    const seq = ++bundleRequestSeqRef.current;
+    setIsLoadingBundle(true);
+    setBundleError(null);
+    const res = await fetchWorkspaceBundle({ pageId });
+    if (bundleRequestSeqRef.current !== seq) {
+      return;
+    }
+    setIsLoadingBundle(false);
+    if (!res.ok) {
+      setBundleError(res.error);
+      return;
+    }
+    setWorkspaceBundle(res);
   }, [pageId, page?.id]);
+
+  useEffect(() => {
+    bundleRequestSeqRef.current += 1;
+    setWorkspaceBundle(null);
+    setBundleError(null);
+    if (!pageId || page?.id !== pageId) {
+      setIsLoadingBundle(false);
+      return;
+    }
+    void loadWorkspaceBundle();
+    return () => {
+      bundleRequestSeqRef.current += 1;
+    };
+  }, [pageId, page?.id, loadWorkspaceBundle]);
 
   const {
     analysis,
@@ -729,6 +751,26 @@ const PrdWorkspaceBody: React.FC<PrdWorkspaceBodyProps> = ({
             onReturnToWorkspaces={onRequestReturnHome}
             onOpenOriginalPage={(url) => void openPublishedConfluencePage(url)}
           />
+        )}
+
+        {bundleError && (
+          <AdsSectionMessage
+            appearance="error"
+            title="Unable to Load Workspace Data"
+            actions={
+              <AdsButton
+                appearance="default"
+                spacing="compact"
+                iconBefore="refresh"
+                isLoading={isLoadingBundle}
+                onClick={() => void loadWorkspaceBundle()}
+              >
+                {isLoadingBundle ? 'Retrying...' : 'Retry'}
+              </AdsButton>
+            }
+          >
+            {bundleError.message}
+          </AdsSectionMessage>
         )}
 
         <div hidden={section !== 'overview'}>

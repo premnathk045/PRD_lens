@@ -11,7 +11,7 @@ export const aiService: AiService = {
   getModuleStatus() {
     const config = defaultAIProviderFactory.getConfiguration();
     return {
-      configured: true,
+      configured: config.hasApiKey || config.isMock,
       provider: `${config.providerId} (${config.model})`,
     };
   },

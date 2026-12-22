@@ -1,7 +1,7 @@
 /******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
-/***/ 7312
+/***/ 1649
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -21,9 +21,9 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.DELIVERY_PLAN_SYSTEM_INSTRUCTION = void 0;
 exports.normalizeApprovedSourcesForDeliveryPlan = normalizeApprovedSourcesForDeliveryPlan;
 exports.buildDeliveryPlanUserPrompt = buildDeliveryPlanUserPrompt;
-var designSpecificationSchema_1 = __webpack_require__(3130);
-var engineeringSpecificationSchema_1 = __webpack_require__(7455);
-var qaSpecificationSchema_1 = __webpack_require__(4066);
+var designSpecificationSchema_1 = __webpack_require__(2670);
+var engineeringSpecificationSchema_1 = __webpack_require__(182);
+var qaSpecificationSchema_1 = __webpack_require__(4881);
 exports.DELIVERY_PLAN_SYSTEM_INSTRUCTION = [
     'You are an experienced technical program manager and principal delivery architect.',
     'Your task is to synthesize approved Engineering, Design, and QA Specifications—together with verified PRD requirements, Requirements Intelligence findings, and approved stakeholder clarifications—into a coordinated, non-redundant Jira Delivery Plan matching the supplied JSON schema.',
@@ -222,7 +222,7 @@ function buildDeliveryPlanUserPrompt(input) {
 
 /***/ },
 
-/***/ 2252
+/***/ 7495
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -400,7 +400,7 @@ function buildDesignSpecificationUserPrompt(input) {
 
 /***/ },
 
-/***/ 1819
+/***/ 2530
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -573,7 +573,7 @@ function buildEngineeringSpecificationUserPrompt(input) {
 
 /***/ },
 
-/***/ 2661
+/***/ 4760
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -633,7 +633,7 @@ function buildJiraChangeImpactUserPrompt(params) {
 
 /***/ },
 
-/***/ 492
+/***/ 6575
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -661,7 +661,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.QA_SPECIFICATION_SYSTEM_INSTRUCTION = void 0;
 exports.buildQaSpecificationUserPrompt = buildQaSpecificationUserPrompt;
-var designSpecificationPrompt_1 = __webpack_require__(2252);
+var designSpecificationPrompt_1 = __webpack_require__(7495);
 exports.QA_SPECIFICATION_SYSTEM_INSTRUCTION = [
     'You are an experienced principal QA architect and quality engineering lead.',
     'Your task is to transform a Master Product Requirements Document (PRD), its Phase 3 structured requirements, its Phase 4 Requirements Intelligence findings, approved stakeholder clarifications, and optional Engineering Lens context into a structured, traceable QA Specification matching the supplied JSON schema.',
@@ -777,7 +777,7 @@ function buildQaSpecificationUserPrompt(input) {
 
 /***/ },
 
-/***/ 4382
+/***/ 4075
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -848,7 +848,7 @@ function formatChunksForDebugSummary(chunks) {
 
 /***/ },
 
-/***/ 7044
+/***/ 397
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -965,20 +965,20 @@ function buildRequirementsIntelligenceUserPrompt(input) {
 
 /***/ },
 
-/***/ 273
+/***/ 3400
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
 
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.AIProviderError = void 0;
-var AIProvider_types_1 = __webpack_require__(9079);
+var AIProvider_types_1 = __webpack_require__(3394);
 Object.defineProperty(exports, "AIProviderError", ({ enumerable: true, get: function () { return AIProvider_types_1.AIProviderError; } }));
 
 
 /***/ },
 
-/***/ 1356
+/***/ 9365
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -1033,7 +1033,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.GeminiProvider = exports.GEMINI_API_BASE_URL = exports.GEMINI_FLASH_LITE_MODEL = exports.DEFAULT_GEMINI_MODEL = void 0;
 var api_1 = __webpack_require__(7274);
-var AIProvider_1 = __webpack_require__(273);
+var AIProvider_1 = __webpack_require__(3400);
 exports.DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 exports.GEMINI_FLASH_LITE_MODEL = 'gemini-3.5-flash-lite';
 exports.GEMINI_API_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -1418,7 +1418,7 @@ exports.GeminiProvider = GeminiProvider;
 
 /***/ },
 
-/***/ 1563
+/***/ 9458
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -2694,7 +2694,7 @@ exports.MockAIProvider = MockAIProvider;
 
 /***/ },
 
-/***/ 6436
+/***/ 5898
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -2706,7 +2706,7 @@ exports.computePlanStatus = computePlanStatus;
 exports.validateRawDeliveryPlanPayload = validateRawDeliveryPlanPayload;
 exports.validateDeliveryPlanDocument = validateDeliveryPlanDocument;
 var zod_1 = __webpack_require__(7552);
-var engineeringSpecificationSchema_1 = __webpack_require__(7455);
+var engineeringSpecificationSchema_1 = __webpack_require__(182);
 exports.DELIVERY_PLAN_SCHEMA_VERSION = '1.0';
 exports.DELIVERY_TEAMS = [
     'engineering',
@@ -2964,7 +2964,7 @@ function validateDeliveryPlanDocument(input) {
 
 /***/ },
 
-/***/ 3130
+/***/ 2670
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -3011,11 +3011,11 @@ exports.validateDecideDesignRecommendationRequest = validateDecideDesignRecommen
 exports.validateResolveDesignOpenQuestionRequest = validateResolveDesignOpenQuestionRequest;
 exports.applyEditsToDesignSpecDocument = applyEditsToDesignSpecDocument;
 var zod_1 = __webpack_require__(7552);
-var engineeringSpecificationSchema_1 = __webpack_require__(7455);
+var engineeringSpecificationSchema_1 = __webpack_require__(182);
 Object.defineProperty(exports, "clarificationApprovalStatusSchema", ({ enumerable: true, get: function () { return engineeringSpecificationSchema_1.clarificationApprovalStatusSchema; } }));
 Object.defineProperty(exports, "engineeringReviewStatusSchema", ({ enumerable: true, get: function () { return engineeringSpecificationSchema_1.engineeringReviewStatusSchema; } }));
-var intelligenceSchema_1 = __webpack_require__(6852);
-var requirementsSchema_1 = __webpack_require__(1963);
+var intelligenceSchema_1 = __webpack_require__(1105);
+var requirementsSchema_1 = __webpack_require__(906);
 exports.DESIGN_SPEC_SCHEMA_VERSION = '1.0';
 exports.DESIGN_UI_STATE_TYPES = [
     'default',
@@ -3497,7 +3497,7 @@ function applyEditsToDesignSpecDocument(original, edits) {
 
 /***/ },
 
-/***/ 7455
+/***/ 182
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -3545,8 +3545,8 @@ exports.validateUpsertEngineeringClarificationRequest = validateUpsertEngineerin
 exports.validateUpdateEngineeringSpecReviewRequest = validateUpdateEngineeringSpecReviewRequest;
 exports.applyEditsToSpecificationDocument = applyEditsToSpecificationDocument;
 var zod_1 = __webpack_require__(7552);
-var intelligenceSchema_1 = __webpack_require__(6852);
-var requirementsSchema_1 = __webpack_require__(1963);
+var intelligenceSchema_1 = __webpack_require__(1105);
+var requirementsSchema_1 = __webpack_require__(906);
 exports.ENGINEERING_SPEC_SCHEMA_VERSION = '1.0';
 exports.ENGINEERING_EVIDENCE_CLASSIFICATIONS = [
     'confirmed_requirement',
@@ -4234,7 +4234,7 @@ function applyEditsToSpecificationDocument(original, edits) {
 
 /***/ },
 
-/***/ 6852
+/***/ 1105
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -4630,7 +4630,7 @@ function validateUpdateFindingStatusRequest(input) {
 
 /***/ },
 
-/***/ 4066
+/***/ 4881
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -4677,9 +4677,9 @@ exports.validateDecideQaRecommendationRequest = validateDecideQaRecommendationRe
 exports.validateResolveQaOpenQuestionRequest = validateResolveQaOpenQuestionRequest;
 exports.applyEditsToQaSpecDocument = applyEditsToQaSpecDocument;
 var zod_1 = __webpack_require__(7552);
-var engineeringSpecificationSchema_1 = __webpack_require__(7455);
-var intelligenceSchema_1 = __webpack_require__(6852);
-var requirementsSchema_1 = __webpack_require__(1963);
+var engineeringSpecificationSchema_1 = __webpack_require__(182);
+var intelligenceSchema_1 = __webpack_require__(1105);
+var requirementsSchema_1 = __webpack_require__(906);
 exports.QA_SPEC_SCHEMA_VERSION = '1.0';
 exports.QA_VERIFICATION_METHODS = [
     'manual_functional',
@@ -5157,7 +5157,7 @@ function applyEditsToQaSpecDocument(original, edits) {
 
 /***/ },
 
-/***/ 1963
+/***/ 906
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -5311,7 +5311,7 @@ function validateExtractedPrdDocument(input) {
 
 /***/ },
 
-/***/ 2601
+/***/ 8936
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -5319,8 +5319,8 @@ function validateExtractedPrdDocument(input) {
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.defaultAIProviderFactory = void 0;
 exports.createAIProviderFactory = createAIProviderFactory;
-var GeminiProvider_1 = __webpack_require__(1356);
-var MockAIProvider_1 = __webpack_require__(1563);
+var GeminiProvider_1 = __webpack_require__(9365);
+var MockAIProvider_1 = __webpack_require__(9458);
 function parseProviderId(rawValue) {
     var normalized = (rawValue !== null && rawValue !== void 0 ? rawValue : 'gemini').trim().toLowerCase();
     if (normalized === 'gemini' || normalized === 'mock') {
@@ -5379,7 +5379,7 @@ exports.defaultAIProviderFactory = createAIProviderFactory();
 
 /***/ },
 
-/***/ 6766
+/***/ 8235
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -5460,13 +5460,13 @@ exports.deliveryPlanGenerator = exports.DeliveryPlanGeneratorError = void 0;
 exports.evaluateLensSourceReadiness = evaluateLensSourceReadiness;
 exports.createDeliveryPlanGenerator = createDeliveryPlanGenerator;
 var node_crypto_1 = __webpack_require__(7598);
-var WorkItemValidationService_1 = __webpack_require__(7619);
-var deliveryPlanPrompt_1 = __webpack_require__(7312);
-var AIProvider_1 = __webpack_require__(273);
-var deliveryPlanSchema_1 = __webpack_require__(6436);
-var AIProviderFactory_1 = __webpack_require__(2601);
-var lensGroundingUtils_1 = __webpack_require__(9718);
-var RequirementsIntelligenceService_1 = __webpack_require__(5580);
+var WorkItemValidationService_1 = __webpack_require__(5096);
+var deliveryPlanPrompt_1 = __webpack_require__(1649);
+var AIProvider_1 = __webpack_require__(3400);
+var deliveryPlanSchema_1 = __webpack_require__(5898);
+var AIProviderFactory_1 = __webpack_require__(8936);
+var lensGroundingUtils_1 = __webpack_require__(9229);
+var RequirementsIntelligenceService_1 = __webpack_require__(7149);
 var DeliveryPlanGeneratorError = /** @class */ (function (_super) {
     __extends(DeliveryPlanGeneratorError, _super);
     function DeliveryPlanGeneratorError(error) {
@@ -5967,7 +5967,7 @@ exports.deliveryPlanGenerator = createDeliveryPlanGenerator();
 
 /***/ },
 
-/***/ 3114
+/***/ 9909
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -6032,11 +6032,11 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.designSpecificationService = void 0;
 exports.createDesignSpecificationService = createDesignSpecificationService;
 var node_crypto_1 = __webpack_require__(7598);
-var designSpecificationPrompt_1 = __webpack_require__(2252);
-var designSpecificationSchema_1 = __webpack_require__(3130);
-var AIProviderFactory_1 = __webpack_require__(2601);
-var lensGroundingUtils_1 = __webpack_require__(9718);
-var RequirementsExtractionService_1 = __webpack_require__(4406);
+var designSpecificationPrompt_1 = __webpack_require__(7495);
+var designSpecificationSchema_1 = __webpack_require__(2670);
+var AIProviderFactory_1 = __webpack_require__(8936);
+var lensGroundingUtils_1 = __webpack_require__(9229);
+var RequirementsExtractionService_1 = __webpack_require__(1899);
 var SECTION_ID_PREFIX = {
     userJourneys: 'DES-JRN',
     screenRequirements: 'DES-SCR',
@@ -6572,7 +6572,7 @@ exports.designSpecificationService = createDesignSpecificationService();
 
 /***/ },
 
-/***/ 2877
+/***/ 904
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -6653,12 +6653,12 @@ exports.engineeringSpecificationService = exports.EngineeringSpecServiceError = 
 exports.getUnresolvedHighSeverityFindings = getUnresolvedHighSeverityFindings;
 exports.createEngineeringSpecificationService = createEngineeringSpecificationService;
 var node_crypto_1 = __webpack_require__(7598);
-var engineeringSpecificationPrompt_1 = __webpack_require__(1819);
-var AIProvider_1 = __webpack_require__(273);
-var engineeringSpecificationSchema_1 = __webpack_require__(7455);
-var AIProviderFactory_1 = __webpack_require__(2601);
-var RequirementsExtractionService_1 = __webpack_require__(4406);
-var RequirementsIntelligenceService_1 = __webpack_require__(5580);
+var engineeringSpecificationPrompt_1 = __webpack_require__(2530);
+var AIProvider_1 = __webpack_require__(3400);
+var engineeringSpecificationSchema_1 = __webpack_require__(182);
+var AIProviderFactory_1 = __webpack_require__(8936);
+var RequirementsExtractionService_1 = __webpack_require__(1899);
+var RequirementsIntelligenceService_1 = __webpack_require__(7149);
 exports.DEFAULT_ENG_SPEC_MAX_SINGLE_PASS_CHARS = 45000;
 exports.DEFAULT_ENG_SPEC_MAX_BATCH_CHARS = 22000;
 exports.DEFAULT_ENG_SPEC_MAX_TOTAL_CHARS = 200000;
@@ -7883,7 +7883,7 @@ exports.engineeringSpecificationService = createEngineeringSpecificationService(
 
 /***/ },
 
-/***/ 5986
+/***/ 8921
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -7948,11 +7948,11 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.qaSpecificationService = void 0;
 exports.createQaSpecificationService = createQaSpecificationService;
 var node_crypto_1 = __webpack_require__(7598);
-var qaSpecificationPrompt_1 = __webpack_require__(492);
-var qaSpecificationSchema_1 = __webpack_require__(4066);
-var AIProviderFactory_1 = __webpack_require__(2601);
-var lensGroundingUtils_1 = __webpack_require__(9718);
-var RequirementsExtractionService_1 = __webpack_require__(4406);
+var qaSpecificationPrompt_1 = __webpack_require__(6575);
+var qaSpecificationSchema_1 = __webpack_require__(4881);
+var AIProviderFactory_1 = __webpack_require__(8936);
+var lensGroundingUtils_1 = __webpack_require__(9229);
+var RequirementsExtractionService_1 = __webpack_require__(1899);
 var SECTION_ID_PREFIX = {
     acceptanceCriteria: 'QA-AC',
     functionalTestScenarios: 'QA-TS',
@@ -8511,7 +8511,7 @@ exports.qaSpecificationService = createQaSpecificationService();
 
 /***/ },
 
-/***/ 4406
+/***/ 1899
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -8585,10 +8585,10 @@ exports.formatPageForExtraction = formatPageForExtraction;
 exports.splitPageIntoSectionChunks = splitPageIntoSectionChunks;
 exports.assignDeterministicRequirementIds = assignDeterministicRequirementIds;
 exports.createRequirementsExtractionService = createRequirementsExtractionService;
-var requirementsExtractionPrompt_1 = __webpack_require__(4382);
-var AIProvider_1 = __webpack_require__(273);
-var requirementsSchema_1 = __webpack_require__(1963);
-var AIProviderFactory_1 = __webpack_require__(2601);
+var requirementsExtractionPrompt_1 = __webpack_require__(4075);
+var AIProvider_1 = __webpack_require__(3400);
+var requirementsSchema_1 = __webpack_require__(906);
+var AIProviderFactory_1 = __webpack_require__(8936);
 exports.DEFAULT_MAX_SINGLE_PASS_CHARS = 40000;
 exports.DEFAULT_MAX_CHUNK_CHARS = 28000;
 exports.DEFAULT_MAX_TOTAL_CHARS = 140000;
@@ -9182,7 +9182,7 @@ exports.requirementsExtractionService = createRequirementsExtractionService();
 
 /***/ },
 
-/***/ 5580
+/***/ 7149
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -9263,11 +9263,11 @@ exports.requirementsIntelligenceService = exports.IntelligenceServiceError = exp
 exports.deriveExtractionId = deriveExtractionId;
 exports.createRequirementsIntelligenceService = createRequirementsIntelligenceService;
 var node_crypto_1 = __webpack_require__(7598);
-var requirementsIntelligencePrompt_1 = __webpack_require__(7044);
-var AIProvider_1 = __webpack_require__(273);
-var intelligenceSchema_1 = __webpack_require__(6852);
-var AIProviderFactory_1 = __webpack_require__(2601);
-var RequirementsExtractionService_1 = __webpack_require__(4406);
+var requirementsIntelligencePrompt_1 = __webpack_require__(397);
+var AIProvider_1 = __webpack_require__(3400);
+var intelligenceSchema_1 = __webpack_require__(1105);
+var AIProviderFactory_1 = __webpack_require__(8936);
+var RequirementsExtractionService_1 = __webpack_require__(1899);
 exports.DEFAULT_INTELLIGENCE_MAX_SINGLE_PASS_CHARS = 45000;
 exports.DEFAULT_INTELLIGENCE_MAX_BATCH_CHARS = 22000;
 exports.DEFAULT_INTELLIGENCE_MAX_TOTAL_CHARS = 200000;
@@ -10215,7 +10215,7 @@ exports.requirementsIntelligenceService = createRequirementsIntelligenceService(
 
 /***/ },
 
-/***/ 9718
+/***/ 9229
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -10272,10 +10272,10 @@ exports.validateUpstreamPreconditions = validateUpstreamPreconditions;
 exports.sanitizeItemEvidenceAndLinks = sanitizeItemEvidenceAndLinks;
 exports.mapAIProviderError = mapAIProviderError;
 exports.buildSpecificationId = buildSpecificationId;
-var engineeringSpecificationSchema_1 = __webpack_require__(7455);
-var AIProvider_1 = __webpack_require__(273);
-var RequirementsExtractionService_1 = __webpack_require__(4406);
-var RequirementsIntelligenceService_1 = __webpack_require__(5580);
+var engineeringSpecificationSchema_1 = __webpack_require__(182);
+var AIProvider_1 = __webpack_require__(3400);
+var RequirementsExtractionService_1 = __webpack_require__(1899);
+var RequirementsIntelligenceService_1 = __webpack_require__(7149);
 exports.DEFAULT_LENS_MAX_SINGLE_PASS_CHARS = 45000;
 exports.DEFAULT_LENS_MAX_BATCH_CHARS = 22000;
 exports.DEFAULT_LENS_MAX_TOTAL_CHARS = 200000;
@@ -10840,7 +10840,7 @@ function buildSpecificationId(prefix, pageId, pageVersion, suffix) {
 
 /***/ },
 
-/***/ 9079
+/***/ 3394
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -10882,7 +10882,7 @@ exports.AIProviderError = AIProviderError;
 
 /***/ },
 
-/***/ 7570
+/***/ 615
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -10903,22 +10903,22 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.rovoPrepareJiraDeliveryPlan = exports.rovoGetTraceabilityGaps = exports.rovoGetPrdWorkspaceContext = exports.rovoAssessPrdReadiness = exports.rovoAssessPrdChangeImpact = exports.analysisConsumerHandler = exports.handler = void 0;
-var index_1 = __webpack_require__(3450);
+var index_1 = __webpack_require__(2215);
 Object.defineProperty(exports, "handler", ({ enumerable: true, get: function () { return index_1.handler; } }));
-var analysisConsumer_1 = __webpack_require__(342);
+var analysisConsumer_1 = __webpack_require__(1153);
 Object.defineProperty(exports, "analysisConsumerHandler", ({ enumerable: true, get: function () { return analysisConsumer_1.analysisConsumerHandler; } }));
-var rovoActionHandlers_1 = __webpack_require__(6408);
+var rovoActionHandlers_1 = __webpack_require__(3625);
 Object.defineProperty(exports, "rovoAssessPrdChangeImpact", ({ enumerable: true, get: function () { return rovoActionHandlers_1.rovoAssessPrdChangeImpact; } }));
 Object.defineProperty(exports, "rovoAssessPrdReadiness", ({ enumerable: true, get: function () { return rovoActionHandlers_1.rovoAssessPrdReadiness; } }));
 Object.defineProperty(exports, "rovoGetPrdWorkspaceContext", ({ enumerable: true, get: function () { return rovoActionHandlers_1.rovoGetPrdWorkspaceContext; } }));
 Object.defineProperty(exports, "rovoGetTraceabilityGaps", ({ enumerable: true, get: function () { return rovoActionHandlers_1.rovoGetTraceabilityGaps; } }));
 Object.defineProperty(exports, "rovoPrepareJiraDeliveryPlan", ({ enumerable: true, get: function () { return rovoActionHandlers_1.rovoPrepareJiraDeliveryPlan; } }));
-__exportStar(__webpack_require__(9596), exports);
+__exportStar(__webpack_require__(1321), exports);
 
 
 /***/ },
 
-/***/ 9627
+/***/ 8580
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -10990,7 +10990,7 @@ exports.confluencePublicationRepository = exports.ConfluencePublicationStorageEr
 exports.buildPublicationId = buildPublicationId;
 exports.createConfluencePublicationRepository = createConfluencePublicationRepository;
 var kvs_1 = __webpack_require__(328);
-var PrdMetadataRepository_1 = __webpack_require__(1172);
+var PrdMetadataRepository_1 = __webpack_require__(1247);
 var zod_1 = __webpack_require__(7552);
 var PUB_LATEST_PREFIX = 'prd:pub:latest:';
 var PUB_LOCK_PREFIX = 'prd:pub:lock:';
@@ -11391,7 +11391,7 @@ exports.confluencePublicationRepository = createConfluencePublicationRepository(
 
 /***/ },
 
-/***/ 7048
+/***/ 1997
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -11461,8 +11461,8 @@ exports.deliveryPlanRepository = exports.DeliveryPlanStorageError = void 0;
 exports.createDeliveryPlanRepository = createDeliveryPlanRepository;
 var kvs_1 = __webpack_require__(328);
 var zod_1 = __webpack_require__(7552);
-var deliveryPlanSchema_1 = __webpack_require__(6436);
-var lensStorageUtils_1 = __webpack_require__(4037);
+var deliveryPlanSchema_1 = __webpack_require__(5898);
+var lensStorageUtils_1 = __webpack_require__(6800);
 var LATEST_KEY_PREFIX = 'prd:jira:plan:latest:';
 var VERSION_KEY_PREFIX = 'prd:jira:plan:version:';
 var HISTORY_KEY_PREFIX = 'prd:jira:plan:history:';
@@ -11818,7 +11818,7 @@ exports.deliveryPlanRepository = createDeliveryPlanRepository();
 
 /***/ },
 
-/***/ 6192
+/***/ 8307
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -11894,9 +11894,9 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.designSpecificationRepository = void 0;
 exports.buildDesignSpecHistoryEntry = buildDesignSpecHistoryEntry;
 exports.createDesignSpecificationRepository = createDesignSpecificationRepository;
-var PrdMetadataRepository_1 = __webpack_require__(1172);
-var designSpecificationSchema_1 = __webpack_require__(3130);
-var lensStorageUtils_1 = __webpack_require__(4037);
+var PrdMetadataRepository_1 = __webpack_require__(1247);
+var designSpecificationSchema_1 = __webpack_require__(2670);
+var lensStorageUtils_1 = __webpack_require__(6800);
 var LATEST_KEY_PREFIX = 'prd:design-spec:latest:';
 var VERSION_KEY_PREFIX = 'prd:design-spec:version:';
 var ORIG_KEY_PREFIX = 'prd:design-spec:orig:';
@@ -12144,7 +12144,7 @@ function createDesignSpecificationRepository(kvsClient) {
                 var _a, readOffloadedOriginal, isRecord, extractInline, validateOrig, fromVersion, latest;
                 return __generator(this, function (_b) {
                     switch (_b.label) {
-                        case 0: return [4 /*yield*/, Promise.resolve().then(function () { return __webpack_require__(4037); })];
+                        case 0: return [4 /*yield*/, Promise.resolve().then(function () { return __webpack_require__(6800); })];
                         case 1:
                             _a = _b.sent(), readOffloadedOriginal = _a.readOffloadedOriginal, isRecord = _a.isRecord;
                             extractInline = function (raw) {
@@ -12591,7 +12591,7 @@ exports.designSpecificationRepository = createDesignSpecificationRepository();
 
 /***/ },
 
-/***/ 6991
+/***/ 7290
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -12683,8 +12683,8 @@ exports.engineeringSpecificationRepository = exports.EngineeringSpecStorageError
 exports.buildEngineeringSpecHistoryEntry = buildEngineeringSpecHistoryEntry;
 exports.createEngineeringSpecificationRepository = createEngineeringSpecificationRepository;
 var kvs_1 = __webpack_require__(328);
-var PrdMetadataRepository_1 = __webpack_require__(1172);
-var engineeringSpecificationSchema_1 = __webpack_require__(7455);
+var PrdMetadataRepository_1 = __webpack_require__(1247);
+var engineeringSpecificationSchema_1 = __webpack_require__(182);
 var LATEST_KEY_PREFIX = 'prd:eng-spec:latest:';
 var VERSION_KEY_PREFIX = 'prd:eng-spec:version:';
 var ORIG_KEY_PREFIX = 'prd:eng-spec:orig:';
@@ -13101,7 +13101,7 @@ function createEngineeringSpecificationRepository(kvsClient) {
                 var _a, readOffloadedOriginal, isRecord, extractInline, validateOrig, fromVersion, latest;
                 return __generator(this, function (_b) {
                     switch (_b.label) {
-                        case 0: return [4 /*yield*/, Promise.resolve().then(function () { return __webpack_require__(4037); })];
+                        case 0: return [4 /*yield*/, Promise.resolve().then(function () { return __webpack_require__(6800); })];
                         case 1:
                             _a = _b.sent(), readOffloadedOriginal = _a.readOffloadedOriginal, isRecord = _a.isRecord;
                             extractInline = function (raw) {
@@ -13581,7 +13581,7 @@ exports.engineeringSpecificationRepository = createEngineeringSpecificationRepos
 
 /***/ },
 
-/***/ 8084
+/***/ 4049
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -13642,7 +13642,7 @@ exports.jiraIssueMappingRepository = exports.JiraIssueMappingStorageError = void
 exports.createJiraIssueMappingRepository = createJiraIssueMappingRepository;
 var kvs_1 = __webpack_require__(328);
 var zod_1 = __webpack_require__(7552);
-var lensStorageUtils_1 = __webpack_require__(4037);
+var lensStorageUtils_1 = __webpack_require__(6800);
 var MAPPINGS_KEY_PREFIX = 'prd:jira:mappings:';
 var defaultKvsClient = {
     get: function (key) { return kvs_1.default.get(key); },
@@ -13786,7 +13786,7 @@ exports.jiraIssueMappingRepository = createJiraIssueMappingRepository();
 
 /***/ },
 
-/***/ 4575
+/***/ 4512
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -13859,8 +13859,8 @@ exports.createJiraProjectCreationRepository = createJiraProjectCreationRepositor
 var kvs_1 = __webpack_require__(328);
 var node_crypto_1 = __webpack_require__(7598);
 var zod_1 = __webpack_require__(7552);
-var jiraProjectCreationSchema_1 = __webpack_require__(5186);
-var lensStorageUtils_1 = __webpack_require__(4037);
+var jiraProjectCreationSchema_1 = __webpack_require__(1931);
+var lensStorageUtils_1 = __webpack_require__(6800);
 var RECORD_KEY_PREFIX = 'prd:jira:project-creation:';
 var LOCK_KEY_PREFIX = 'prd:jira:project-create-lock:';
 var DEFAULT_LOCK_TTL_MS = 90000;
@@ -14217,7 +14217,7 @@ exports.jiraProjectCreationRepository = createJiraProjectCreationRepository();
 
 /***/ },
 
-/***/ 690
+/***/ 2117
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -14476,7 +14476,7 @@ exports.jiraProjectRepository = createJiraProjectRepository();
 
 /***/ },
 
-/***/ 5196
+/***/ 6153
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -14546,7 +14546,7 @@ exports.jiraSyncRepository = exports.JiraSyncStorageError = void 0;
 exports.createJiraSyncRepository = createJiraSyncRepository;
 var kvs_1 = __webpack_require__(328);
 var zod_1 = __webpack_require__(7552);
-var lensStorageUtils_1 = __webpack_require__(4037);
+var lensStorageUtils_1 = __webpack_require__(6800);
 var IMPACT_KEY_PREFIX = 'prd:jira:impact:';
 var SYNC_HISTORY_KEY_PREFIX = 'prd:jira:sync-history:';
 var MAX_SYNC_HISTORY = 30;
@@ -14779,7 +14779,7 @@ exports.jiraSyncRepository = createJiraSyncRepository();
 
 /***/ },
 
-/***/ 1172
+/***/ 1247
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -14956,7 +14956,7 @@ exports.prdMetadataRepository = createPrdMetadataRepository();
 
 /***/ },
 
-/***/ 5700
+/***/ 8439
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -15032,9 +15032,9 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.qaSpecificationRepository = void 0;
 exports.buildQaSpecHistoryEntry = buildQaSpecHistoryEntry;
 exports.createQaSpecificationRepository = createQaSpecificationRepository;
-var PrdMetadataRepository_1 = __webpack_require__(1172);
-var qaSpecificationSchema_1 = __webpack_require__(4066);
-var lensStorageUtils_1 = __webpack_require__(4037);
+var PrdMetadataRepository_1 = __webpack_require__(1247);
+var qaSpecificationSchema_1 = __webpack_require__(4881);
+var lensStorageUtils_1 = __webpack_require__(6800);
 var LATEST_KEY_PREFIX = 'prd:qa-spec:latest:';
 var VERSION_KEY_PREFIX = 'prd:qa-spec:version:';
 var ORIG_KEY_PREFIX = 'prd:qa-spec:orig:';
@@ -15278,7 +15278,7 @@ function createQaSpecificationRepository(kvsClient) {
                 var _a, readOffloadedOriginal, isRecord, extractInline, validateOrig, fromVersion, latest;
                 return __generator(this, function (_b) {
                     switch (_b.label) {
-                        case 0: return [4 /*yield*/, Promise.resolve().then(function () { return __webpack_require__(4037); })];
+                        case 0: return [4 /*yield*/, Promise.resolve().then(function () { return __webpack_require__(6800); })];
                         case 1:
                             _a = _b.sent(), readOffloadedOriginal = _a.readOffloadedOriginal, isRecord = _a.isRecord;
                             extractInline = function (raw) {
@@ -15724,7 +15724,7 @@ exports.qaSpecificationRepository = createQaSpecificationRepository();
 
 /***/ },
 
-/***/ 7032
+/***/ 5421
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -15805,8 +15805,8 @@ exports.requirementsIntelligenceRepository = exports.IntelligenceStorageError = 
 exports.buildHistoryEntry = buildHistoryEntry;
 exports.createRequirementsIntelligenceRepository = createRequirementsIntelligenceRepository;
 var kvs_1 = __webpack_require__(328);
-var PrdMetadataRepository_1 = __webpack_require__(1172);
-var intelligenceSchema_1 = __webpack_require__(6852);
+var PrdMetadataRepository_1 = __webpack_require__(1247);
+var intelligenceSchema_1 = __webpack_require__(1105);
 var LATEST_KEY_PREFIX = 'prd:intelligence:latest:';
 var VERSION_KEY_PREFIX = 'prd:intelligence:version:';
 var HISTORY_KEY_PREFIX = 'prd:intelligence:history:';
@@ -16349,7 +16349,7 @@ exports.requirementsIntelligenceRepository = createRequirementsIntelligenceRepos
 
 /***/ },
 
-/***/ 5317
+/***/ 4536
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -16420,8 +16420,8 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.analysisRepository = exports.AnalysisStorageError = void 0;
 exports.createAnalysisRepository = createAnalysisRepository;
 var kvs_1 = __webpack_require__(328);
-var PrdMetadataRepository_1 = __webpack_require__(1172);
-var requirementsSchema_1 = __webpack_require__(1963);
+var PrdMetadataRepository_1 = __webpack_require__(1247);
+var requirementsSchema_1 = __webpack_require__(906);
 var ANALYSIS_KEY_PREFIX = 'prd:analysis:';
 var JOB_KEY_PREFIX = 'prd:job:';
 var JOB_INPUT_KEY_PREFIX = 'prd:job-input:';
@@ -16720,7 +16720,7 @@ exports.analysisRepository = createAnalysisRepository();
 
 /***/ },
 
-/***/ 9649
+/***/ 6692
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -16739,7 +16739,7 @@ exports.configRepository = {
 
 /***/ },
 
-/***/ 4037
+/***/ 6800
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -17123,7 +17123,7 @@ function buildUpdatedReviewMetadata(params) {
 
 /***/ },
 
-/***/ 3450
+/***/ 2215
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -17176,11 +17176,9 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     }
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-exports.handler = exports.ANALYSIS_QUEUE_NAME = exports.resolveUpsertQaClarification = exports.resolveUpsertDesignClarification = exports.resolveUpdateQaSpecReview = exports.resolveUpdateDesignSpecReview = exports.resolveSavedQaSpec = exports.resolveSavedDesignSpec = exports.resolveResolveQaOpenQuestion = exports.resolveResolveDesignOpenQuestion = exports.resolveQaSpecStatus = exports.resolveLensOriginalSpecification = exports.resolveGetQaSpecVersion = exports.resolveGetDesignSpecVersion = exports.resolveGenerateQaSpec = exports.resolveGenerateDesignSpec = exports.resolveEditQaSpecItem = exports.resolveEditDesignSpecItem = exports.resolveDesignSpecStatus = exports.resolveDecideQaRecommendation = exports.resolveDecideDesignRecommendation = exports.resolveValidateJiraProjectCreation = exports.resolveUpdateDeliveryWorkItem = exports.resolveSearchJiraProjectLeads = exports.resolveSaveJiraProjectDraft = exports.resolveSaveJiraProjectAssociation = exports.resolveRetryJiraProjectSetup = exports.resolveRefreshJiraIssueStatuses = exports.resolveGetSavedDeliveryPlan = exports.resolveGetJiraTraceability = exports.resolveGetJiraProjectMetadata = exports.resolveGetJiraProjectCreationState = exports.resolveGetJiraProjectCreationOptions = exports.resolveGetJiraConnectionStatus = exports.resolveGetJiraChangeImpact = exports.resolveGetDeliveryPlanVersion = exports.resolveGetDeliveryPlanStatus = exports.resolveGenerateDeliveryPlan = exports.resolveDiscoverJiraProjects = exports.resolveDisconnectJiraProject = exports.resolveDecideJiraImpactProposal = exports.resolveCreateJiraProject = exports.resolveCreateApprovedJiraIssues = exports.resolveCheckJiraProjectKey = exports.resolveBulkUpdateWorkItemReview = exports.resolveApplyApprovedJiraUpdates = exports.resolveAnalyzeJiraChangeImpact = void 0;
+exports.handler = exports.resolveAuthorizedContext = exports.isGlobalPageContext = exports.ANALYSIS_QUEUE_NAME = exports.resolveUpsertQaClarification = exports.resolveUpsertDesignClarification = exports.resolveUpdateQaSpecReview = exports.resolveUpdateDesignSpecReview = exports.resolveSavedQaSpec = exports.resolveSavedDesignSpec = exports.resolveResolveQaOpenQuestion = exports.resolveResolveDesignOpenQuestion = exports.resolveQaSpecStatus = exports.resolveLensOriginalSpecification = exports.resolveGetQaSpecVersion = exports.resolveGetDesignSpecVersion = exports.resolveGenerateQaSpec = exports.resolveGenerateDesignSpec = exports.resolveEditQaSpecItem = exports.resolveEditDesignSpecItem = exports.resolveDesignSpecStatus = exports.resolveDecideQaRecommendation = exports.resolveDecideDesignRecommendation = exports.resolveValidateJiraProjectCreation = exports.resolveUpdateDeliveryWorkItem = exports.resolveSearchJiraProjectLeads = exports.resolveSaveJiraProjectDraft = exports.resolveSaveJiraProjectAssociation = exports.resolveRetryJiraProjectSetup = exports.resolveRefreshJiraIssueStatuses = exports.resolveGetSavedDeliveryPlan = exports.resolveGetJiraTraceability = exports.resolveGetJiraProjectMetadata = exports.resolveGetJiraProjectCreationState = exports.resolveGetJiraProjectCreationOptions = exports.resolveGetJiraConnectionStatus = exports.resolveGetJiraChangeImpact = exports.resolveGetDeliveryPlanVersion = exports.resolveGetDeliveryPlanStatus = exports.resolveGenerateDeliveryPlan = exports.resolveDiscoverJiraProjects = exports.resolveDisconnectJiraProject = exports.resolveDecideJiraImpactProposal = exports.resolveCreateJiraProject = exports.resolveCreateApprovedJiraIssues = exports.resolveCheckJiraProjectKey = exports.resolveBulkUpdateWorkItemReview = exports.resolveApplyApprovedJiraUpdates = exports.resolveAnalyzeJiraChangeImpact = void 0;
 exports.buildHealthStatus = buildHealthStatus;
 exports.buildWorkspaceOverview = buildWorkspaceOverview;
-exports.isGlobalPageContext = isGlobalPageContext;
-exports.resolveAuthorizedContext = resolveAuthorizedContext;
 exports.resolveCurrentPage = resolveCurrentPage;
 exports.resolveSavedAnalysis = resolveSavedAnalysis;
 exports.resolveAnalysePrd = resolveAnalysePrd;
@@ -17211,27 +17209,29 @@ exports.resolveLauncherSummary = resolveLauncherSummary;
 exports.resolveListSelectablePrds = resolveListSelectablePrds;
 exports.resolveGetPrdExecutionGraph = resolveGetPrdExecutionGraph;
 var node_crypto_1 = __webpack_require__(7598);
-var workspaceBundleService_1 = __webpack_require__(8627);
-var PrdExecutionGraphService_1 = __webpack_require__(3336);
+var workspaceBundleService_1 = __webpack_require__(1474);
+var PrdExecutionGraphService_1 = __webpack_require__(3469);
 var events_1 = __webpack_require__(7957);
 var zod_1 = __webpack_require__(7552);
 var resolver_1 = __webpack_require__(2382);
-var engineeringSpecificationSchema_1 = __webpack_require__(7455);
-var intelligenceSchema_1 = __webpack_require__(6852);
-var EngineeringSpecificationService_1 = __webpack_require__(2877);
-var RequirementsExtractionService_1 = __webpack_require__(4406);
-var RequirementsIntelligenceService_1 = __webpack_require__(5580);
-var analysisRepository_1 = __webpack_require__(5317);
-var configRepository_1 = __webpack_require__(9649);
-var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
-var aiService_1 = __webpack_require__(2870);
-var ConfluencePublishingService_1 = __webpack_require__(577);
-var confluenceService_1 = __webpack_require__(8430);
-var jiraService_1 = __webpack_require__(6128);
-var prdWorkspaceService_1 = __webpack_require__(769);
-var index_1 = __webpack_require__(9596);
-var teamLensResolvers_1 = __webpack_require__(1434);
+var engineeringSpecificationSchema_1 = __webpack_require__(182);
+var intelligenceSchema_1 = __webpack_require__(1105);
+var EngineeringSpecificationService_1 = __webpack_require__(904);
+var RequirementsExtractionService_1 = __webpack_require__(1899);
+var RequirementsIntelligenceService_1 = __webpack_require__(7149);
+var analysisRepository_1 = __webpack_require__(4536);
+var configRepository_1 = __webpack_require__(6692);
+var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
+var aiService_1 = __webpack_require__(4245);
+var authorizationService_1 = __webpack_require__(286);
+Object.defineProperty(exports, "isGlobalPageContext", ({ enumerable: true, get: function () { return authorizationService_1.isGlobalPageContext; } }));
+Object.defineProperty(exports, "resolveAuthorizedContext", ({ enumerable: true, get: function () { return authorizationService_1.resolveAuthorizedContext; } }));
+var ConfluencePublishingService_1 = __webpack_require__(7206);
+var confluenceService_1 = __webpack_require__(6897);
+var jiraService_1 = __webpack_require__(6379);
+var prdWorkspaceService_1 = __webpack_require__(5190);
+var teamLensResolvers_1 = __webpack_require__(779);
 Object.defineProperty(exports, "resolveDecideDesignRecommendation", ({ enumerable: true, get: function () { return teamLensResolvers_1.resolveDecideDesignRecommendation; } }));
 Object.defineProperty(exports, "resolveDecideQaRecommendation", ({ enumerable: true, get: function () { return teamLensResolvers_1.resolveDecideQaRecommendation; } }));
 Object.defineProperty(exports, "resolveDesignSpecStatus", ({ enumerable: true, get: function () { return teamLensResolvers_1.resolveDesignSpecStatus; } }));
@@ -17251,7 +17251,7 @@ Object.defineProperty(exports, "resolveUpdateDesignSpecReview", ({ enumerable: t
 Object.defineProperty(exports, "resolveUpdateQaSpecReview", ({ enumerable: true, get: function () { return teamLensResolvers_1.resolveUpdateQaSpecReview; } }));
 Object.defineProperty(exports, "resolveUpsertDesignClarification", ({ enumerable: true, get: function () { return teamLensResolvers_1.resolveUpsertDesignClarification; } }));
 Object.defineProperty(exports, "resolveUpsertQaClarification", ({ enumerable: true, get: function () { return teamLensResolvers_1.resolveUpsertQaClarification; } }));
-var jiraResolvers_1 = __webpack_require__(7157);
+var jiraResolvers_1 = __webpack_require__(7436);
 Object.defineProperty(exports, "resolveAnalyzeJiraChangeImpact", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveAnalyzeJiraChangeImpact; } }));
 Object.defineProperty(exports, "resolveApplyApprovedJiraUpdates", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveApplyApprovedJiraUpdates; } }));
 Object.defineProperty(exports, "resolveBulkUpdateWorkItemReview", ({ enumerable: true, get: function () { return jiraResolvers_1.resolveBulkUpdateWorkItemReview; } }));
@@ -17381,77 +17381,6 @@ function buildWorkspaceOverview(resolverContext, confluence) {
         sections: SCAFFOLD_SECTIONS,
     };
 }
-function isGlobalPageContext(resolverContext) {
-    var _a, _b, _c;
-    var moduleKey = (_a = resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.moduleKey) === null || _a === void 0 ? void 0 : _a.trim();
-    var extensionType = (_c = (_b = resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.extension) === null || _b === void 0 ? void 0 : _b.type) === null || _c === void 0 ? void 0 : _c.trim();
-    return (moduleKey === index_1.GLOBAL_PAGE_MODULE_KEY ||
-        extensionType === 'confluence:globalPage');
-}
-function resolveAuthorizedContext(resolverContext, payload, confluence) {
-    var _a, _b, _c;
-    if (confluence === void 0) { confluence = confluenceService_1.confluenceService; }
-    var extracted = confluence.extractContext(resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.extension, {
-        siteUrl: resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.siteUrl,
-        moduleKey: resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.moduleKey,
-    });
-    var contextPageId = (_c = (_b = (_a = resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.extension) === null || _a === void 0 ? void 0 : _a.content) === null || _b === void 0 ? void 0 : _b.id) === null || _c === void 0 ? void 0 : _c.trim();
-    var requestedPageId = typeof (payload === null || payload === void 0 ? void 0 : payload.pageId) === 'string' ? payload.pageId.trim() : undefined;
-    if (contextPageId) {
-        if (requestedPageId && requestedPageId !== contextPageId) {
-            return {
-                ok: false,
-                context: extracted,
-                error: {
-                    code: 'PERMISSION_DENIED',
-                    retryable: false,
-                    message: 'Requested page ID does not match the active Confluence page action context.',
-                },
-            };
-        }
-        return { ok: true, context: resolverContext };
-    }
-    if (isGlobalPageContext(resolverContext)) {
-        if (!requestedPageId) {
-            return {
-                ok: false,
-                context: extracted,
-                error: {
-                    code: 'MISSING_PAGE_CONTEXT',
-                    retryable: false,
-                    message: 'No Confluence PRD page is selected. Open or select a Confluence PRD to load its workspace.',
-                },
-            };
-        }
-        if (!/^\d{1,30}$/.test(requestedPageId)) {
-            return {
-                ok: false,
-                context: extracted,
-                error: {
-                    code: 'INVALID_PAGE_ID',
-                    retryable: false,
-                    message: "Invalid Confluence page ID \"".concat(requestedPageId, "\". Expected a numeric Confluence page identifier."),
-                },
-            };
-        }
-        return {
-            ok: true,
-            context: __assign(__assign({}, resolverContext), { extension: __assign(__assign({}, resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.extension), { content: {
-                        id: requestedPageId,
-                        type: 'page',
-                    } }) }),
-        };
-    }
-    return {
-        ok: false,
-        context: extracted,
-        error: {
-            code: 'MISSING_PAGE_CONTEXT',
-            retryable: false,
-            message: 'No Confluence page ID was provided in the Forge invocation context. Open PRD Lenses from a Confluence page.',
-        },
-    };
-}
 function mapPageErrorToExtractionError(pageError) {
     var mappedCode = pageError.code === 'MISSING_PAGE_CONTEXT'
         ? 'MISSING_PAGE_CONTEXT'
@@ -17467,7 +17396,7 @@ function resolveCurrentPage(resolverContext_1) {
         var auth;
         if (confluence === void 0) { confluence = confluenceService_1.confluenceService; }
         return __generator(this, function (_a) {
-            auth = resolveAuthorizedContext(resolverContext, payload, confluence);
+            auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
             if ('error' in auth) {
                 return [2 /*return*/, {
                         ok: false,
@@ -17487,7 +17416,7 @@ function resolveSavedAnalysis(resolverContext_1) {
         return __generator(this, function (_b) {
             switch (_b.label) {
                 case 0:
-                    auth = resolveAuthorizedContext(resolverContext, payload, confluence);
+                    auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
                     if ('error' in auth) {
                         return [2 /*return*/, {
                                 ok: false,
@@ -17557,7 +17486,7 @@ function resolveAnalysePrd(resolverContext_1, payload_1) {
                     confluence = (_c = deps.confluence) !== null && _c !== void 0 ? _c : confluenceService_1.confluenceService;
                     repository = (_d = deps.repository) !== null && _d !== void 0 ? _d : analysisRepository_1.analysisRepository;
                     queueClient = (_e = deps.queueClient) !== null && _e !== void 0 ? _e : defaultAnalysisQueueClient;
-                    auth = resolveAuthorizedContext(resolverContext, payload, confluence);
+                    auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
                     if ('error' in auth) {
                         return [2 /*return*/, {
                                 ok: false,
@@ -17764,7 +17693,7 @@ function resolveAnalysisStatus(resolverContext_1) {
         return __generator(this, function (_a) {
             switch (_a.label) {
                 case 0:
-                    auth = resolveAuthorizedContext(resolverContext, payload, confluence);
+                    auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
                     if ('error' in auth) {
                         return [2 /*return*/, {
                                 ok: false,
@@ -17879,7 +17808,7 @@ function resolveSavedIntelligence(resolverContext_1) {
                     confluence = (_b = deps.confluence) !== null && _b !== void 0 ? _b : confluenceService_1.confluenceService;
                     extractionRepo = (_c = deps.extractionRepository) !== null && _c !== void 0 ? _c : analysisRepository_1.analysisRepository;
                     intelligenceRepo = (_d = deps.intelligenceRepository) !== null && _d !== void 0 ? _d : RequirementsIntelligenceRepository_1.requirementsIntelligenceRepository;
-                    auth = resolveAuthorizedContext(resolverContext, payload, confluence);
+                    auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
                     if ('error' in auth) {
                         return [2 /*return*/, {
                                 ok: false,
@@ -17946,7 +17875,7 @@ function resolveAnalyseIntelligence(resolverContext_1, payload_1) {
                     extractionRepo = (_e = deps.extractionRepository) !== null && _e !== void 0 ? _e : analysisRepository_1.analysisRepository;
                     intelligenceRepo = (_f = deps.intelligenceRepository) !== null && _f !== void 0 ? _f : RequirementsIntelligenceRepository_1.requirementsIntelligenceRepository;
                     queueClient = (_g = deps.queueClient) !== null && _g !== void 0 ? _g : defaultAnalysisQueueClient;
-                    auth = resolveAuthorizedContext(resolverContext, payload, confluence);
+                    auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
                     if ('error' in auth) {
                         return [2 /*return*/, {
                                 ok: false,
@@ -18198,7 +18127,7 @@ function resolveIntelligenceStatus(resolverContext_1) {
                 case 0:
                     confluence = (_c = deps.confluence) !== null && _c !== void 0 ? _c : confluenceService_1.confluenceService;
                     intelligenceRepo = (_d = deps.intelligenceRepository) !== null && _d !== void 0 ? _d : RequirementsIntelligenceRepository_1.requirementsIntelligenceRepository;
-                    auth = resolveAuthorizedContext(resolverContext, payload, confluence);
+                    auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
                     if ('error' in auth) {
                         return [2 /*return*/, {
                                 ok: false,
@@ -18310,7 +18239,7 @@ function resolveUpdateFindingStatus(resolverContext_1, payload_1) {
                                 },
                             }];
                     }
-                    auth = resolveAuthorizedContext(resolverContext, payload, confluence);
+                    auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
                     if ('error' in auth) {
                         return [2 /*return*/, {
                                 ok: false,
@@ -18385,7 +18314,7 @@ function resolveGetIntelligenceVersion(resolverContext_1, payload_1) {
                                 },
                             }];
                     }
-                    auth = resolveAuthorizedContext(resolverContext, payload, confluence);
+                    auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
                     if ('error' in auth) {
                         return [2 /*return*/, {
                                 ok: false,
@@ -18471,7 +18400,7 @@ function resolveSavedEngineeringSpec(resolverContext_1) {
                     extractionRepo = (_c = deps.extractionRepository) !== null && _c !== void 0 ? _c : analysisRepository_1.analysisRepository;
                     intelligenceRepo = (_d = deps.intelligenceRepository) !== null && _d !== void 0 ? _d : RequirementsIntelligenceRepository_1.requirementsIntelligenceRepository;
                     engSpecRepo = (_e = deps.engineeringSpecRepository) !== null && _e !== void 0 ? _e : EngineeringSpecificationRepository_1.engineeringSpecificationRepository;
-                    auth = resolveAuthorizedContext(resolverContext, payload, confluence);
+                    auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
                     if ('error' in auth) {
                         return [2 /*return*/, {
                                 ok: false,
@@ -18547,7 +18476,7 @@ function resolveGenerateEngineeringSpec(resolverContext_1, payload_1) {
                     intelligenceRepo = (_f = deps.intelligenceRepository) !== null && _f !== void 0 ? _f : RequirementsIntelligenceRepository_1.requirementsIntelligenceRepository;
                     engSpecRepo = (_g = deps.engineeringSpecRepository) !== null && _g !== void 0 ? _g : EngineeringSpecificationRepository_1.engineeringSpecificationRepository;
                     queueClient = (_h = deps.queueClient) !== null && _h !== void 0 ? _h : defaultAnalysisQueueClient;
-                    auth = resolveAuthorizedContext(resolverContext, payload, confluence);
+                    auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
                     if ('error' in auth) {
                         return [2 /*return*/, {
                                 ok: false,
@@ -18857,7 +18786,7 @@ function resolveEngineeringSpecStatus(resolverContext_1) {
                 case 0:
                     confluence = (_c = deps.confluence) !== null && _c !== void 0 ? _c : confluenceService_1.confluenceService;
                     engSpecRepo = (_d = deps.engineeringSpecRepository) !== null && _d !== void 0 ? _d : EngineeringSpecificationRepository_1.engineeringSpecificationRepository;
-                    auth = resolveAuthorizedContext(resolverContext, payload, confluence);
+                    auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
                     if ('error' in auth) {
                         return [2 /*return*/, {
                                 ok: false,
@@ -18969,7 +18898,7 @@ function resolveEditEngineeringSpecItem(resolverContext_1, payload_1) {
                                 },
                             }];
                     }
-                    auth = resolveAuthorizedContext(resolverContext, payload, confluence);
+                    auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
                     if ('error' in auth) {
                         return [2 /*return*/, {
                                 ok: false,
@@ -19048,7 +18977,7 @@ function resolveDecideEngineeringRecommendation(resolverContext_1, payload_1) {
                                 },
                             }];
                     }
-                    auth = resolveAuthorizedContext(resolverContext, payload, confluence);
+                    auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
                     if ('error' in auth) {
                         return [2 /*return*/, {
                                 ok: false,
@@ -19126,7 +19055,7 @@ function resolveUpsertEngineeringClarification(resolverContext_1, payload_1) {
                                 },
                             }];
                     }
-                    auth = resolveAuthorizedContext(resolverContext, payload, confluence);
+                    auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
                     if ('error' in auth) {
                         return [2 /*return*/, {
                                 ok: false,
@@ -19233,7 +19162,7 @@ function resolveUpdateEngineeringSpecReview(resolverContext_1, payload_1) {
                                 },
                             }];
                     }
-                    auth = resolveAuthorizedContext(resolverContext, payload, confluence);
+                    auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
                     if ('error' in auth) {
                         return [2 /*return*/, {
                                 ok: false,
@@ -19308,7 +19237,7 @@ function resolveGetEngineeringSpecVersion(resolverContext_1, payload_1) {
                                 },
                             }];
                     }
-                    auth = resolveAuthorizedContext(resolverContext, payload, confluence);
+                    auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
                     if ('error' in auth) {
                         return [2 /*return*/, {
                                 ok: false,
@@ -19382,7 +19311,7 @@ function resolveLensPublicationStatus(lens_1, resolverContext_1) {
         var auth;
         if (publishing === void 0) { publishing = ConfluencePublishingService_1.confluencePublishingService; }
         return __generator(this, function (_a) {
-            auth = resolveAuthorizedContext(resolverContext, payload);
+            auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload);
             if ('error' in auth) {
                 return [2 /*return*/, {
                         ok: false,
@@ -19428,7 +19357,7 @@ function resolvePublishLensSpec(lens_1, resolverContext_1, payload_1) {
         var auth;
         if (publishing === void 0) { publishing = ConfluencePublishingService_1.confluencePublishingService; }
         return __generator(this, function (_a) {
-            auth = resolveAuthorizedContext(resolverContext, payload);
+            auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload);
             if ('error' in auth) {
                 return [2 /*return*/, {
                         ok: false,
@@ -19477,7 +19406,7 @@ function resolveUpdatePublishedLensSpec(lens_1, resolverContext_1, payload_1) {
         var auth;
         if (publishing === void 0) { publishing = ConfluencePublishingService_1.confluencePublishingService; }
         return __generator(this, function (_a) {
-            auth = resolveAuthorizedContext(resolverContext, payload);
+            auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload);
             if ('error' in auth) {
                 return [2 /*return*/, {
                         ok: false,
@@ -19507,7 +19436,7 @@ function resolveLauncherSummary(resolverContext_1, payload_1) {
         if (deps === void 0) { deps = {}; }
         return __generator(this, function (_b) {
             confluence = (_a = deps.confluence) !== null && _a !== void 0 ? _a : confluenceService_1.confluenceService;
-            auth = resolveAuthorizedContext(resolverContext, payload, confluence);
+            auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload, confluence);
             if ('error' in auth) {
                 return [2 /*return*/, {
                         ok: false,
@@ -19523,7 +19452,7 @@ function resolveListSelectablePrds(resolverContext_1, payload_1) {
     return __awaiter(this, arguments, void 0, function (resolverContext, payload, deps) {
         if (deps === void 0) { deps = {}; }
         return __generator(this, function (_a) {
-            if (!isGlobalPageContext(resolverContext)) {
+            if (!(0, authorizationService_1.isGlobalPageContext)(resolverContext)) {
                 return [2 /*return*/, {
                         ok: false,
                         error: {
@@ -19567,7 +19496,7 @@ function resolveGetPrdExecutionGraph(resolverContext, payload, deps) {
                                 },
                             }];
                     }
-                    auth = resolveAuthorizedContext(resolverContext, parsedPayload.data, confluence);
+                    auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, parsedPayload.data, confluence);
                     if ('error' in auth) {
                         return [2 /*return*/, {
                                 ok: false,
@@ -20154,7 +20083,7 @@ exports.handler = (0, resolver_1.makeResolver)({
 
 /***/ },
 
-/***/ 7157
+/***/ 7436
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -20234,22 +20163,22 @@ exports.resolveValidateJiraProjectCreation = resolveValidateJiraProjectCreation;
 exports.resolveCreateJiraProject = resolveCreateJiraProject;
 exports.resolveRetryJiraProjectSetup = resolveRetryJiraProjectSetup;
 var zod_1 = __webpack_require__(7552);
-var JiraProjectRepository_1 = __webpack_require__(690);
-var JiraProjectCreationRepository_1 = __webpack_require__(4575);
-var jiraProjectCreationSchema_1 = __webpack_require__(5186);
-var JiraProjectCreationService_1 = __webpack_require__(8400);
-var DeliveryPlanRepository_1 = __webpack_require__(7048);
-var JiraIssueMappingRepository_1 = __webpack_require__(8084);
-var JiraSyncRepository_1 = __webpack_require__(5196);
-var ChangeImpactService_1 = __webpack_require__(8618);
-var JiraSyncService_1 = __webpack_require__(6265);
-var DeliveryPlanService_1 = __webpack_require__(8437);
-var confluenceService_1 = __webpack_require__(8430);
-var JiraIssueService_1 = __webpack_require__(8737);
-var TraceabilityService_1 = __webpack_require__(3323);
-var JiraProjectService_1 = __webpack_require__(1167);
-var jiraService_1 = __webpack_require__(6128);
-var teamLensResolvers_1 = __webpack_require__(1434);
+var JiraProjectRepository_1 = __webpack_require__(2117);
+var JiraProjectCreationRepository_1 = __webpack_require__(4512);
+var jiraProjectCreationSchema_1 = __webpack_require__(1931);
+var JiraProjectCreationService_1 = __webpack_require__(6709);
+var DeliveryPlanRepository_1 = __webpack_require__(1997);
+var JiraIssueMappingRepository_1 = __webpack_require__(4049);
+var JiraSyncRepository_1 = __webpack_require__(6153);
+var ChangeImpactService_1 = __webpack_require__(3605);
+var JiraSyncService_1 = __webpack_require__(3234);
+var DeliveryPlanService_1 = __webpack_require__(1542);
+var confluenceService_1 = __webpack_require__(6897);
+var JiraIssueService_1 = __webpack_require__(4492);
+var TraceabilityService_1 = __webpack_require__(5748);
+var JiraProjectService_1 = __webpack_require__(2838);
+var jiraService_1 = __webpack_require__(6379);
+var teamLensResolvers_1 = __webpack_require__(779);
 var discoverProjectsPayloadSchema = zod_1.z
     .object({
     pageId: zod_1.z.string().optional(),
@@ -21256,7 +21185,7 @@ function resolveRetryJiraProjectSetup(resolverContext_1, payload_1) {
 
 /***/ },
 
-/***/ 1434
+/***/ 779
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -21332,19 +21261,19 @@ exports.resolveGetQaSpecVersion = resolveGetQaSpecVersion;
 var node_crypto_1 = __webpack_require__(7598);
 var zod_1 = __webpack_require__(7552);
 var events_1 = __webpack_require__(7957);
-var designSpecificationSchema_1 = __webpack_require__(3130);
-var engineeringSpecificationSchema_1 = __webpack_require__(7455);
-var qaSpecificationSchema_1 = __webpack_require__(4066);
-var lensGroundingUtils_1 = __webpack_require__(9718);
-var RequirementsExtractionService_1 = __webpack_require__(4406);
-var RequirementsIntelligenceService_1 = __webpack_require__(5580);
-var analysisRepository_1 = __webpack_require__(5317);
-var DesignSpecificationRepository_1 = __webpack_require__(6192);
-var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
-var lensStorageUtils_1 = __webpack_require__(4037);
-var QaSpecificationRepository_1 = __webpack_require__(5700);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
-var confluenceService_1 = __webpack_require__(8430);
+var designSpecificationSchema_1 = __webpack_require__(2670);
+var engineeringSpecificationSchema_1 = __webpack_require__(182);
+var qaSpecificationSchema_1 = __webpack_require__(4881);
+var lensGroundingUtils_1 = __webpack_require__(9229);
+var RequirementsExtractionService_1 = __webpack_require__(1899);
+var RequirementsIntelligenceService_1 = __webpack_require__(7149);
+var analysisRepository_1 = __webpack_require__(4536);
+var DesignSpecificationRepository_1 = __webpack_require__(8307);
+var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
+var lensStorageUtils_1 = __webpack_require__(6800);
+var QaSpecificationRepository_1 = __webpack_require__(8439);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
+var confluenceService_1 = __webpack_require__(6897);
 var ANALYSIS_QUEUE_NAME = 'prd-analysis-queue';
 var STALE_JOB_TIMEOUT_MS = 320000;
 var defaultQueueClient = {
@@ -22890,7 +22819,7 @@ function resolveGetQaSpecVersion(resolverContext_1, payload_1) {
 
 /***/ },
 
-/***/ 6408
+/***/ 3625
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -22962,18 +22891,18 @@ exports.rovoAssessPrdReadiness = rovoAssessPrdReadiness;
 exports.rovoGetTraceabilityGaps = rovoGetTraceabilityGaps;
 exports.rovoAssessPrdChangeImpact = rovoAssessPrdChangeImpact;
 exports.rovoPrepareJiraDeliveryPlan = rovoPrepareJiraDeliveryPlan;
-var DeliveryPlanGenerator_1 = __webpack_require__(6766);
-var EngineeringSpecificationService_1 = __webpack_require__(2877);
-var RequirementsIntelligenceService_1 = __webpack_require__(5580);
-var JiraProjectRepository_1 = __webpack_require__(690);
-var ChangeImpactService_1 = __webpack_require__(8618);
-var DeliveryPlanService_1 = __webpack_require__(8437);
-var jiraService_1 = __webpack_require__(6128);
-var PrdExecutionGraphService_1 = __webpack_require__(3336);
-var TraceabilityService_1 = __webpack_require__(3323);
-var rovoAuth_1 = __webpack_require__(7106);
-var rovoDataLoader_1 = __webpack_require__(3472);
-var rovoTypes_1 = __webpack_require__(6206);
+var DeliveryPlanGenerator_1 = __webpack_require__(8235);
+var EngineeringSpecificationService_1 = __webpack_require__(904);
+var RequirementsIntelligenceService_1 = __webpack_require__(7149);
+var JiraProjectRepository_1 = __webpack_require__(2117);
+var ChangeImpactService_1 = __webpack_require__(3605);
+var DeliveryPlanService_1 = __webpack_require__(1542);
+var jiraService_1 = __webpack_require__(6379);
+var PrdExecutionGraphService_1 = __webpack_require__(3469);
+var TraceabilityService_1 = __webpack_require__(5748);
+var rovoAuth_1 = __webpack_require__(456);
+var rovoDataLoader_1 = __webpack_require__(6445);
+var rovoTypes_1 = __webpack_require__(7269);
 var ALL_LENSES = ['engineering', 'design', 'qa'];
 function truncateText(value, max) {
     if (max === void 0) { max = rovoTypes_1.ROVO_MAX_TEXT_PREVIEW; }
@@ -24438,7 +24367,7 @@ function rovoPrepareJiraDeliveryPlan(payload, context) {
 
 /***/ },
 
-/***/ 7106
+/***/ 456
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -24496,8 +24425,8 @@ exports.buildRovoResolverContext = buildRovoResolverContext;
 exports.buildRovoPrdRef = buildRovoPrdRef;
 exports.buildRovoError = buildRovoError;
 exports.authorizeRovoPrdAccess = authorizeRovoPrdAccess;
-var confluenceService_1 = __webpack_require__(8430);
-var prdWorkspaceService_1 = __webpack_require__(769);
+var confluenceService_1 = __webpack_require__(6897);
+var prdWorkspaceService_1 = __webpack_require__(5190);
 function asNonEmptyString(value) {
     if (typeof value !== 'string') {
         return undefined;
@@ -24669,7 +24598,7 @@ function authorizeRovoPrdAccess(params) {
 
 /***/ },
 
-/***/ 3472
+/***/ 6445
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -24724,16 +24653,16 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.deriveJobStatusLabel = deriveJobStatusLabel;
 exports.loadRovoPrdSnapshot = loadRovoPrdSnapshot;
-var analysisRepository_1 = __webpack_require__(5317);
-var ConfluencePublicationRepository_1 = __webpack_require__(9627);
-var DeliveryPlanRepository_1 = __webpack_require__(7048);
-var DesignSpecificationRepository_1 = __webpack_require__(6192);
-var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
-var JiraIssueMappingRepository_1 = __webpack_require__(8084);
-var JiraProjectRepository_1 = __webpack_require__(690);
-var JiraSyncRepository_1 = __webpack_require__(5196);
-var QaSpecificationRepository_1 = __webpack_require__(5700);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
+var analysisRepository_1 = __webpack_require__(4536);
+var ConfluencePublicationRepository_1 = __webpack_require__(8580);
+var DeliveryPlanRepository_1 = __webpack_require__(1997);
+var DesignSpecificationRepository_1 = __webpack_require__(8307);
+var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
+var JiraIssueMappingRepository_1 = __webpack_require__(4049);
+var JiraProjectRepository_1 = __webpack_require__(2117);
+var JiraSyncRepository_1 = __webpack_require__(6153);
+var QaSpecificationRepository_1 = __webpack_require__(8439);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
 var STALE_JOB_TIMEOUT_MS = 320000;
 function deriveJobStatusLabel(job) {
     if (!job) {
@@ -24846,7 +24775,7 @@ function loadRovoPrdSnapshot(pageId_1) {
 
 /***/ },
 
-/***/ 6206
+/***/ 7269
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -24855,7 +24784,7 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.rovoChangeImpactInputSchema = exports.rovoBaseInputSchema = exports.rovoPageIdSchema = exports.ROVO_MAX_TEXT_PREVIEW = exports.ROVO_MAX_EXAMPLE_ITEMS = exports.ROVO_ACTION_KEYS = exports.ROVO_AGENT_NAME = exports.ROVO_AGENT_KEY = void 0;
 exports.formatUnavailableStages = formatUnavailableStages;
 var zod_1 = __webpack_require__(7552);
-var index_1 = __webpack_require__(9596);
+var index_1 = __webpack_require__(1321);
 Object.defineProperty(exports, "ROVO_AGENT_KEY", ({ enumerable: true, get: function () { return index_1.ROVO_AGENT_KEY; } }));
 Object.defineProperty(exports, "ROVO_AGENT_NAME", ({ enumerable: true, get: function () { return index_1.ROVO_AGENT_NAME; } }));
 exports.ROVO_ACTION_KEYS = {
@@ -24890,7 +24819,7 @@ function formatUnavailableStages(stages) {
 
 /***/ },
 
-/***/ 5186
+/***/ 1931
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -24898,7 +24827,7 @@ function formatUnavailableStages(stages) {
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.legacyStoredBlueprintSchema = exports.jiraProjectEditedConfigSchema = exports.jiraProjectSourcePrdRefSchema = exports.jiraProjectConfigLabelSchema = exports.jiraProjectConfigComponentSchema = exports.jiraConfigProvenanceSchema = void 0;
 var zod_1 = __webpack_require__(7552);
-var jiraProjectTemplates_1 = __webpack_require__(4599);
+var jiraProjectTemplates_1 = __webpack_require__(7298);
 /**
  * Accepts current deterministic provenance values as well as legacy stored values
  * so existing KVS records remain readable without migration or AI calls.
@@ -25018,7 +24947,7 @@ exports.legacyStoredBlueprintSchema = zod_1.z
 
 /***/ },
 
-/***/ 8618
+/***/ 3605
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -25076,20 +25005,20 @@ exports.detectSourceChangesAgainstPlan = detectSourceChangesAgainstPlan;
 exports.isJiraIssueActiveOrTerminal = isJiraIssueActiveOrTerminal;
 exports.createChangeImpactService = createChangeImpactService;
 var node_crypto_1 = __webpack_require__(7598);
-var jiraChangeImpactPrompt_1 = __webpack_require__(2661);
-var AIProviderFactory_1 = __webpack_require__(2601);
-var lensGroundingUtils_1 = __webpack_require__(9718);
-var RequirementsIntelligenceService_1 = __webpack_require__(5580);
-var analysisRepository_1 = __webpack_require__(5317);
-var DeliveryPlanRepository_1 = __webpack_require__(7048);
-var DesignSpecificationRepository_1 = __webpack_require__(6192);
-var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
-var JiraIssueMappingRepository_1 = __webpack_require__(8084);
-var JiraProjectRepository_1 = __webpack_require__(690);
-var JiraSyncRepository_1 = __webpack_require__(5196);
-var QaSpecificationRepository_1 = __webpack_require__(5700);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
-var jiraService_1 = __webpack_require__(6128);
+var jiraChangeImpactPrompt_1 = __webpack_require__(4760);
+var AIProviderFactory_1 = __webpack_require__(8936);
+var lensGroundingUtils_1 = __webpack_require__(9229);
+var RequirementsIntelligenceService_1 = __webpack_require__(7149);
+var analysisRepository_1 = __webpack_require__(4536);
+var DeliveryPlanRepository_1 = __webpack_require__(1997);
+var DesignSpecificationRepository_1 = __webpack_require__(8307);
+var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
+var JiraIssueMappingRepository_1 = __webpack_require__(4049);
+var JiraProjectRepository_1 = __webpack_require__(2117);
+var JiraSyncRepository_1 = __webpack_require__(6153);
+var QaSpecificationRepository_1 = __webpack_require__(8439);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
+var jiraService_1 = __webpack_require__(6379);
 function detectSourceChangesAgainstPlan(params) {
     var _a, _b;
     var page = params.page, plan = params.plan, extraction = params.extraction, intelligence = params.intelligence, engineeringSpec = params.engineeringSpec, designSpec = params.designSpec, qaSpec = params.qaSpec;
@@ -25546,7 +25475,7 @@ exports.changeImpactService = createChangeImpactService();
 
 /***/ },
 
-/***/ 577
+/***/ 7206
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -25618,22 +25547,22 @@ exports.countAcceptedRecommendations = countAcceptedRecommendations;
 var node_crypto_1 = __webpack_require__(7598);
 var api_1 = __webpack_require__(7274);
 var zod_1 = __webpack_require__(7552);
-var designSpecificationSchema_1 = __webpack_require__(3130);
-var engineeringSpecificationSchema_1 = __webpack_require__(7455);
-var qaSpecificationSchema_1 = __webpack_require__(4066);
-var RequirementsIntelligenceService_1 = __webpack_require__(5580);
-var analysisRepository_1 = __webpack_require__(5317);
-var ConfluencePublicationRepository_1 = __webpack_require__(9627);
-var DesignSpecificationRepository_1 = __webpack_require__(6192);
-var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
-var lensStorageUtils_1 = __webpack_require__(4037);
-var QaSpecificationRepository_1 = __webpack_require__(5700);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
-var confluenceBodyParser_1 = __webpack_require__(8734);
-var confluenceService_1 = __webpack_require__(8430);
-var DesignSpecificationConfluenceRenderer_1 = __webpack_require__(8045);
-var EngineeringSpecificationConfluenceRenderer_1 = __webpack_require__(8094);
-var QaSpecificationConfluenceRenderer_1 = __webpack_require__(6041);
+var designSpecificationSchema_1 = __webpack_require__(2670);
+var engineeringSpecificationSchema_1 = __webpack_require__(182);
+var qaSpecificationSchema_1 = __webpack_require__(4881);
+var RequirementsIntelligenceService_1 = __webpack_require__(7149);
+var analysisRepository_1 = __webpack_require__(4536);
+var ConfluencePublicationRepository_1 = __webpack_require__(8580);
+var DesignSpecificationRepository_1 = __webpack_require__(8307);
+var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
+var lensStorageUtils_1 = __webpack_require__(6800);
+var QaSpecificationRepository_1 = __webpack_require__(8439);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
+var confluenceBodyParser_1 = __webpack_require__(5383);
+var confluenceService_1 = __webpack_require__(6897);
+var DesignSpecificationConfluenceRenderer_1 = __webpack_require__(7218);
+var EngineeringSpecificationConfluenceRenderer_1 = __webpack_require__(6851);
+var QaSpecificationConfluenceRenderer_1 = __webpack_require__(6494);
 var MAX_READ_ATTEMPTS = 2;
 var publishRequestSchema = zod_1.z
     .object({
@@ -27582,7 +27511,7 @@ var templateObject_1, templateObject_2, templateObject_3, templateObject_4, temp
 
 /***/ },
 
-/***/ 8437
+/***/ 1542
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -27640,18 +27569,18 @@ exports.toDeliveryPlanError = toDeliveryPlanError;
 exports.createDeliveryPlanService = createDeliveryPlanService;
 var node_crypto_1 = __webpack_require__(7598);
 var events_1 = __webpack_require__(7957);
-var DeliveryPlanGenerator_1 = __webpack_require__(6766);
-var lensGroundingUtils_1 = __webpack_require__(9718);
-var deliveryPlanSchema_1 = __webpack_require__(6436);
-var RequirementsIntelligenceService_1 = __webpack_require__(5580);
-var analysisRepository_1 = __webpack_require__(5317);
-var DeliveryPlanRepository_1 = __webpack_require__(7048);
-var DesignSpecificationRepository_1 = __webpack_require__(6192);
-var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
-var JiraProjectRepository_1 = __webpack_require__(690);
-var QaSpecificationRepository_1 = __webpack_require__(5700);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
-var WorkItemValidationService_1 = __webpack_require__(7619);
+var DeliveryPlanGenerator_1 = __webpack_require__(8235);
+var lensGroundingUtils_1 = __webpack_require__(9229);
+var deliveryPlanSchema_1 = __webpack_require__(5898);
+var RequirementsIntelligenceService_1 = __webpack_require__(7149);
+var analysisRepository_1 = __webpack_require__(4536);
+var DeliveryPlanRepository_1 = __webpack_require__(1997);
+var DesignSpecificationRepository_1 = __webpack_require__(8307);
+var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
+var JiraProjectRepository_1 = __webpack_require__(2117);
+var QaSpecificationRepository_1 = __webpack_require__(8439);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
+var WorkItemValidationService_1 = __webpack_require__(5096);
 var ANALYSIS_QUEUE_NAME = 'prd-analysis-queue';
 var STALE_JOB_TIMEOUT_MS = 320000;
 var defaultQueueClient = {
@@ -28443,7 +28372,7 @@ exports.deliveryPlanService = createDeliveryPlanService();
 
 /***/ },
 
-/***/ 8045
+/***/ 7218
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -28451,7 +28380,7 @@ exports.deliveryPlanService = createDeliveryPlanService();
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.buildPublishedDesignSpecTitle = buildPublishedDesignSpecTitle;
 exports.renderDesignSpecificationToAdf = renderDesignSpecificationToAdf;
-var adfShared_1 = __webpack_require__(8423);
+var adfShared_1 = __webpack_require__(9820);
 var DESIGN_CHILD_TITLE_PREFIX = '[PRD Lenses] Design Specification — ';
 var MAX_TRACEABILITY_TABLE_ROWS = 25;
 function buildPublishedDesignSpecTitle(sourcePageTitle) {
@@ -28808,7 +28737,7 @@ function renderDesignSpecificationToAdf(input) {
 
 /***/ },
 
-/***/ 8094
+/***/ 6851
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -30328,7 +30257,7 @@ exports.engineeringSpecificationConfluenceRenderer = createEngineeringSpecificat
 
 /***/ },
 
-/***/ 8737
+/***/ 4492
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -30394,13 +30323,13 @@ exports.jiraIssueService = void 0;
 exports.buildJiraIssueAdfDescription = buildJiraIssueAdfDescription;
 exports.buildAcceptanceCriteriaAdf = buildAcceptanceCriteriaAdf;
 exports.createJiraIssueService = createJiraIssueService;
-var deliveryPlanSchema_1 = __webpack_require__(6436);
-var DeliveryPlanRepository_1 = __webpack_require__(7048);
-var JiraIssueMappingRepository_1 = __webpack_require__(8084);
-var JiraProjectRepository_1 = __webpack_require__(690);
-var adfShared_1 = __webpack_require__(8423);
-var jiraService_1 = __webpack_require__(6128);
-var WorkItemValidationService_1 = __webpack_require__(7619);
+var deliveryPlanSchema_1 = __webpack_require__(5898);
+var DeliveryPlanRepository_1 = __webpack_require__(1997);
+var JiraIssueMappingRepository_1 = __webpack_require__(4049);
+var JiraProjectRepository_1 = __webpack_require__(2117);
+var adfShared_1 = __webpack_require__(9820);
+var jiraService_1 = __webpack_require__(6379);
+var WorkItemValidationService_1 = __webpack_require__(5096);
 function buildJiraIssueAdfDescription(params) {
     var item = params.item, pageTitle = params.pageTitle, pageWebUrl = params.pageWebUrl, includeAcceptanceCriteriaInDescription = params.includeAcceptanceCriteriaInDescription;
     var b = new adfShared_1.SharedAdfBuilder();
@@ -30985,7 +30914,7 @@ exports.jiraIssueService = createJiraIssueService();
 
 /***/ },
 
-/***/ 8400
+/***/ 6709
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -31041,12 +30970,12 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.jiraProjectCreationService = void 0;
 exports.createJiraProjectCreationService = createJiraProjectCreationService;
 var node_crypto_1 = __webpack_require__(7598);
-var jiraProjectTemplates_1 = __webpack_require__(4599);
-var JiraProjectCreationRepository_1 = __webpack_require__(4575);
-var jiraProjectConfigBuilder_1 = __webpack_require__(909);
-var JiraProjectRepository_1 = __webpack_require__(690);
-var jiraService_1 = __webpack_require__(6128);
-var JiraProjectService_1 = __webpack_require__(1167);
+var jiraProjectTemplates_1 = __webpack_require__(7298);
+var JiraProjectCreationRepository_1 = __webpack_require__(4512);
+var jiraProjectConfigBuilder_1 = __webpack_require__(6632);
+var JiraProjectRepository_1 = __webpack_require__(2117);
+var jiraService_1 = __webpack_require__(6379);
+var JiraProjectService_1 = __webpack_require__(2838);
 function computeConfigFingerprint(config) {
     var _a, _b, _c, _d;
     var acceptedComponents = config.components
@@ -32087,7 +32016,7 @@ exports.jiraProjectCreationService = createJiraProjectCreationService();
 
 /***/ },
 
-/***/ 1167
+/***/ 2838
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -32154,9 +32083,9 @@ exports.buildSuggestedIssueTypeMappings = buildSuggestedIssueTypeMappings;
 exports.applyIssueTypeMappingOverrides = applyIssueTypeMappingOverrides;
 exports.loadProjectMetadataBundleWithClient = loadProjectMetadataBundleWithClient;
 exports.createJiraProjectService = createJiraProjectService;
-var JiraProjectRepository_1 = __webpack_require__(690);
-var JiraProjectCreationRepository_1 = __webpack_require__(4575);
-var jiraService_1 = __webpack_require__(6128);
+var JiraProjectRepository_1 = __webpack_require__(2117);
+var JiraProjectCreationRepository_1 = __webpack_require__(4512);
+var jiraService_1 = __webpack_require__(6379);
 exports.STALE_JIRA_PROJECT_MESSAGE = 'The previously connected Jira project no longer exists or has been moved to the trash. You can connect an existing project or create a new Jira project.';
 function findMatchingIssueType(issueTypes, kind) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
@@ -33036,7 +32965,7 @@ exports.jiraProjectService = createJiraProjectService();
 
 /***/ },
 
-/***/ 6265
+/***/ 3234
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -33101,12 +33030,12 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.jiraSyncService = void 0;
 exports.createJiraSyncService = createJiraSyncService;
 var node_crypto_1 = __webpack_require__(7598);
-var DeliveryPlanRepository_1 = __webpack_require__(7048);
-var JiraIssueMappingRepository_1 = __webpack_require__(8084);
-var JiraProjectRepository_1 = __webpack_require__(690);
-var JiraSyncRepository_1 = __webpack_require__(5196);
-var JiraIssueService_1 = __webpack_require__(8737);
-var jiraService_1 = __webpack_require__(6128);
+var DeliveryPlanRepository_1 = __webpack_require__(1997);
+var JiraIssueMappingRepository_1 = __webpack_require__(4049);
+var JiraProjectRepository_1 = __webpack_require__(2117);
+var JiraSyncRepository_1 = __webpack_require__(6153);
+var JiraIssueService_1 = __webpack_require__(4492);
+var jiraService_1 = __webpack_require__(6379);
 function createJiraSyncService(deps) {
     var _a, _b, _c, _d, _e;
     if (deps === void 0) { deps = {}; }
@@ -33494,7 +33423,7 @@ exports.jiraSyncService = createJiraSyncService();
 
 /***/ },
 
-/***/ 3336
+/***/ 3469
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -33559,19 +33488,19 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.prdExecutionGraphService = void 0;
 exports.assemblePrdExecutionGraph = assemblePrdExecutionGraph;
 exports.createPrdExecutionGraphService = createPrdExecutionGraphService;
-var RequirementsIntelligenceService_1 = __webpack_require__(5580);
-var analysisRepository_1 = __webpack_require__(5317);
-var ConfluencePublicationRepository_1 = __webpack_require__(9627);
-var DeliveryPlanRepository_1 = __webpack_require__(7048);
-var DesignSpecificationRepository_1 = __webpack_require__(6192);
-var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
-var JiraIssueMappingRepository_1 = __webpack_require__(8084);
-var JiraProjectRepository_1 = __webpack_require__(690);
-var JiraSyncRepository_1 = __webpack_require__(5196);
-var QaSpecificationRepository_1 = __webpack_require__(5700);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
-var ChangeImpactService_1 = __webpack_require__(8618);
-var TraceabilityService_1 = __webpack_require__(3323);
+var RequirementsIntelligenceService_1 = __webpack_require__(7149);
+var analysisRepository_1 = __webpack_require__(4536);
+var ConfluencePublicationRepository_1 = __webpack_require__(8580);
+var DeliveryPlanRepository_1 = __webpack_require__(1997);
+var DesignSpecificationRepository_1 = __webpack_require__(8307);
+var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
+var JiraIssueMappingRepository_1 = __webpack_require__(4049);
+var JiraProjectRepository_1 = __webpack_require__(2117);
+var JiraSyncRepository_1 = __webpack_require__(6153);
+var QaSpecificationRepository_1 = __webpack_require__(8439);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
+var ChangeImpactService_1 = __webpack_require__(3605);
+var TraceabilityService_1 = __webpack_require__(5748);
 var ENGINEERING_SECTION_KEYS = [
     'engineeringObjectives',
     'functionalRequirements',
@@ -34977,7 +34906,7 @@ exports.prdExecutionGraphService = createPrdExecutionGraphService();
 
 /***/ },
 
-/***/ 6041
+/***/ 6494
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -34985,7 +34914,7 @@ exports.prdExecutionGraphService = createPrdExecutionGraphService();
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.buildPublishedQaSpecTitle = buildPublishedQaSpecTitle;
 exports.renderQaSpecificationToAdf = renderQaSpecificationToAdf;
-var adfShared_1 = __webpack_require__(8423);
+var adfShared_1 = __webpack_require__(9820);
 var QA_CHILD_TITLE_PREFIX = '[PRD Lenses] QA Specification — ';
 var MAX_TRACEABILITY_TABLE_ROWS = 25;
 function buildPublishedQaSpecTitle(sourcePageTitle) {
@@ -35313,7 +35242,7 @@ function renderQaSpecificationToAdf(input) {
 
 /***/ },
 
-/***/ 3323
+/***/ 5748
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -35378,13 +35307,13 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.traceabilityService = void 0;
 exports.computeTraceabilitySnapshot = computeTraceabilitySnapshot;
 exports.createTraceabilityService = createTraceabilityService;
-var RequirementsIntelligenceService_1 = __webpack_require__(5580);
-var analysisRepository_1 = __webpack_require__(5317);
-var DeliveryPlanRepository_1 = __webpack_require__(7048);
-var JiraIssueMappingRepository_1 = __webpack_require__(8084);
-var JiraProjectRepository_1 = __webpack_require__(690);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
-var jiraService_1 = __webpack_require__(6128);
+var RequirementsIntelligenceService_1 = __webpack_require__(7149);
+var analysisRepository_1 = __webpack_require__(4536);
+var DeliveryPlanRepository_1 = __webpack_require__(1997);
+var JiraIssueMappingRepository_1 = __webpack_require__(4049);
+var JiraProjectRepository_1 = __webpack_require__(2117);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
+var jiraService_1 = __webpack_require__(6379);
 function mergeSpecRefs(refs) {
     var byLens = new Map();
     for (var _i = 0, refs_1 = refs; _i < refs_1.length; _i++) {
@@ -35720,7 +35649,7 @@ exports.traceabilityService = createTraceabilityService();
 
 /***/ },
 
-/***/ 7619
+/***/ 5096
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -35909,7 +35838,7 @@ function getCreationEligibleWorkItems(plan, issueTypeMappings) {
 
 /***/ },
 
-/***/ 8423
+/***/ 9820
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -35931,7 +35860,7 @@ exports.humanizeAdfToken = humanizeAdfToken;
 exports.formatIsoDateForAdf = formatIsoDateForAdf;
 exports.buildConfluenceLensTitle = buildConfluenceLensTitle;
 exports.renderSharedLensItemBlocks = renderSharedLensItemBlocks;
-var EngineeringSpecificationConfluenceRenderer_1 = __webpack_require__(8094);
+var EngineeringSpecificationConfluenceRenderer_1 = __webpack_require__(6851);
 Object.defineProperty(exports, "validateAdfDocument", ({ enumerable: true, get: function () { return EngineeringSpecificationConfluenceRenderer_1.validateAdfDocument; } }));
 exports.MAX_CONFLUENCE_TITLE_LENGTH = 255;
 exports.SHARED_CLASSIFICATION_BADGE = {
@@ -36227,19 +36156,19 @@ function renderSharedLensItemBlocks(params) {
 
 /***/ },
 
-/***/ 2870
+/***/ 4245
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
 
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.aiService = void 0;
-var AIProviderFactory_1 = __webpack_require__(2601);
+var AIProviderFactory_1 = __webpack_require__(8936);
 exports.aiService = {
     getModuleStatus: function () {
         var config = AIProviderFactory_1.defaultAIProviderFactory.getConfiguration();
         return {
-            configured: true,
+            configured: config.hasApiKey || config.isMock,
             provider: "".concat(config.providerId, " (").concat(config.model, ")"),
         };
     },
@@ -36248,7 +36177,103 @@ exports.aiService = {
 
 /***/ },
 
-/***/ 8734
+/***/ 286
+(__unused_webpack_module, exports, __webpack_require__) {
+
+"use strict";
+
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.isGlobalPageContext = isGlobalPageContext;
+exports.resolveAuthorizedContext = resolveAuthorizedContext;
+var confluenceService_1 = __webpack_require__(6897);
+var index_1 = __webpack_require__(1321);
+function isGlobalPageContext(resolverContext) {
+    var _a, _b, _c;
+    var moduleKey = (_a = resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.moduleKey) === null || _a === void 0 ? void 0 : _a.trim();
+    var extensionType = (_c = (_b = resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.extension) === null || _b === void 0 ? void 0 : _b.type) === null || _c === void 0 ? void 0 : _c.trim();
+    return (moduleKey === index_1.GLOBAL_PAGE_MODULE_KEY ||
+        extensionType === 'confluence:globalPage');
+}
+function resolveAuthorizedContext(resolverContext, payload, confluence) {
+    var _a, _b, _c;
+    if (confluence === void 0) { confluence = confluenceService_1.confluenceService; }
+    var extracted = confluence.extractContext(resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.extension, {
+        siteUrl: resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.siteUrl,
+        moduleKey: resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.moduleKey,
+    });
+    var contextPageId = (_c = (_b = (_a = resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.extension) === null || _a === void 0 ? void 0 : _a.content) === null || _b === void 0 ? void 0 : _b.id) === null || _c === void 0 ? void 0 : _c.trim();
+    var requestedPageId = typeof (payload === null || payload === void 0 ? void 0 : payload.pageId) === 'string' ? payload.pageId.trim() : undefined;
+    if (contextPageId) {
+        if (requestedPageId && requestedPageId !== contextPageId) {
+            return {
+                ok: false,
+                context: extracted,
+                error: {
+                    code: 'PERMISSION_DENIED',
+                    retryable: false,
+                    message: 'Requested page ID does not match the active Confluence page action context.',
+                },
+            };
+        }
+        return { ok: true, context: resolverContext };
+    }
+    if (isGlobalPageContext(resolverContext)) {
+        if (!requestedPageId) {
+            return {
+                ok: false,
+                context: extracted,
+                error: {
+                    code: 'MISSING_PAGE_CONTEXT',
+                    retryable: false,
+                    message: 'No Confluence PRD page is selected. Open or select a Confluence PRD to load its workspace.',
+                },
+            };
+        }
+        if (!/^\d{1,30}$/.test(requestedPageId)) {
+            return {
+                ok: false,
+                context: extracted,
+                error: {
+                    code: 'INVALID_PAGE_ID',
+                    retryable: false,
+                    message: "Invalid Confluence page ID \"".concat(requestedPageId, "\". Expected a numeric Confluence page identifier."),
+                },
+            };
+        }
+        return {
+            ok: true,
+            context: __assign(__assign({}, resolverContext), { extension: __assign(__assign({}, resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.extension), { content: {
+                        id: requestedPageId,
+                        type: 'page',
+                    } }) }),
+        };
+    }
+    return {
+        ok: false,
+        context: extracted,
+        error: {
+            code: 'MISSING_PAGE_CONTEXT',
+            retryable: false,
+            message: 'No Confluence page ID was provided in the Forge invocation context. Open PRD Lenses from a Confluence page.',
+        },
+    };
+}
+
+
+/***/ },
+
+/***/ 5383
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -36977,7 +37002,7 @@ function parseConfluenceBody(representation, rawValue) {
 
 /***/ },
 
-/***/ 8430
+/***/ 6897
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -37038,7 +37063,7 @@ exports.confluenceService = exports.defaultConfluenceApiClient = void 0;
 exports.buildSafeWebUrl = buildSafeWebUrl;
 exports.createConfluenceService = createConfluenceService;
 var api_1 = __webpack_require__(7274);
-var confluenceBodyParser_1 = __webpack_require__(8734);
+var confluenceBodyParser_1 = __webpack_require__(5383);
 exports.defaultConfluenceApiClient = {
     requestAsUser: function (path, init) {
         return __awaiter(this, void 0, void 0, function () {
@@ -37447,7 +37472,7 @@ var templateObject_1, templateObject_2;
 
 /***/ },
 
-/***/ 6128
+/***/ 6379
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -37521,7 +37546,7 @@ exports.mapJiraHttpFailure = mapJiraHttpFailure;
 exports.buildJiraProjectWebUrl = buildJiraProjectWebUrl;
 exports.createJiraService = createJiraService;
 var api_1 = __webpack_require__(7274);
-var jiraProjectTemplates_1 = __webpack_require__(4599);
+var jiraProjectTemplates_1 = __webpack_require__(7298);
 exports.defaultJiraApiClient = {
     requestAsUser: function (path, init) {
         return __awaiter(this, void 0, void 0, function () {
@@ -39725,7 +39750,7 @@ var templateObject_1, templateObject_2, templateObject_3, templateObject_4, temp
 
 /***/ },
 
-/***/ 769
+/***/ 5190
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -39787,20 +39812,20 @@ exports.getPrdWorkflowSummary = getPrdWorkflowSummary;
 exports.listSelectablePrds = listSelectablePrds;
 var api_1 = __webpack_require__(7274);
 var kvs_1 = __webpack_require__(328);
-var PrdMetadataRepository_1 = __webpack_require__(1172);
-var EngineeringSpecificationService_1 = __webpack_require__(2877);
-var RequirementsIntelligenceService_1 = __webpack_require__(5580);
-var analysisRepository_1 = __webpack_require__(5317);
-var ConfluencePublicationRepository_1 = __webpack_require__(9627);
-var DesignSpecificationRepository_1 = __webpack_require__(6192);
-var DeliveryPlanRepository_1 = __webpack_require__(7048);
-var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
-var JiraIssueMappingRepository_1 = __webpack_require__(8084);
-var JiraProjectRepository_1 = __webpack_require__(690);
-var QaSpecificationRepository_1 = __webpack_require__(5700);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
-var ConfluencePublishingService_1 = __webpack_require__(577);
-var confluenceService_1 = __webpack_require__(8430);
+var PrdMetadataRepository_1 = __webpack_require__(1247);
+var EngineeringSpecificationService_1 = __webpack_require__(904);
+var RequirementsIntelligenceService_1 = __webpack_require__(7149);
+var analysisRepository_1 = __webpack_require__(4536);
+var ConfluencePublicationRepository_1 = __webpack_require__(8580);
+var DesignSpecificationRepository_1 = __webpack_require__(8307);
+var DeliveryPlanRepository_1 = __webpack_require__(1997);
+var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
+var JiraIssueMappingRepository_1 = __webpack_require__(4049);
+var JiraProjectRepository_1 = __webpack_require__(2117);
+var QaSpecificationRepository_1 = __webpack_require__(8439);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
+var ConfluencePublishingService_1 = __webpack_require__(7206);
+var confluenceService_1 = __webpack_require__(6897);
 var ANALYSIS_KEY_PREFIX = 'prd:analysis:';
 var STALE_JOB_TIMEOUT_MS = 320000;
 var GENERATED_CHILD_PAGE_PREFIX = '[PRD Lenses] ';
@@ -40762,22 +40787,11 @@ var templateObject_1, templateObject_2, templateObject_3, templateObject_4;
 
 /***/ },
 
-/***/ 8627
+/***/ 1474
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
 
-var __assign = (this && this.__assign) || function () {
-    __assign = Object.assign || function(t) {
-        for (var s, i = 1, n = arguments.length; i < n; i++) {
-            s = arguments[i];
-            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
-                t[p] = s[p];
-        }
-        return t;
-    };
-    return __assign.apply(this, arguments);
-};
 var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
@@ -40816,25 +40830,26 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.getWorkspaceBundle = getWorkspaceBundle;
-var EngineeringSpecificationService_1 = __webpack_require__(2877);
-var RequirementsIntelligenceService_1 = __webpack_require__(5580);
-var analysisRepository_1 = __webpack_require__(5317);
-var DeliveryPlanRepository_1 = __webpack_require__(7048);
-var DesignSpecificationRepository_1 = __webpack_require__(6192);
-var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
-var JiraIssueMappingRepository_1 = __webpack_require__(8084);
-var JiraProjectRepository_1 = __webpack_require__(690);
-var JiraProjectCreationRepository_1 = __webpack_require__(4575);
-var JiraSyncRepository_1 = __webpack_require__(5196);
-var QaSpecificationRepository_1 = __webpack_require__(5700);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
-var ChangeImpactService_1 = __webpack_require__(8618);
-var ConfluencePublishingService_1 = __webpack_require__(577);
-var confluenceService_1 = __webpack_require__(8430);
-var DeliveryPlanService_1 = __webpack_require__(8437);
-var JiraProjectService_1 = __webpack_require__(1167);
-var JiraProjectCreationService_1 = __webpack_require__(8400);
-var TraceabilityService_1 = __webpack_require__(3323);
+var EngineeringSpecificationService_1 = __webpack_require__(904);
+var RequirementsIntelligenceService_1 = __webpack_require__(7149);
+var analysisRepository_1 = __webpack_require__(4536);
+var DeliveryPlanRepository_1 = __webpack_require__(1997);
+var DesignSpecificationRepository_1 = __webpack_require__(8307);
+var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
+var JiraIssueMappingRepository_1 = __webpack_require__(4049);
+var JiraProjectRepository_1 = __webpack_require__(2117);
+var JiraProjectCreationRepository_1 = __webpack_require__(4512);
+var JiraSyncRepository_1 = __webpack_require__(6153);
+var QaSpecificationRepository_1 = __webpack_require__(8439);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
+var authorizationService_1 = __webpack_require__(286);
+var ChangeImpactService_1 = __webpack_require__(3605);
+var ConfluencePublishingService_1 = __webpack_require__(7206);
+var confluenceService_1 = __webpack_require__(6897);
+var DeliveryPlanService_1 = __webpack_require__(1542);
+var JiraProjectService_1 = __webpack_require__(2838);
+var JiraProjectCreationService_1 = __webpack_require__(6709);
+var TraceabilityService_1 = __webpack_require__(5748);
 var STALE_JOB_TIMEOUT_MS = 320000;
 function isActiveJob(job) {
     if (!job || (job.status !== 'pending' && job.status !== 'running')) {
@@ -40846,33 +40861,30 @@ function isActiveJob(job) {
     }
     return Date.now() - updatedMs < STALE_JOB_TIMEOUT_MS;
 }
-function buildTargetedContext(resolverContext, payload) {
-    var _a;
-    var requestedPageId = (_a = payload === null || payload === void 0 ? void 0 : payload.pageId) === null || _a === void 0 ? void 0 : _a.trim();
-    if (!requestedPageId) {
-        return resolverContext;
-    }
-    return __assign(__assign({}, resolverContext), { extension: __assign(__assign({}, resolverContext === null || resolverContext === void 0 ? void 0 : resolverContext.extension), { content: {
-                id: requestedPageId,
-                type: 'page',
-            } }) });
-}
 function getWorkspaceBundle(resolverContext, payload) {
     return __awaiter(this, void 0, void 0, function () {
-        var targetedContext, pageResult, page, context, _a, savedExtraction, extractionJob, savedIntelligence, intelligenceHistory, intelligenceJob, savedEngSpec, engSpecHistory, engSpecJob, savedDesignSpec, designSpecHistory, designSpecJob, savedQaSpec, qaSpecHistory, qaSpecJob, jiraAssociation, jiraCreationRecord, deliveryPlan, deliveryPlanHistory, deliveryPlanJob, jiraMappings, impactSnapshot, jiraSyncHistory, currentExtractionId, currentIntelligenceAnalysisId, currentEngineeringSpecId, _b, engPublication, designPublication, qaPublication, jiraConnection, jiraProjectCreation, jiraDeliveryPlan, jiraTraceability, jiraChangeImpact;
-        var _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q;
-        return __generator(this, function (_r) {
-            switch (_r.label) {
+        var auth, targetedContext, pageResult, page, context, _a, savedExtraction, extractionJob, savedIntelligence, intelligenceHistory, intelligenceJob, savedEngSpec, engSpecHistory, engSpecJob, savedDesignSpec, designSpecHistory, designSpecJob, savedQaSpec, qaSpecHistory, qaSpecJob, jiraAssociation, jiraCreationRecord, deliveryPlan, deliveryPlanHistory, deliveryPlanJob, jiraMappings, impactSnapshot, jiraSyncHistory, currentExtractionId, currentIntelligenceAnalysisId, currentEngineeringSpecId, _b, engPublication, designPublication, qaPublication, jiraConnection, jiraProjectCreation, jiraDeliveryPlan, jiraTraceability, jiraChangeImpact;
+        var _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r;
+        return __generator(this, function (_s) {
+            switch (_s.label) {
                 case 0:
-                    targetedContext = buildTargetedContext(resolverContext, payload);
+                    auth = (0, authorizationService_1.resolveAuthorizedContext)(resolverContext, payload);
+                    if ('error' in auth) {
+                        return [2 /*return*/, {
+                                ok: false,
+                                error: auth.error,
+                                context: (_c = auth.context) !== null && _c !== void 0 ? _c : undefined,
+                            }];
+                    }
+                    targetedContext = auth.context;
                     return [4 /*yield*/, confluenceService_1.confluenceService.getCurrentPage(targetedContext)];
                 case 1:
-                    pageResult = _r.sent();
+                    pageResult = _s.sent();
                     if ('error' in pageResult) {
                         return [2 /*return*/, {
                                 ok: false,
                                 error: pageResult.error,
-                                context: (_c = pageResult.context) !== null && _c !== void 0 ? _c : undefined,
+                                context: (_d = pageResult.context) !== null && _d !== void 0 ? _d : undefined,
                             }];
                     }
                     page = pageResult.page, context = pageResult.context;
@@ -40907,12 +40919,12 @@ function getWorkspaceBundle(resolverContext, payload) {
                             JiraSyncRepository_1.jiraSyncRepository.getSyncHistory(page.id).catch(function () { return []; }),
                         ])];
                 case 2:
-                    _a = _r.sent(), savedExtraction = _a[0], extractionJob = _a[1], savedIntelligence = _a[2], intelligenceHistory = _a[3], intelligenceJob = _a[4], savedEngSpec = _a[5], engSpecHistory = _a[6], engSpecJob = _a[7], savedDesignSpec = _a[8], designSpecHistory = _a[9], designSpecJob = _a[10], savedQaSpec = _a[11], qaSpecHistory = _a[12], qaSpecJob = _a[13], jiraAssociation = _a[14], jiraCreationRecord = _a[15], deliveryPlan = _a[16], deliveryPlanHistory = _a[17], deliveryPlanJob = _a[18], jiraMappings = _a[19], impactSnapshot = _a[20], jiraSyncHistory = _a[21];
+                    _a = _s.sent(), savedExtraction = _a[0], extractionJob = _a[1], savedIntelligence = _a[2], intelligenceHistory = _a[3], intelligenceJob = _a[4], savedEngSpec = _a[5], engSpecHistory = _a[6], engSpecJob = _a[7], savedDesignSpec = _a[8], designSpecHistory = _a[9], designSpecJob = _a[10], savedQaSpec = _a[11], qaSpecHistory = _a[12], qaSpecJob = _a[13], jiraAssociation = _a[14], jiraCreationRecord = _a[15], deliveryPlan = _a[16], deliveryPlanHistory = _a[17], deliveryPlanJob = _a[18], jiraMappings = _a[19], impactSnapshot = _a[20], jiraSyncHistory = _a[21];
                     currentExtractionId = savedExtraction
                         ? (0, RequirementsIntelligenceService_1.deriveExtractionId)(savedExtraction)
                         : null;
-                    currentIntelligenceAnalysisId = (_d = savedIntelligence === null || savedIntelligence === void 0 ? void 0 : savedIntelligence.analysisId) !== null && _d !== void 0 ? _d : null;
-                    currentEngineeringSpecId = (_e = savedEngSpec === null || savedEngSpec === void 0 ? void 0 : savedEngSpec.specificationId) !== null && _e !== void 0 ? _e : null;
+                    currentIntelligenceAnalysisId = (_e = savedIntelligence === null || savedIntelligence === void 0 ? void 0 : savedIntelligence.analysisId) !== null && _e !== void 0 ? _e : null;
+                    currentEngineeringSpecId = (_f = savedEngSpec === null || savedEngSpec === void 0 ? void 0 : savedEngSpec.specificationId) !== null && _f !== void 0 ? _f : null;
                     return [4 /*yield*/, Promise.all([
                             ConfluencePublishingService_1.confluencePublishingService.getPublicationStatus(targetedContext, 'engineering', {
                                 page: page,
@@ -40970,7 +40982,7 @@ function getWorkspaceBundle(resolverContext, payload) {
                             }),
                         ])];
                 case 3:
-                    _b = _r.sent(), engPublication = _b[0], designPublication = _b[1], qaPublication = _b[2], jiraConnection = _b[3], jiraProjectCreation = _b[4], jiraDeliveryPlan = _b[5], jiraTraceability = _b[6], jiraChangeImpact = _b[7];
+                    _b = _s.sent(), engPublication = _b[0], designPublication = _b[1], qaPublication = _b[2], jiraConnection = _b[3], jiraProjectCreation = _b[4], jiraDeliveryPlan = _b[5], jiraTraceability = _b[6], jiraChangeImpact = _b[7];
                     return [2 /*return*/, {
                             ok: true,
                             page: page,
@@ -40986,7 +40998,7 @@ function getWorkspaceBundle(resolverContext, payload) {
                                 intelligence: savedIntelligence,
                                 history: intelligenceHistory,
                                 currentExtractionId: currentExtractionId,
-                                extractionPageVersion: (_f = savedExtraction === null || savedExtraction === void 0 ? void 0 : savedExtraction.pageVersion) !== null && _f !== void 0 ? _f : null,
+                                extractionPageVersion: (_g = savedExtraction === null || savedExtraction === void 0 ? void 0 : savedExtraction.pageVersion) !== null && _g !== void 0 ? _g : null,
                                 activeJob: isActiveJob(intelligenceJob) ? intelligenceJob : null,
                                 context: context,
                             },
@@ -40995,10 +41007,10 @@ function getWorkspaceBundle(resolverContext, payload) {
                                 specification: savedEngSpec,
                                 history: engSpecHistory,
                                 currentExtractionId: currentExtractionId,
-                                extractionPageVersion: (_g = savedExtraction === null || savedExtraction === void 0 ? void 0 : savedExtraction.pageVersion) !== null && _g !== void 0 ? _g : null,
+                                extractionPageVersion: (_h = savedExtraction === null || savedExtraction === void 0 ? void 0 : savedExtraction.pageVersion) !== null && _h !== void 0 ? _h : null,
                                 currentIntelligenceAnalysisId: currentIntelligenceAnalysisId,
-                                intelligencePageVersion: (_h = savedIntelligence === null || savedIntelligence === void 0 ? void 0 : savedIntelligence.source.pageVersion) !== null && _h !== void 0 ? _h : null,
-                                intelligenceExtractionId: (_j = savedIntelligence === null || savedIntelligence === void 0 ? void 0 : savedIntelligence.source.extractionId) !== null && _j !== void 0 ? _j : null,
+                                intelligencePageVersion: (_j = savedIntelligence === null || savedIntelligence === void 0 ? void 0 : savedIntelligence.source.pageVersion) !== null && _j !== void 0 ? _j : null,
+                                intelligenceExtractionId: (_k = savedIntelligence === null || savedIntelligence === void 0 ? void 0 : savedIntelligence.source.extractionId) !== null && _k !== void 0 ? _k : null,
                                 unresolvedHighSeverityCount: savedIntelligence
                                     ? (0, EngineeringSpecificationService_1.getUnresolvedHighSeverityFindings)(savedIntelligence).length
                                     : 0,
@@ -41010,10 +41022,10 @@ function getWorkspaceBundle(resolverContext, payload) {
                                 specification: savedDesignSpec,
                                 history: designSpecHistory,
                                 currentExtractionId: currentExtractionId,
-                                extractionPageVersion: (_k = savedExtraction === null || savedExtraction === void 0 ? void 0 : savedExtraction.pageVersion) !== null && _k !== void 0 ? _k : null,
+                                extractionPageVersion: (_l = savedExtraction === null || savedExtraction === void 0 ? void 0 : savedExtraction.pageVersion) !== null && _l !== void 0 ? _l : null,
                                 currentIntelligenceAnalysisId: currentIntelligenceAnalysisId,
-                                intelligencePageVersion: (_l = savedIntelligence === null || savedIntelligence === void 0 ? void 0 : savedIntelligence.source.pageVersion) !== null && _l !== void 0 ? _l : null,
-                                intelligenceExtractionId: (_m = savedIntelligence === null || savedIntelligence === void 0 ? void 0 : savedIntelligence.source.extractionId) !== null && _m !== void 0 ? _m : null,
+                                intelligencePageVersion: (_m = savedIntelligence === null || savedIntelligence === void 0 ? void 0 : savedIntelligence.source.pageVersion) !== null && _m !== void 0 ? _m : null,
+                                intelligenceExtractionId: (_o = savedIntelligence === null || savedIntelligence === void 0 ? void 0 : savedIntelligence.source.extractionId) !== null && _o !== void 0 ? _o : null,
                                 currentEngineeringSpecId: currentEngineeringSpecId,
                                 activeJob: isActiveJob(designSpecJob) ? designSpecJob : null,
                                 context: context,
@@ -41023,10 +41035,10 @@ function getWorkspaceBundle(resolverContext, payload) {
                                 specification: savedQaSpec,
                                 history: qaSpecHistory,
                                 currentExtractionId: currentExtractionId,
-                                extractionPageVersion: (_o = savedExtraction === null || savedExtraction === void 0 ? void 0 : savedExtraction.pageVersion) !== null && _o !== void 0 ? _o : null,
+                                extractionPageVersion: (_p = savedExtraction === null || savedExtraction === void 0 ? void 0 : savedExtraction.pageVersion) !== null && _p !== void 0 ? _p : null,
                                 currentIntelligenceAnalysisId: currentIntelligenceAnalysisId,
-                                intelligencePageVersion: (_p = savedIntelligence === null || savedIntelligence === void 0 ? void 0 : savedIntelligence.source.pageVersion) !== null && _p !== void 0 ? _p : null,
-                                intelligenceExtractionId: (_q = savedIntelligence === null || savedIntelligence === void 0 ? void 0 : savedIntelligence.source.extractionId) !== null && _q !== void 0 ? _q : null,
+                                intelligencePageVersion: (_q = savedIntelligence === null || savedIntelligence === void 0 ? void 0 : savedIntelligence.source.pageVersion) !== null && _q !== void 0 ? _q : null,
+                                intelligenceExtractionId: (_r = savedIntelligence === null || savedIntelligence === void 0 ? void 0 : savedIntelligence.source.extractionId) !== null && _r !== void 0 ? _r : null,
                                 currentEngineeringSpecId: currentEngineeringSpecId,
                                 activeJob: isActiveJob(qaSpecJob) ? qaSpecJob : null,
                                 context: context,
@@ -41050,7 +41062,7 @@ function getWorkspaceBundle(resolverContext, payload) {
 
 /***/ },
 
-/***/ 9596
+/***/ 1321
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -41070,12 +41082,12 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
     for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
 };
 Object.defineProperty(exports, "__esModule", ({ value: true }));
-__exportStar(__webpack_require__(7462), exports);
+__exportStar(__webpack_require__(7965), exports);
 
 
 /***/ },
 
-/***/ 342
+/***/ 1153
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -41144,22 +41156,22 @@ exports.processQaSpecJob = processQaSpecJob;
 exports.processDeliveryPlanJob = processDeliveryPlanJob;
 exports.processAnalysisJob = processAnalysisJob;
 exports.analysisConsumerHandler = analysisConsumerHandler;
-var DesignSpecificationService_1 = __webpack_require__(3114);
-var EngineeringSpecificationService_1 = __webpack_require__(2877);
-var lensGroundingUtils_1 = __webpack_require__(9718);
-var QaSpecificationService_1 = __webpack_require__(5986);
-var DeliveryPlanGenerator_1 = __webpack_require__(6766);
-var RequirementsExtractionService_1 = __webpack_require__(4406);
-var RequirementsIntelligenceService_1 = __webpack_require__(5580);
-var analysisRepository_1 = __webpack_require__(5317);
-var DesignSpecificationRepository_1 = __webpack_require__(6192);
-var EngineeringSpecificationRepository_1 = __webpack_require__(6991);
-var lensStorageUtils_1 = __webpack_require__(4037);
-var QaSpecificationRepository_1 = __webpack_require__(5700);
-var DeliveryPlanRepository_1 = __webpack_require__(7048);
-var JiraProjectRepository_1 = __webpack_require__(690);
-var DeliveryPlanService_1 = __webpack_require__(8437);
-var RequirementsIntelligenceRepository_1 = __webpack_require__(7032);
+var DesignSpecificationService_1 = __webpack_require__(9909);
+var EngineeringSpecificationService_1 = __webpack_require__(904);
+var lensGroundingUtils_1 = __webpack_require__(9229);
+var QaSpecificationService_1 = __webpack_require__(8921);
+var DeliveryPlanGenerator_1 = __webpack_require__(8235);
+var RequirementsExtractionService_1 = __webpack_require__(1899);
+var RequirementsIntelligenceService_1 = __webpack_require__(7149);
+var analysisRepository_1 = __webpack_require__(4536);
+var DesignSpecificationRepository_1 = __webpack_require__(8307);
+var EngineeringSpecificationRepository_1 = __webpack_require__(7290);
+var lensStorageUtils_1 = __webpack_require__(6800);
+var QaSpecificationRepository_1 = __webpack_require__(8439);
+var DeliveryPlanRepository_1 = __webpack_require__(1997);
+var JiraProjectRepository_1 = __webpack_require__(2117);
+var DeliveryPlanService_1 = __webpack_require__(1542);
+var RequirementsIntelligenceRepository_1 = __webpack_require__(5421);
 function toExtractionError(error) {
     if (error instanceof RequirementsExtractionService_1.ExtractionServiceError) {
         return error.toExtractionError();
@@ -42078,7 +42090,7 @@ function analysisConsumerHandler(event) {
 
 /***/ },
 
-/***/ 909
+/***/ 6632
 (__unused_webpack_module, exports, __webpack_require__) {
 
 "use strict";
@@ -42102,7 +42114,7 @@ exports.getSupportedProjectTypeKeys = getSupportedProjectTypeKeys;
 exports.resolveSupportedTemplate = resolveSupportedTemplate;
 exports.buildDeterministicJiraProjectConfig = buildDeterministicJiraProjectConfig;
 exports.extractCompatibleConfigFromLegacyBlueprint = extractCompatibleConfigFromLegacyBlueprint;
-var jiraProjectTemplates_1 = __webpack_require__(4599);
+var jiraProjectTemplates_1 = __webpack_require__(7298);
 exports.DEFAULT_PHASE8_JIRA_LABEL = 'prd-lenses';
 function sanitizeHttpsOrHttpUrl(raw) {
     if (!raw)
@@ -42338,7 +42350,7 @@ function extractCompatibleConfigFromLegacyBlueprint(blueprint, defaults) {
 
 /***/ },
 
-/***/ 4599
+/***/ 7298
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -42535,7 +42547,7 @@ function normalizeJiraLabel(raw) {
 
 /***/ },
 
-/***/ 7462
+/***/ 7965
 (__unused_webpack_module, exports) {
 
 "use strict";
@@ -72634,7 +72646,7 @@ exports.rovoPrepareJiraDeliveryPlan = exports.rovoGetTraceabilityGaps = exports.
  * - `index.analysisConsumerHandler` (Async background AI extraction worker)
  * - `index.rovo*` (Native Forge Rovo Agent action handlers)
  */
-var index_1 = __webpack_require__(7570);
+var index_1 = __webpack_require__(615);
 Object.defineProperty(exports, "analysisConsumerHandler", ({ enumerable: true, get: function () { return index_1.analysisConsumerHandler; } }));
 Object.defineProperty(exports, "handler", ({ enumerable: true, get: function () { return index_1.handler; } }));
 Object.defineProperty(exports, "rovoAssessPrdChangeImpact", ({ enumerable: true, get: function () { return index_1.rovoAssessPrdChangeImpact; } }));

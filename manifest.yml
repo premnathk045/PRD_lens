@@ -10,6 +10,15 @@ app:
   id: ari:cloud:ecosystem::app/35701115-04c3-46ca-a446-3d0f48433fad
   runtime:
     name: nodejs24.x
+  rovo:
+    tag: prdlens
+    description: Analyze PRDs, gaps, team specs, traceability, change impact, and Jira delivery plans.
+    keywords:
+      - prd
+      - requirements
+      - confluence
+      - jira
+      - traceability
 
 modules:
   confluence:globalPage:
@@ -50,11 +59,8 @@ modules:
     - key: rovo-prepare-plan-fn
       handler: index.rovoPrepareJiraDeliveryPlan
 
-  # Native Forge Rovo Agent (note: max name length is 30 chars in @forge/manifest 13.10.0).
-  # NOTE on `app.rovo`: Official Atlassian docs require `app.rovo` metadata for `rovo:skill`
-  # starting Jan 5, 2027, but @forge/cli 16.1.0 (@forge/manifest 13.10.0) sets
-  # `app.additionalProperties: false` and does not yet recognize `app.rovo`.
-  # Add `app.rovo` when upgrading @forge/cli before Jan 5, 2027.
+  # Native Forge Rovo Agent (note: max name length is 30 chars in @forge/manifest).
+  # App-level `app.rovo` metadata above satisfies the Jan 5, 2027 `rovo:skill` requirement.
   rovo:agent:
     - key: prd-lenses-coordinator
       name: PRD Lenses Coordinator

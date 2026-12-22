@@ -210,18 +210,27 @@ Whenever a milestone adds or modifies `permissions.scopes` (for example, adding 
 
 ---
 
-## 6. Verifying in Confluence Cloud
+## 7. End-to-End Verification Checklist
 
-1. Open a Confluence Cloud **page** (with headings, lists, tables, or macros) in your development site.
-2. Click the **More actions (`•••`)** menu in the top-right page toolbar.
-3. Select **PRD Lenses**.
-4. Verify the workspace:
-   - Status banner shows **Forge Resolver Connected** and the active Confluence page/space context.
-   - **Current PRD** displays the live page title, space name/key, version number, and structured page content.
-   - Expand **Page Metadata & Debug Details** to verify the Page ID, Space ID, body representation (`storage`), and optional raw storage preview.
-5. **Verify Refresh behavior:**
-   - Edit and publish an update to the Confluence page in another tab.
-   - Click **Refresh** in **Current PRD** and confirm the version number and rendered content update.
-6. **Verify Edge & Error States:**
-   - Open PRD Lenses on an **empty Confluence page** -> confirm the empty-body state renders with page metadata preserved.
-   - Open PRD Lenses on a **Confluence blog post** -> confirm the **Unsupported Content Type** message renders cleanly.
+### Confluence
+- [ ] Open a Confluence **page** via **Apps → PRD Lenses** (`confluence:globalPage`) and via **More actions (`•••`) → PRD Lenses** (`confluence:contentAction` launcher → **Open Full Workspace**).
+- [ ] Confirm **Current PRD** displays live title, space, version, freshness indicator, and structured body; edit the page and click **Refresh** to confirm version updates.
+- [ ] Confirm empty pages show the empty-body state and blog posts show **Unsupported Content Type**.
+- [ ] Approve Engineering, Design, and/or QA specs and confirm **Publications** creates/updates child pages under the source PRD without duplicates.
+
+### Gemini Environment Variables
+- [ ] Run `forge variables list` and verify `GEMINI_API_KEY` (encrypted), `AI_PROVIDER` (`gemini` or `mock`), and `GEMINI_MODEL` (default `gemini-3.8-flash`) are set in the target environment.
+- [ ] Confirm the backend health check reports `ai: 'active'` when `GEMINI_API_KEY` is configured (or `AI_PROVIDER=mock`), and `ai: 'placeholder'` when unset.
+- [ ] Run **Requirements → Analyse PRD** and **Intelligence → Analyse Requirements**; verify results persist across reload and surface clean errors if credentials are invalid.
+
+### Jira
+- [ ] Verify the app is installed on **Jira** on the same site (`forge install list` shows both `confluence` and `jira`).
+- [ ] Open **Jira → Overview & Connection**; confirm project discovery or deterministic project creation succeeds (check key availability, lead search, and template options).
+- [ ] Generate a draft **Delivery Plan** from approved specs, edit/approve items, and create Jira issues; verify **Traceability & Status** shows linked keys and **Refresh Statuses** fetches live Jira states.
+- [ ] Edit a source PRD or spec and confirm **Change Impact & Sync** detects drift without auto-syncing Jira until manually approved.
+
+### Rovo Coordinator
+- [ ] On a Rovo-enabled site, confirm **Ask Coordinator** appears in the global app bar and **AI Agent** appears in the sidebar.
+- [ ] Launch the coordinator and verify it opens **PRD Lenses Coordinator** with only sanitized metadata (title, `pageId`, version — no raw PRD body).
+- [ ] Test at least one read action (e.g., *"Is this PRD ready for engineering?"* or *"Which requirements are missing QA coverage?"*) and verify `prepare-jira-delivery-plan` queues a draft plan only (never creates Jira issues directly).
+- [ ] Run `npm run build`, `npm test`, `npm run validate:manifest`, and `forge lint` before deploying.

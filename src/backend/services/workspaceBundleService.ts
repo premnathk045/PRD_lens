@@ -15,6 +15,7 @@ import { jiraProjectCreationRepository } from '../repositories/JiraProjectCreati
 import { jiraSyncRepository } from '../repositories/JiraSyncRepository';
 import { qaSpecificationRepository } from '../repositories/QaSpecificationRepository';
 import { requirementsIntelligenceRepository } from '../repositories/RequirementsIntelligenceRepository';
+import { resolveAuthorizedContext } from './authorizationService';
 import { changeImpactService } from './ChangeImpactService';
 import { confluencePublishingService } from './ConfluencePublishingService';
 import { confluenceService } from './confluenceService';
@@ -38,31 +39,19 @@ function isActiveJob(
   return Date.now() - updatedMs < STALE_JOB_TIMEOUT_MS;
 }
 
-function buildTargetedContext(
-  resolverContext: ForgeResolverContext | undefined,
-  payload?: PrdTargetRequest,
-): ForgeResolverContext | undefined {
-  const requestedPageId = payload?.pageId?.trim();
-  if (!requestedPageId) {
-    return resolverContext;
-  }
-  return {
-    ...resolverContext,
-    extension: {
-      ...resolverContext?.extension,
-      content: {
-        id: requestedPageId,
-        type: 'page',
-      },
-    },
-  };
-}
-
 export async function getWorkspaceBundle(
   resolverContext: ForgeResolverContext | undefined,
   payload?: PrdTargetRequest,
 ): Promise<WorkspaceBundleResult> {
-  const targetedContext = buildTargetedContext(resolverContext, payload);
+  const auth = resolveAuthorizedContext(resolverContext, payload);
+  if ('error' in auth) {
+    return {
+      ok: false,
+      error: auth.error,
+      context: auth.context ?? undefined,
+    };
+  }
+  const targetedContext = auth.context;
   const pageResult = await confluenceService.getCurrentPage(targetedContext);
   if ('error' in pageResult) {
     return {

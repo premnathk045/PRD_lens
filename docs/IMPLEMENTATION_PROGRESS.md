@@ -14,8 +14,10 @@ This document tracks what has been implemented in **PRD Lenses** phase by phase 
 | Requirements Intelligence / AI | **Active** | `src/backend/ai/*`, `aiService.ts` | Phase 3 extraction & Phase 4 intelligence gap engine via Gemini Flash (`gemini-3.8-flash`) + `MockAIProvider` |
 | Team Lenses Generation | **Active (Engineering, Design & QA Lenses)** | `EngineeringSpecificationService.ts`, `DesignSpecificationService.ts`, `QaSpecificationService.ts`, `TeamLensesSection.tsx` | Phase 5 Engineering Spec + Phase 7 Design & QA Specs with Cross-Lens Intelligence |
 | Confluence Child Page Publishing | **Active (Engineering, Design & QA)** | `ConfluencePublishingService.ts`, `DesignSpecificationConfluenceRenderer.ts`, `QaSpecificationConfluenceRenderer.ts`, `ConfluencePublicationRepository.ts` | Phase 6 & 7 multi-lens child page creation/update in ADF (`write:page:confluence`) |
-| Jira Integration | Placeholder | `jiraService.ts` | Not yet implemented |
-| Persistent Storage (`@forge/kvs`) | **Active** | `@forge/kvs`, `analysisRepository.ts`, `RequirementsIntelligenceRepository.ts`, `EngineeringSpecificationRepository.ts`, `DesignSpecificationRepository.ts`, `QaSpecificationRepository.ts`, `ConfluencePublicationRepository.ts`, `configRepository.ts` | Phase 3–7 extraction, intelligence, Engineering/Design/QA spec/review, & multi-lens publication persistence (`storage:app`) |
+| PRD Execution Map | **Active** | `PrdExecutionGraphService.ts`, `src/frontend/components/execution-map/*` | Interactive 6-stage `@xyflow/react` traceability graph with coverage summary & deep links |
+| Jira Integration | **Active** | `jiraService.ts`, `JiraProjectService.ts`, `JiraProjectCreationService.ts`, `DeliveryPlanService.ts`, `JiraIssueService.ts`, `TraceabilityService.ts`, `ChangeImpactService.ts`, `JiraSyncService.ts`, `JiraDeliverySection.tsx` | Phase 8 Jira Cloud discovery, deterministic project creation, delivery plans, idempotent issue creation, traceability, live status refresh & manual change-impact sync |
+| Native Rovo Agent & Skills | **Active** | `rovo:agent`, `rovo:skill`, `src/backend/rovo/*`, `rovo/prompts/*`, `skills/*` | Phase 9 `PRD Lenses Coordinator` with 5 live-authorized actions, 3 skills & in-app Ask Coordinator triggers |
+| Persistent Storage (`@forge/kvs`) | **Active** | `@forge/kvs`, `analysisRepository.ts`, `RequirementsIntelligenceRepository.ts`, `EngineeringSpecificationRepository.ts`, `DesignSpecificationRepository.ts`, `QaSpecificationRepository.ts`, `ConfluencePublicationRepository.ts`, `JiraProjectRepository.ts`, `JiraProjectCreationRepository.ts`, `DeliveryPlanRepository.ts`, `JiraIssueMappingRepository.ts`, `JiraSyncRepository.ts`, `PrdMetadataRepository.ts`, `configRepository.ts` | Phase 3–9 persistence with `:orig:` offload & single-pass `workspaceBundleService` (`storage:app`) |
 
 ---
 
@@ -302,7 +304,7 @@ This document tracks what has been implemented in **PRD Lenses** phase by phase 
 1. **Rovo Agent, Prompt Resource & Skills (`manifest.yml`, `rovo/prompts/coordinator-prompt.md`, `skills/*/SKILL.md`):**
    - Added `rovo:agent` (`key: prd-lenses-coordinator`, `name: PRD Lenses Coordinator` — 22 chars to satisfy `@forge/manifest@13.10.0` `maxLength: 30`), 7 conversation starters (≤ 85 chars each), and external prompt resource `resource:rovo-prompts;coordinator-prompt.md`.
    - Added three Preview `rovo:skill` modules (`prd-readiness-skill`, `change-impact-analysis-skill`, `jira-delivery-planning-skill`) using `source.dir` and `dependencies.tools`, with strict `SKILL.md` YAML frontmatter validated against `@forge/manifest@13.10.0` rules.
-   - **CLI Compatibility Note:** `@forge/cli@16.1.0` (`@forge/manifest@13.10.0`) sets `app.additionalProperties: false` and does not yet recognize `app.rovo`. Add `app.rovo` metadata when upgrading `@forge/cli` prior to **January 5, 2027**.
+   - **Rovo Metadata (`app.rovo`):** Added `app.rovo` (`tag: prdlens`, `description`, `keywords`) and upgraded `@forge/cli` to `16.2.0`; `forge lint` passes with `No issues found.` (resolving the January 5, 2027 `rovo:skill` requirement even though local `@forge/manifest@13.11.0` JSON schema has not yet added the property).
 
 2. **Backend Rovo Actions, Authorization & Consolidated KVS Loader (`src/backend/rovo/`):**
    - `rovoAuth.ts`: Validates numeric page ID / Confluence URL input, falls back to active page context, and enforces live `api.asUser().requestConfluence(...)` access verification via `confluenceService.getCurrentPage(...)` **before any KVS read**.
@@ -326,4 +328,4 @@ This document tracks what has been implemented in **PRD Lenses** phase by phase 
 
 ## Planned Future Milestones (Not Yet Implemented)
 
-- **Future Extensions:** Upgrading `@forge/cli` + adding `app.rovo` metadata prior to January 5, 2027, optional `find-prd` discovery action, Marketing Lens, and optional multi-project delivery portfolios.
+- **Future Extensions:** Optional `find-prd` discovery action, Marketing Lens, and optional multi-project delivery portfolios.
